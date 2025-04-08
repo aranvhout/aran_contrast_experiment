@@ -21,8 +21,11 @@ function c = config()
     );
     % Apply overrides
     c = applyOverrides(c, machineConfigs);
+    
 end
 
+
+% --- HELPER FUNCTIONS ---
 function c = applyOverrides(c, machineConfigs)
     computerName = getenv('COMPUTERNAME');
     if isfield(machineConfigs, computerName)
