@@ -1,4 +1,4 @@
-function run_exp_confidence_LG
+function setup
 
 % Confidence task Laura - 2017/08/01
 % This function sets task parameters and then calls function to start the

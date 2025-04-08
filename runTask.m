@@ -1,4 +1,4 @@
-function task_confidence_moa_LG(p,windowPtr,windowRect)
+function runTask(p,windowPtr,windowRect)
 
 % This function runs the confidence task (method-of-adjustment design with
 % circular confidence scale) as implemented for testing 2017/08/04 - LG
