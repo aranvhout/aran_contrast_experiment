@@ -16,7 +16,7 @@ c = config();
 % Default default values for participant struct
 % Probably change later
 p = struct(...
-    'runNr', 1, ...
+    'runNumber', 1, ...
     'subjectID', '1', ...
     'conf_map', 'a', ...
     'train', 'n', ...
@@ -37,7 +37,7 @@ if (c.initialDialogue)
     % If any fields are empty, use defaults, otherwise use responses
     if ~any(cellfun(@isempty, rsp))
         p = struct(...
-            'runNr', str2double(rsp{1}), ...
+            'runNumber', str2double(rsp{1}), ...
             'subjectID', rsp{2}, ...
             'conf_map', rsp{3}, ...
             'train', rsp{4}, ...
@@ -47,26 +47,27 @@ if (c.initialDialogue)
 end
     
     % Save the data filename
-    p.filename = ['d', datestr(now,'yyyymmdd'), '_', p.subjectID, '_run', num2str(p.runNr,'%03d')];
+    p.filename = ['d', datestr(now,'yyyymmdd'), '_', p.subjectID, '_run', num2str(p.runNumber,'%03d')];
     disp(c.savepath)
     filenameIdx = 2;
     while exist(fullfile(c.savepath, [p.filename, '.mat']), 'file')
         p.filename = [p.filename, '_', str(filenameIdx)];
     end
     
-    % Screen
-    
-    c.disp.bgColor = 127; % Set background color to grey
-    
-    p.ScrCenter = c.disp.windowRect(3:4)/2;
-    
-    p.TextFont = 'Verdana';
-    p.TextSizeDeg = 0.75; % Text size in degrees
-    p.TextSizePix = round(p.TextSizeDeg * c.disp.pixPerDeg); % Text size in pixels
-    
+    % Screen settings
     % Task parameters
-    p.TRlength = 1.5; % TR length in seconds
+    p.trialLength = 1.5; % TR length in seconds
     p.nTrials = 20; % Number of trials per run
+
+    % Set duration of dixation window at start and end of the run
+    if c.inScanner
+        p.PreFixDur = 4.5;
+        p.PostFixDur = 15;
+    else
+        p.PreFixDur = 1.5;
+        p.PostFixDur = 0;
+    end
+
     p.ITIDur = 1.5; % Duration of inter-trial interval (seconds)
     
     p.StimCueOnset = -0.5; % Onset of stimulus cue (seconds before trial onset)
@@ -88,8 +89,8 @@ end
     else
         p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ITIDur; % Total duration of one trial
     end
-    if mod(p.TrialDur, p.TRlength)
-        errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', p.TrialDur, p.TRlength), 'Timing Error')
+    if mod(p.TrialDur, p.trialLength)
+        errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', p.TrialDur, p.trialLength), 'Timing Error')
         return;
     end
     
@@ -144,9 +145,6 @@ end
 
 
 % Randomization
-%p.RandSeed = sum(1000*clock); % old way to randomize seed, not recommended
-%with current/newer versions of matlab
-%rand('twister', p.RandSeed);
 rng('shuffle');
 p.RandSeed = rng;
 
@@ -173,19 +171,19 @@ end
 
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 
-Screen('Preference', 'DefaultFontName', p.TextFont);
+Screen('Preference', 'DefaultFontName', c.font);
 Screen('Preference', 'DefaultFontStyle', 1); %Makes it bold-faced
-Screen('Preference', 'DefaultFontSize', p.TextSizePix);
+Screen('Preference', 'DefaultFontSize', c.pixTextSize);
 
-[windowPtr, c.disp.windowRect] = Screen('OpenWindow', c.disp.screenNumber, c.disp.bgColor); % Open grey screen
+[window, c.disp.windowRect] = Screen('OpenWindow', c.disp.screenNumber, c.disp.bgColor); % Open grey screen
 
-Screen('BlendFunction', windowPtr, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-Screen('TextFont', windowPtr, p.TextFont);
-Screen('TextSize', windowPtr, p.TextSizePix);
+Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+Screen('TextFont', window, c.font);
+Screen('TextSize', window, c.pixTextSize);
 
 if ~(strtrim(c.disp.calibrationFilepath) == "")
-    p.HardwareCLUT = Screen('LoadCLUT',windowPtr);
-    Screen('LoadCLUT',windowPtr, p.CLUT);
+    p.HardwareCLUT = Screen('LoadCLUT',window);
+    Screen('LoadCLUT',window, p.CLUT);
 end
 
 HideCursor;
@@ -194,16 +192,15 @@ ListenChar(2);
 %% Call task script
 
 try
-    task_confidence_moa_LG(p,windowPtr, c.disp.windowRect);
-    
-catch ME
-    disp(ME);
-    disp(ME.message);
-    disp(ME.stack);
+    runTask(c, p, window);
+catch error
+    disp(error);
+    disp(error.message);
+    disp(error.stack);
     if ~(strtrim(c.disp.calibrationFilepath) == "")
         Screen('LoadCLUT', c.disp.screenNumber, p.HardwareCLUT); end
     if c.eyetracking
-        Eyelink('Message', ['RUN_', sprintf('%03d', p.runNr), '.SESSION_ABORTED']);
+        Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ABORTED']);
         if Eyelink('CheckRecording')==0
             Eyelink('StopRecording');
         end
@@ -215,9 +212,8 @@ catch ME
     Screen('CloseAll')
     ListenChar;
     save DebugSaveFile;
-    %clear('SimKey'); %Can't be saved, prevent error
     ListenChar(0);
-    rethrow(ME);
+    rethrow(error);
 end
 
 end

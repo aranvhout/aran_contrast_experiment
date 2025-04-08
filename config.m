@@ -2,46 +2,69 @@
 % All paths should be given as relative to the current working directory
 
 function c = config()
-    % --- DEFAULT VARIABLES ---
-    c.savepath = "data/test";  % Parent save folder for data
-    c.tmpSavepath = "data/tmp-data";  % Path to save temporary data for experiment if script closes
-    c.LeftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
-    c.RightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
-    c.EscKeyCode = 41;  % Key to quit the experiment
-    c.initialDialogue = false;  % Whether to open the initial dialogue
-    c.eyetracking = false;
-    
-    % --- DEFAULT DISPLAY VARIABLES ---
-    % Most of these should really be overwritten for every monitor
-    c.disp.screenNumber = 1;
-    c.disp.Hz = 60;
-    c.disp.screenWidthCm = 60;
-    c.disp.screenHeightCm = 40;
-    c.disp.pixPerDeg = 30;
-    c.disp.calibrationFilepath = "";
-    c.disp.bgColor = 127;  % Set background color to grey
-    
-    % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
-    c.computerName = getenv('COMPUTERNAME');
-    machineConfigs = genMachineConfigs();
-    if isKey(machineConfigs, c.computerName); c = applyOverrides(c, machineConfigs(c.computerName)); end
 
-    % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-    c.disp.windowRect = Screen('Rect', c.disp.screenNumber);  % size of presentation screen in local coords
-    c.disp.centre = c.disp.windowRect(3:4)/2;
+% --- DEFAULT VARIABLES ---
+% Path variables
+c.savepath = "data/test";  % Parent save folder for data
+c.tmpSavepath = "data/tmp-data";  % Path to save temporary data for experiment if script closes
+
+% Keycode variables
+c.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
+c.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
+c.escKeyCode = 41;  % Key to quit the experiment
+
+c.initialDialogue = false;  % Whether to open the initial dialogue
+c.font = 'Verdana';
+c.degTextSize = 0.75;
+
+% Options when running
+c.skipSync = 0;
+c.eyetracking = false;
+c.inScanner = false;
+
+% --- DEFAULT DISPLAY VARIABLES ---
+% Most of these should really be overwritten for every monitor
+c.disp.screenNumber = 1;
+c.disp.framerate = 60;
+c.disp.screenWidthCm = 60;
+c.disp.screenHeightCm = 40;
+c.disp.pixPerDeg = 30;
+c.disp.calibrationFilepath = "";
+c.disp.bgColor = 127;  % Set background color to grey
+
+
+% --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
+c.computerName = getenv('COMPUTERNAME');
+machineConfigs = genMachineConfigs();
+if isKey(machineConfigs, c.computerName); c = applyOverrides(c, machineConfigs(c.computerName)); end
+
+
+% --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
+c.pixTextSize = round(c.degTextSize * c.disp.pixPerDeg);
+if c.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.skipSync); end
+
+rng('shuffle');
+c.RandSeed = rng;
+
 end
+
+
 
 function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES  ---
     
     % Rio home PC
     rioHome.eyetracking = false;
-    rioHome.disp.Hz = 120;
+    rioHome.disp.framerate = 120;
     rioHome.disp.screenNumber = 2;
+    rioHome.skipSync = 2;
+    rioHome.escKeyCode = 27;
+    rioHome.leftKeyCode = 70;
+    rioHome.rightKeyCode = 74;
     
     % Prisma test machine
-    prisma.LeftKeyCode = 35;
-    prisma.RightKeyCode = 30;
+    prisma.leftKeyCode = 35;
+    prisma.rightKeyCode = 30;
     
     % Define machine conf
     machineConfigs = containers.Map();
