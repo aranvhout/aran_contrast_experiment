@@ -7,145 +7,66 @@ function run_exp_confidence_LG
 addpath('Local_Functions')
 addpath('Calibration')
 addpath('helpers')
-
-%% LOAD INITIAL VARIABLES FROM CONFIG FILE
+clear;
 
 %% LOAD PARAMETERS FROM 
+% Load initial variables from config file
+c = config();
 
-p = [];
+% Default default values for participant struct
+% Probably change later
+p = struct(...
+    'runNr', 1, ...
+    'subjectID', '1', ...
+    'conf_map', 'a', ...
+    'train', 'n', ...
+    'rate_conf', 'y' ...
+);
 
-if ~isstruct(p)
-    if exist('tmp/tmp_subjInfo.mat','file') % used to hold info about subjects - doesn't work without this?
-        load('tmp/tmp_subjInfo.mat');
-    else
+if (c.initialDialogue)
+    % Open intial settings dialogue
+    dialogueText = {
+        'Run number:', ...
+        'Subject ID:', ...
+        'Confidence mapping (a/b)?', ...
+        'Training (fast mode)? (y/n)', ... 
+        'Confidence rating? (y/n)' ...
+    };
+    rsp = inputdlg(dialogueText, 'Run Info', 1);
+
+    % If any fields are empty, use defaults, otherwise use responses
+    if ~any(cellfun(@isempty, rsp))
         p = struct(...
-            'SubjectID', [], ...
-            'Situation', [], ...
-            'conf_map', [], ...
-            'train', [], ...
-            'rate_conf', [], ...
-            'runNr', [] ...
+            'runNr', str2double(rsp{1}), ...
+            'subjectID', rsp{2}, ...
+            'conf_map', rsp{3}, ...
+            'train', rsp{4}, ...
+            'rate_conf', rsp{5} ...
         );
     end
+end
     
-    defaults = {num2str(p.runNr),p.SubjectID,p.conf_map,p.Situation,p.train,p.rate_conf};
-    defaults = {'1','1','a','Blab2','n','y'};
-    
-    rsp = inputdlg({
-        'Run number:', 'Subject ID:', 'Confidence mapping (a/b)?', 'Where are you? (MacTest/Blab2/Prisma)', ... 
-        'Training (fast mode)? (y/n)','Confidence rating? (y/n)'
-        }, ...
-        'Run Info', 1, defaults);
-    
-    while isempty(rsp{1}) || isempty(rsp{2}) || isempty(rsp{3}) || isempty(rsp{4}) || isempty(rsp{5}) || isempty(rsp{6})
-        waitfor(errordlg('Please fill in all fields'))
-        rsp = inputdlg({'Run number:','Subject ID:','Confidence mapping (a/b)?','Where are you? (MacTest/Blab2/Prisma)',...
-            'Training (fast mode)? (y/n)','Confidence rating?'},'Run Info',1,rsp);
-    end
-    
-    while isnan(str2double(rsp{1})) || ~any(strcmp(rsp{3},{'a','b'}))|| ~any(strcmp(rsp{4},{'MacTest','Blab2','Prisma'}))...
-            || ~any(strcmp(rsp{5},{'y','n'})) || ~any(strcmp(rsp{6},{'y','n'}));
-        waitfor(errordlg('It looks like you made a typo in one of the inputs, please check'))
-        rsp = inputdlg({'Run number:','Subject ID:','Confidence mapping (a/b)?','Where are you? (MacTest/Blab2/Prisma)',...
-            'Training (fast mode)? (y/n)','Confidence rating?'},'Run Info',1,rsp);
-    end
-    
-    if strcmp(rsp{4},'Prisma') && strcmp(rsp{5},'y')
-        cont = questdlg('You told me we are at the scanner, but you are about to run in train (i.e. fast) mode! Are you sure you want to continue?',...
-            'CAUTION!','Continue','Abort','Abort');
-    end
-
-    if exist('cont', 'var') && strcmp(cont,'Abort')
-        return
-    end
-    
-    if strcmp(rsp{5},'n') && strcmp(rsp{6},'n')
-        cont = questdlg('You are about to run in test (i.e. slow) mode without confidence rating! Are you sure you want to continue?',...
-            'CAUTION!','Continue','Abort','Abort');
-    end
-    if exist('cont', 'var') && strcmp(cont,'Abort')
-        return
-    end
-    
-    p.runNr = str2double(rsp{1}); % Transform to number
-    p.SubjectID = rsp{2};
-    p.conf_map = rsp{3};
-    p.Situation = rsp{4};
-    p.train = rsp{5};
-    p.rate_conf = rsp{6};
-    
-    saveInFolder(p, 'data/tmp-data/subjInfo.mat');
-    
-    switch p.Situation
-        case 'MacTest'
-            p.savepath = '/Users/VisComp/Desktop/Laura/TestData/';
-            p.LeftKeyCode = 9; % F
-            p.RightKeyCode = 13; % J
-            p.EscCode = 41; % Escape button
-        case 'Blab2'
-            p.savepath = '/Users/VisComp/Desktop/Laura/TrainData/';
-            p.LeftKeyCode = 9; % F
-            p.RightKeyCode = 13; % J
-            p.EscCode = 41; % Escape button
-        case 'Prisma'
-            if p.runNr == 0;
-                p.savepath = '/Users/VisComp/Desktop/Laura/ScanData/Practice/';
-            else
-                p.savepath = '/Users/VisComp/Desktop/Laura/ScanData/';
-            end
-            p.LeftKeyCode = 35; % Left buttonbox blue button (index finger)
-            p.RightKeyCode = 30; % Right buttonbox blue button (index finger)
-            p.EscCode = 41; % Escape button
-    end
- 
-    
-    if ~exist(p.savepath, 'dir');mkdir(p.savepath);end
-    
-    p.filename = ['d', datestr(now,'yyyymmdd'), '_', p.SubjectID, '_run', num2str(p.runNr,'%03d')];
-    
-    if exist([p.savepath, p.filename, '.mat'], 'file')
-        rsp = questdlg('WARNING: Data file for this subject & run number already exists for this date. I will save the file from this run with suffix _TEMP. Continue?','Continue?', 'Yes', 'No', 'No');
-        if strcmp(rsp, 'Yes')
-            p.filename = [p.filename, '_TEMP'];
-            if exist([p.savepath, p.filename, '.mat'], 'file')
-                errordlg('Data file with suffix _TEMP already exists too. Please start again.')
-                return;
-            end
-        else
-            return;
-        end
+    % Save the data filename
+    p.filename = ['d', datestr(now,'yyyymmdd'), '_', p.subjectID, '_run', num2str(p.runNr,'%03d')];
+    disp(c.savepath)
+    filenameIdx = 2;
+    while exist(fullfile(c.savepath, [p.filename, '.mat']), 'file')
+        p.filename = [p.filename, '_', str(filenameIdx)];
     end
     
     % Screen
     
-    monitorInfo = GetMonitorInfo(p.Situation);
+    c.disp.bgColor = 127; % Set background color to grey
     
-    p.ScrNum = monitorInfo.scrnum;
-    p.FrameRate = monitorInfo.frameHz;
-    p.ScrPixPerDeg = monitorInfo.pixPerDeg;
-    windowRect = monitorInfo.bigRect;
-    p.CalibFile = monitorInfo.calib_file;
-    
-    p.BackGrColor = 127; % Set background color to grey
-    
-    p.ScrCenter = windowRect(3:4)/2;
+    p.ScrCenter = c.disp.windowRect(3:4)/2;
     
     p.TextFont = 'Verdana';
     p.TextSizeDeg = 0.75; % Text size in degrees
-    p.TextSizePix = round(p.TextSizeDeg * p.ScrPixPerDeg); % Text size in pixels
+    p.TextSizePix = round(p.TextSizeDeg * c.disp.pixPerDeg); % Text size in pixels
     
     % Task parameters
     p.TRlength = 1.5; % TR length in seconds
-    
     p.nTrials = 20; % Number of trials per run
-    if strcmp(p.Situation,'Prisma')
-        p.PreFixDur = 4.5; % Duration of fixation window at the start of the run (seconds)
-        p.PostFixDur = 15; % Duration of fixation window at the end of the run (seconds)
-    else
-        p.PreFixDur = 1.5; % Duration of fixation window at the start of the run (seconds)
-        p.PostFixDur = 0; % Duration of fixation window at the end of the run (seconds)
-    end
-    
     p.ITIDur = 1.5; % Duration of inter-trial interval (seconds)
     
     p.StimCueOnset = -0.5; % Onset of stimulus cue (seconds before trial onset)
@@ -178,28 +99,28 @@ if ~isstruct(p)
     p.SineInnerRadDeg = 1.5; % Inner radius in degrees
     p.SineConDecRangeDeg = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
     
-    p.SineOuterRadPix = round(p.SineOuterRadDeg * p.ScrPixPerDeg); % Outer radius (of full contrast component) in pixels
-    p.SineInnerRadPix = round(p.SineInnerRadDeg * p.ScrPixPerDeg); % Inner radius (of full contrast component) in pixels
-    p.SineConDecRangePix = round(p.SineConDecRangeDeg * p.ScrPixPerDeg); % Range over which to decrease stimulus contrast, in pixels
+    p.SineOuterRadPix = round(p.SineOuterRadDeg * c.disp.pixPerDeg); % Outer radius (of full contrast component) in pixels
+    p.SineInnerRadPix = round(p.SineInnerRadDeg * c.disp.pixPerDeg); % Inner radius (of full contrast component) in pixels
+    p.SineConDecRangePix = round(p.SineConDecRangeDeg * c.disp.pixPerDeg); % Range over which to decrease stimulus contrast, in pixels
     
-    p.SineSpatFreqPix = 1 / (p.ScrPixPerDeg / p.SineSpatFreqDeg); % Spatial frequency in cycles per pixel
+    p.SineSpatFreqPix = 1 / (c.disp.pixPerDeg / p.SineSpatFreqDeg); % Spatial frequency in cycles per pixel
     
     p.SineConModTempFreq = 2; % Temporal frequency (in Hz) of the contrast modulation of the stimulus
     
-    p.SineMean = p.BackGrColor; % Mean of the grating stimulus
+    p.SineMean = c.disp.bgColor; % Mean of the grating stimulus
     p.SineContrast = 0.1; % Contrast
     p.SineAmp = p.SineMean * p.SineContrast;
     
     % Fixation parameters
     p.FixRadDeg = 0.75/2; % Fixation bull's eye radius in degrees
-    p.FixRadPix = round(p.FixRadDeg * p.ScrPixPerDeg / 2) * 2; % Fixation radius in pixels
+    p.FixRadPix = round(p.FixRadDeg * c.disp.pixPerDeg / 2) * 2; % Fixation radius in pixels
     
     % Match stimulus parameters
     p.MatchCon = 0.4; % Contrast of line stimulus
     p.LineLengthDeg = 2.8; % Line length in degrees
     p.LineWidthDeg = 0.1; % Line width in degrees
-    p.LineWidthPix = 2 * round((p.LineWidthDeg * p.ScrPixPerDeg) / 2); % Line width in pixels
-    p.LineLengthPix = 2 * round((p.LineLengthDeg * p.ScrPixPerDeg) / 2); % Line length in pixels;
+    p.LineWidthPix = 2 * round((p.LineWidthDeg * c.disp.pixPerDeg) / 2); % Line width in pixels
+    p.LineLengthPix = 2 * round((p.LineLengthDeg * c.disp.pixPerDeg) / 2); % Line length in pixels;
     % Divide by 2 before rounding off and then mulitplying by two again to make
     % sure we end up with an even number, which is needed to be able to
     % position the line exactly in the center of the screen (which also has an
@@ -207,22 +128,19 @@ if ~isstruct(p)
     
     % confidence parameters
     p.ConfRadDeg = 1.4;
-    p.ConfRadPix = 2 * round((p.ConfRadDeg * p.ScrPixPerDeg) / 2);
+    p.ConfRadPix = 2 * round((p.ConfRadDeg * c.disp.pixPerDeg) / 2);
     p.ConfWminDeg = 0.1;
-    p.ConfWminPix = 2 * round((p.ConfWminDeg * p.ScrPixPerDeg) / 2);
+    p.ConfWminPix = 2 * round((p.ConfWminDeg * c.disp.pixPerDeg) / 2);
     p.ConfWmaxDeg = 0.5;
-    p.ConfWmaxPix = 2 * round((p.ConfWmaxDeg * p.ScrPixPerDeg) / 2);
+    p.ConfWmaxPix = 2 * round((p.ConfWmaxDeg * c.disp.pixPerDeg) / 2);
     p.ConfDotRadDeg = 0.1/2;
-    p.ConfDotRadPix = 2 * round((p.ConfDotRadDeg * p.ScrPixPerDeg) / 2);
+    p.ConfDotRadPix = 2 * round((p.ConfDotRadDeg * c.disp.pixPerDeg) / 2);
     p.ConfSym = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
     p.ConfContrast = 0.4;
     p.ConfWdgCol = 0;
-    p.ConfWdgLum = p.ConfContrast * p.ConfWdgCol + (1 - p.ConfContrast) * p.BackGrColor;
+    p.ConfWdgLum = p.ConfContrast * p.ConfWdgCol + (1 - p.ConfContrast) * c.disp.bgColor;
     p.ConfDotCol = 255;
-    p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * p.BackGrColor;
-    
-    
-end
+    p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * c.disp.bgColor;
 
 
 % Randomization
@@ -233,12 +151,12 @@ rng('shuffle');
 p.RandSeed = rng;
 
 %% Gamma-corrected CLUT (screen calibration)
-if ~ isempty(p.CalibFile)
+if ~(strtrim(c.disp.calibrationFilepath) == "")
     p.meanLum = 0.5;
     p.contrast = 1;
     p.amp = p.meanLum * p.contrast;
 
-    load(p.CalibFile, 'gamInverse', 'dacsize');
+    load(c.disp.calibrationFilepath, 'gamInverse', 'dacsize');
     ncolors = 255;
     mpcmaplist = zeros(256,3);
     temptrial = linspace(p.meanLum - p.amp, p.meanLum + p.amp, ncolors)';
@@ -251,15 +169,6 @@ if ~ isempty(p.CalibFile)
 
 end
 
-%% Check if eyetracking
-
-p.Eyetracking = false;
-if strcmp(p.Situation,'Prisma')
-    if Eyelink('IsConnected')
-        p.Eyetracking = true;
-    end
-end
-
 %% Open Screen
 
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
@@ -268,13 +177,13 @@ Screen('Preference', 'DefaultFontName', p.TextFont);
 Screen('Preference', 'DefaultFontStyle', 1); %Makes it bold-faced
 Screen('Preference', 'DefaultFontSize', p.TextSizePix);
 
-[windowPtr,windowRect] = Screen('OpenWindow', p.ScrNum, p.BackGrColor); % Open grey screen
+[windowPtr, c.disp.windowRect] = Screen('OpenWindow', c.disp.screenNumber, c.disp.bgColor); % Open grey screen
 
 Screen('BlendFunction', windowPtr, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
 Screen('TextFont', windowPtr, p.TextFont);
 Screen('TextSize', windowPtr, p.TextSizePix);
 
-if ~ isempty(p.CalibFile)
+if ~(strtrim(c.disp.calibrationFilepath) == "")
     p.HardwareCLUT = Screen('LoadCLUT',windowPtr);
     Screen('LoadCLUT',windowPtr, p.CLUT);
 end
@@ -285,15 +194,15 @@ ListenChar(2);
 %% Call task script
 
 try
-    task_confidence_moa_LG(p,windowPtr,windowRect);
+    task_confidence_moa_LG(p,windowPtr, c.disp.windowRect);
     
 catch ME
     disp(ME);
     disp(ME.message);
     disp(ME.stack);
-    if ~isempty(p.CalibFile)
-        Screen('LoadCLUT', p.ScrNum, p.HardwareCLUT); end
-    if p.Eyetracking
+    if ~(strtrim(c.disp.calibrationFilepath) == "")
+        Screen('LoadCLUT', c.disp.screenNumber, p.HardwareCLUT); end
+    if c.eyetracking
         Eyelink('Message', ['RUN_', sprintf('%03d', p.runNr), '.SESSION_ABORTED']);
         if Eyelink('CheckRecording')==0
             Eyelink('StopRecording');

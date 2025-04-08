@@ -9,32 +9,35 @@ function c = config()
     c.RightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
     c.EscKeyCode = 41;  % Key to quit the experiment
     c.initialDialogue = false;  % Whether to open the initial dialogue
+    c.eyetracking = false;
     
     % --- DEFAULT DISPLAY VARIABLES ---
     % Most of these should really be overwritten for every monitor
-    c.disp.screenNumber = 0;
+    c.disp.screenNumber = 1;
     c.disp.Hz = 60;
-    c.disp.screen_width_cm = 60;
-    c.disp.screen_height_cm = 40;
+    c.disp.screenWidthCm = 60;
+    c.disp.screenHeightCm = 40;
     c.disp.pixPerDeg = 30;
-    c.disp.calib_file = "";
+    c.disp.calibrationFilepath = "";
+    c.disp.bgColor = 127;  % Set background color to grey
     
-    % --- AUTOMATICALLY GENERATED VARIABLES --- 
-    c.computerName = getenv('COMPUTERNAME');
-    c.disp.bigRect = Screen('Rect', c.disp.screenNumber);  % size of presentation screen in local coords
-
     % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
+    c.computerName = getenv('COMPUTERNAME');
     machineConfigs = genMachineConfigs();
     if isKey(machineConfigs, c.computerName); c = applyOverrides(c, machineConfigs(c.computerName)); end
 
-    disp('hello')
+    % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
+    c.disp.windowRect = Screen('Rect', c.disp.screenNumber);  % size of presentation screen in local coords
+    c.disp.centre = c.disp.windowRect(3:4)/2;
 end
 
 function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES  ---
     
     % Rio home PC
+    rioHome.eyetracking = false;
     rioHome.disp.Hz = 120;
+    rioHome.disp.screenNumber = 2;
     
     % Prisma test machine
     prisma.LeftKeyCode = 35;
