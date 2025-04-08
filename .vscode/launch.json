@@ -1,0 +1,10 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug Current MATLAB File", // Name displayed in the Debug dropdown
+            "type": "matlab",                   // Specifies the MATLAB debugger
+            "request": "launch",                // Indicates starting a new debug session
+        }
+    ]
+}

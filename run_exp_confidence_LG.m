@@ -6,28 +6,36 @@ function run_exp_confidence_LG
 
 addpath('Local_Functions')
 addpath('Calibration')
+addpath('helpers')
 
-%% Set parameters
+%% LOAD INITIAL VARIABLES FROM CONFIG FILE
+
+%% LOAD PARAMETERS FROM 
 
 p = [];
 
 if ~isstruct(p)
-    
-    if exist('tmp/tmp_subjInfo.mat','file')
+    if exist('tmp/tmp_subjInfo.mat','file') % used to hold info about subjects - doesn't work without this?
         load('tmp/tmp_subjInfo.mat');
     else
-        p.SubjectID = [];
-        p.Situation = [];
-        p.conf_map = [];
-        p.train = [];
-        p.rate_conf = [];
-        p.runNr = [];
+        p = struct(...
+            'SubjectID', [], ...
+            'Situation', [], ...
+            'conf_map', [], ...
+            'train', [], ...
+            'rate_conf', [], ...
+            'runNr', [] ...
+        );
     end
-        
     
-    rsp = inputdlg({'Run number:','Subject ID:','Confidence mapping (a/b)?','Where are you? (MacTest/Blab2/Prisma)',...
-        'Training (fast mode)? (y/n)','Confidence rating? (y/n)'},...
-        'Run Info',1,{num2str(p.runNr),p.SubjectID,p.conf_map,p.Situation,p.train,p.rate_conf});
+    defaults = {num2str(p.runNr),p.SubjectID,p.conf_map,p.Situation,p.train,p.rate_conf};
+    defaults = {'1','1','a','Blab2','n','y'};
+    
+    rsp = inputdlg({
+        'Run number:', 'Subject ID:', 'Confidence mapping (a/b)?', 'Where are you? (MacTest/Blab2/Prisma)', ... 
+        'Training (fast mode)? (y/n)','Confidence rating? (y/n)'
+        }, ...
+        'Run Info', 1, defaults);
     
     while isempty(rsp{1}) || isempty(rsp{2}) || isempty(rsp{3}) || isempty(rsp{4}) || isempty(rsp{5}) || isempty(rsp{6})
         waitfor(errordlg('Please fill in all fields'))
@@ -46,7 +54,8 @@ if ~isstruct(p)
         cont = questdlg('You told me we are at the scanner, but you are about to run in train (i.e. fast) mode! Are you sure you want to continue?',...
             'CAUTION!','Continue','Abort','Abort');
     end
-    if strcmp(cont,'Abort')
+
+    if exist('cont', 'var') && strcmp(cont,'Abort')
         return
     end
     
@@ -54,7 +63,7 @@ if ~isstruct(p)
         cont = questdlg('You are about to run in test (i.e. slow) mode without confidence rating! Are you sure you want to continue?',...
             'CAUTION!','Continue','Abort','Abort');
     end
-    if strcmp(cont,'Abort')
+    if exist('cont', 'var') && strcmp(cont,'Abort')
         return
     end
     
@@ -65,14 +74,9 @@ if ~isstruct(p)
     p.train = rsp{5};
     p.rate_conf = rsp{6};
     
-    save('tmp/tmp_subjInfo.mat');
+    saveInFolder(p, 'data/tmp-data/subjInfo.mat');
     
     switch p.Situation
-%         case 'LauraPC'
-%             p.savepath = 'H:\visual\laugeu\Confidence\Experiment\TestData\';
-%             p.LeftKeyCode = 70; % F
-%             p.RightKeyCode = 74; % J
-%             p.EscCode = 27; % Escape button
         case 'MacTest'
             p.savepath = '/Users/VisComp/Desktop/Laura/TestData/';
             p.LeftKeyCode = 9; % F
@@ -93,6 +97,7 @@ if ~isstruct(p)
             p.RightKeyCode = 30; % Right buttonbox blue button (index finger)
             p.EscCode = 41; % Escape button
     end
+ 
     
     if ~exist(p.savepath, 'dir');mkdir(p.savepath);end
     
