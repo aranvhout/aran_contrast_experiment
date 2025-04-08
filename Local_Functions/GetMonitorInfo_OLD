@@ -1,0 +1,124 @@
+function [scrnum,frameHz,pixPerDeg,bigRect,calibrationFile] = GetMonitorInfo(situation) 
+
+scrnum = 0;									% default presentation screen = 1st monitor
+bigRect=Screen('Rect', scrnum);   				% Get size of presentation screen in local coordinates
+
+switch situation
+    case 'Blab2'
+        % These measurements were taken by Laura Geurts on 2017/06/02
+        %
+        % screen_width = 36.4 cm, screen_height = 29.1 cm    
+        % Viewing distance: 50 cm
+        % Resolution: 1024 x 768 pixels
+        % vf_hor = atan(36.4/2/50)*180/pi*2 = 40.00 deg.
+        % vf_ver = atan(29.1/2/50)*180/pi*2 = 32.45 deg.
+        % ppd_hor = 1024/vf_hor = 25.60 pix/deg
+        % ppd_ver =  768/vf_ver = 23.67 pix/deg
+        % ppd_avg = (25.60+23.67)/2 = 24.63 pix/deg
+        
+        frameHz = 120;
+        pixPerDeg = 24.63;
+        calibrationFile = '/Users/viscomp/Desktop/LauGeu/TaskLaura/Calibration/calib_02-Jun-2017_LeonardoBehLab2_Laura.mat';
+        
+    case 'LauraPC'
+        % Screen width = 568 mm
+        % Screen height = 370 mm
+        % Viewing distance = 600 mm
+        % Screen resolution = 1920 x 1080 pixels
+        frameHz = 60;
+        pixPerDeg = 34.7061;
+        calibrationFile = [];
+    
+    case 'MacTest'
+ 	%	Visual Angle Measurements at MacBook Pro Display Taken on June 25,
+ 	%	2007
+	%	Screen dimensions, max viewable height 20.7 cm, max width = 33 cm
+	% 	Distance from eye to screen = ~42 cm 
+	%	Dimensions of screen 1440 x 900 pixels	
+	%   visual_field_horizontal = atan(33/2/42)*180/pi*2 = 42.8955 deg, pixPerDeg = 1440/42.8955 = 33.57
+	% 	visual_field_vertical  = atan(20.7/2/42)*180/pi*2 = 27.6870 deg, pixPerDeg = 900/27.6870 = 32.5062
+    frameHz = 60;
+    pixPerDeg = 33.0381;
+%     pixPerDeg = 40;
+    calibrationFile = [];
+
+    case 'Prisma'
+    % Measurements of the Prisma projector image, taken by Paul Gaalman 
+    % after upgrade to Prisma, sent to Ruben by Larisa Todorova on 7 Nov
+    % 2014
+    % 
+    % Viewing distance: 86.6 cm
+    % Screen width: 36.9 cm
+    % Screen height: 27.7 cm
+    % Resolution: 1024 x 768 pixels
+    % vf_hor = atan(36.9/2/86.6)*180/pi*2 = 24.05 deg
+    % vf_ver = atan(27.7/2/86.6)*180/pi*2 = 18.17 deg
+    % ppd_hor = 1024/24.05 = 42.57 pix/deg
+    % ppd_ver = 768/18.17 = 42.24 pix/deg
+    % ppd_avg = (42.57+42.24)/2 = 42.42 pix/deg
+    
+    frameHz = 60; 
+    pixPerDeg = 42.42;
+    calibrationFile = 'calib_09-Dec-2014_LeonardoPrisma.mat';
+    
+    case 'LeoBLab2'
+        % These measurements taken by Andrea Bertana on 2015/08/26
+        %
+        % screen_width = 36.4 cm, screen_height = 29.1 cm    
+        % Viewing distance: 50 cm
+        % Resolution: 1024 x 768 pixels
+        % vf_hor = atan(36.4/2/50)*180/pi*2 = 40.00 deg.
+        % vf_ver = atan(29.1/2/50)*180/pi*2 = 32.45 deg.
+        % ppd_hor = 1024/vf_hor = 25.60 pix/deg
+        % ppd_ver =  768/vf_ver = 23.67 pix/deg
+        % ppd_avg = (25.60+23.67)/2 = 24.63 pix/deg
+        pixPerDeg = 24.63;
+        calibrationFile = 'calib_BlabLeonardo_3-Nov-2015.mat';
+        frameHz = 85;
+    
+    
+    case 'RubenPC'
+    %	Dual-sceen setup
+    %   Screen width: 50 cm (approx)
+    %   Distance from eye to screen: 65 cm (approx)
+    %   Screen resolution: 1680x1050
+    %   vf_horizontal = atan(50/2/65)*180/pi*2 = 42.08
+    %   pixPerDeg = 1680/42.08 = 39.92;
+    
+    frameHz = 60;
+    pixPerDeg = 39.92;
+    calibrationFile = [];
+    scrnum = 2; %Display PTB window on the secondary screen
+    
+    case 'EEGLab'
+    % EEG lab
+    % Screen width: 41 cm
+    % Screen height: 31 cm
+    % Viewing distance: 54 cm
+    % Screen resolution: 1024 x 768
+    % vf_horizontal = atan(41/2/54)*180/pi*2 = 41.58 deg.
+    % vf_vertical = atan(31/2/54)*180/pi*2 = 32.03 deg.
+    % ppd_hor = 1024/41.58 = 24.63 pix/deg
+    % ppd_ver = 768/32.03 = 23.98 pix/deg
+    % ppd_avg = 24.30 pix/deg
+        
+    frameHz = 60;
+    pixPerDeg = 24.30;    
+    calibrationFile = 'Calibration/calib_StimEEG_01-Oct-2014.mat';
+    
+    case 'RubenLaptop'
+    % Screen diagonal: 39 cm
+    % Viewing distance: 50 cm
+    % Diagonal resolution: 1836 - because matlab is running at half
+    % resolution
+    % vf_diagonal = atan(39/2/50)*180/pi*2 = 42.6
+    % ppd = 1836/42.6 = 86.2 pix/deg
+    frameHz = 60;
+    pixPerDeg = 43.1;
+    calibrationFile = [];
+    
+    otherwise
+    error('Invalid situation entered');
+end
+
+
