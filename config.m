@@ -9,13 +9,15 @@ function c = config()
     c.RightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
     c.EscKeyCode = 41;  % Key to quit the experiment
     
+
     % --- MACHINE-SPECIFIC OVERRIDES  ---
+    machineConfigs = containers.Map();
     % Rio home PC
-    machineConfigs.DESKTOP_PKES4IQ = struct(...
+    machineConfigs('DESKTOP-PKES4IQ') = struct(...
         ...
     );
     % Prisma test machine
-    machineConfigs.Prisma = struct(...
+    machineConfigs('prisma') = struct(...
         'LeftKeyCode', 35, ...
         'RightKeyCode', 30 ...
     );
@@ -28,8 +30,8 @@ end
 % --- HELPER FUNCTIONS ---
 function c = applyOverrides(c, machineConfigs)
     computerName = getenv('COMPUTERNAME');
-    if isfield(machineConfigs, computerName)
-        machineSettings = machineConfigs.(computerName);
+    if isKey(machineConfigs, computerName)
+        machineSettings = machineConfigs(computerName);
         fields = fieldnames(machineSettings);
         for i = 1:numel(fields)
             c.(fields{i}) = machineSettings.(fields{i});
