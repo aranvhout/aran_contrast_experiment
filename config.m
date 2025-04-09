@@ -58,8 +58,8 @@ c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
 c.s.stimContrastDegreaseRange = 0.5;  % Range over which stimulus contrast decreases lineraly (degrees)
 c.s.stimContrast = 0.1;  % Stimulus contrast (0-1)
-c.s.stimMeanBrightness = d.bgColor;  % Mean color (0-255)
-c.s.stimAmplitude = s.stimMeanBrightness * s.stimContrast;  % Max change in brightness from min to max (0-255)
+c.s.stimMeanBrightness = c.d.bgColor;  % Mean stimulus brightness (0-255)
+c.s.stimAmplitude = c.s.stimMeanBrightness * c.s.stimContrast;  % Max change in brightness from min to max (0-255)
 c.s.stimContrastModulation = 2;  % Temporal frequency of the contrast modulation of the stimulus (Hz)
 
 % Fixation stimulus parameters
@@ -78,11 +78,11 @@ c.s.confSymmetry = 1;  % 1 for symmetrical size increase (outside / inside of ci
 c.s.confContrast = 0.4;  % Contrast of the confidence wedge (0-1)
 c.s.confBrightness = 0;  % Brightness of the confidence wedge (0-255)
 c.s.confDotBrightness = 255;  % Brightness of the confidence dot (0-255)
-c.s.confLum = calcLum(s.confContrast, s.confBrightness, d.bgColor);  % Luminance of the confidence wedge (0-255)
+c.s.confLum = calcLum(c.s.confContrast, c.s.confBrightness, c.d.bgColor);  % Luminance of the confidence wedge (0-255)
 
 % Confidence dot stimulus parameters
 c.s.confDotRad = 0.1/2;  % Radius of the confidence dot (degrees)
-c.s.confDotLum = calcLum(s.confContrast, s.confDotBrightness, d.bgColor);  % Luminance of the confidence dot (0-255)
+c.s.confDotLum = calcLum(c.s.confContrast, c.s.confDotBrightness, c.d.bgColor);  % Luminance of the confidence dot (0-255)
 
 % --- KEYCODE VARIABLES ---
 c.k.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
@@ -102,8 +102,8 @@ c.d.pixTextSize = round(c.d.degTextSize * c.d.pixPerDeg);
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 
 % Timing variables
-c.t.onsetResp = t.durStim + t.durFix;  % Onset of match response window (seconds)
-c.t.onsetConf = t.durStim + t.durFix + t.durResp;  % Onset of the confidence response window (seconds)
+c.t.onsetResp = c.t.durStim + c.t.durFix;  % Onset of match response window (seconds)
+c.t.onsetConf = c.t.durStim + c.t.durFix + c.t.durResp;  % Onset of the confidence response window (seconds)
 
 % Handle settings that change based on the configuration
 if c.g.trainingMode
@@ -111,9 +111,9 @@ if c.g.trainingMode
 end
 
 % Add confidence time to trial duration
-c.t.trialDur = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
+c.t.durTrial = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
 if c.g.reportConfidence
-    c.t.trialDur = (c.t.trialDur + c.t.durConf);
+    c.t.durTrial = (c.t.durTrial + c.t.durConf);
 end
 
 % Finally we set RNG

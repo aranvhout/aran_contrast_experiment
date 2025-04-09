@@ -15,8 +15,10 @@ c = config();
 
 % g = general settings
 % d = display settings
+% t = trial settings
+% s = stimulus settings
 % k = keycode settings
-[g, d, k] = deal(c.g, c.d, c.k);
+[g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
 % Show the initial dialogue
 p = showDialogue( ...
