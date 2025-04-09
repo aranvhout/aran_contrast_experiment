@@ -64,6 +64,10 @@ ori_bins = cellfun(@Shuffle, ori_bins, 'UniformOutput', 0); % Shuffle elements w
 list_SineOris = cellfun(@(x) x(1), ori_bins); % Take the first element from each bin (after shuffling). This gives you the final list of orientations to be used in this run
 list_SineOris = Shuffle(list_SineOris); % Shuffle list of sine oris (randomize order)
 
+nCueFrames = t.durCue * d.framerate / 2; % Number of frames per stimulus cue presentation (update every frame)
+tCueFramesRelative = linspace(0, t.durCue, nCueFrames+1);
+tCueFramesRelative = tCueFramesRelative(1:end-1);
+
 nStimFrames = t.durStim * d.framerate/2; % Number of frames per stimulus presentation (update every other frame)
 stimTextures = nan(nStimFrames,1);
 frametimes = linspace(0, t.durStim, nStimFrames+1);
@@ -189,28 +193,29 @@ end
 
 
 %% Start experiment
-
-if g.inScanner
-    msg = 'Waiting for scanner...';
-    sx = 50;
-    sy = 50;
-    Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+if ~g.skipInitialPress
+    if g.inScanner
+        msg = 'Waiting for scanner...';
+        sx = 50;
+        sy = 50;
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+    else
+        msg = 'Press any key to begin';
+        sx = 'center';
+        sy = 'center';
+    end
+    DrawFormattedText(windowID, msg, sx, sy, 255);
+    Screen('Flip', windowID); % Display text
+    sessionStart = waitTrigger(g.inScanner); % Wait for keypress or scanner trigger signal
 else
-    msg = 'Press any key to begin';
-    sx = 'center';
-    sy = 'center';
+    sessionStart = GetSecs; % Start time of the session
 end
 
-DrawFormattedText(windowID, msg, sx, sy, 255);
-Screen('Flip', windowID); % Display text
-
-SessStart = waitTrigger(g.inScanner); % Wait for keypress or scanner trigger signal
 if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
-
 Screen('DrawTexture', windowID, fixTexture, [], fixRect);
 Screen('Flip', windowID); % Display fixation screen
-
-TrialOnsets = SessStart + t.durPreFix + ((1:t.nTrialsPerRun) - 1) * t.durTrial; % Exact timing
+ 
+TrialOnsets = sessionStart + t.durPreFix + ((1:t.nTrialsPerRun) - 1) * t.durTrial; % Exact timing
 
 flipmisscount = 0;
 StimOnsetErrs = nan(t.nTrialsPerRun,1);
@@ -220,9 +225,7 @@ ActStimLength = nan(t.nTrialsPerRun,1);
 %% Start trial
 
 for trial_idx = 0:t.nTrialsPerRun
-
     if trial_idx > 0
-
         if g.eyetracking
             %Check that Eyetracker is connected and we're recording
             if ~Eyelink('IsConnected')
@@ -235,28 +238,39 @@ for trial_idx = 0:t.nTrialsPerRun
         end
         
         %% Present stimulus cue
-        CueOnset = TrialOnsets(trial_idx) + t.onsetCue;
-        CueOffset = CueOnset + t.durCue;
-
+        % Present the first frame
+        onsetCue = TrialOnsets(trial_idx) + t.onsetCue;
         Screen('DrawTexture', windowID, cueTexture, [], fixRect);
-        Screen('Flip', windowID, CueOnset);
         Screen('DrawTexture', windowID, fixTexture, [], fixRect);
-        Screen('Flip', windowID, CueOffset);
+        tFirstFrame = Screen('Flip', windowID, onsetCue); % First frame
+
+        % Get timings of other cue frames
+        tCueFrames = tFirstFrame + tCueFramesRelative;
+
+        for frame_idx = 2:nCueFrames % Loop over rest of frames
+            handleQuit(k.escKeyCode);
+            Screen('DrawTexture', windowID, cueTexture, [], fixRect);
+            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('Flip', windowID, tCueFrames(frame_idx));
+        end
+
+        % Draw fixation cross in preparation of stimulus
+        % Screen('Flip', windowID, offsetCue);
 
         %% Present stimulus
         Screen('DrawTexture', windowID, stimTextures(1)); % stimTextures(1) = Nan???
         Screen('DrawTexture', windowID, fixTexture, [], fixRect);
         FirstFrameTime = Screen('Flip', windowID, TrialOnsets(trial_idx)); % First frame
-        
+         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.STIMULUS_ON']); end
 
         TrialFrameTimes = FirstFrameTime + frametimes; % Get timings of other frames
 
         for frame_idx = 2:nStimFrames % Loop over rest of frames
+            handleQuit(k.escKeyCode);
             Screen('DrawTexture', windowID, stimTextures(frame_idx))
             Screen('DrawTexture', windowID, fixTexture, [], fixRect);
             Screen('Flip', windowID, TrialFrameTimes(frame_idx));
-                
         end
 
         %% Fixation
@@ -309,7 +323,8 @@ for trial_idx = 0:t.nTrialsPerRun
         trial_info(trial_idx+1).StimPhase = list_SinePhases(trial_idx + 1);
         stim = SineImg .* annMask;
 
-        for frame_idx = 1:nStimFrames
+        for frame_idx = 1 : nStimFrames
+            handleQuit(k.escKeyCode); % Check for quit key
             ftime = frametimes(frame_idx);
 
             % Range [-1, 1] rather than [0, 1] is good because we want counterphasing. % contrast changing by frame? drifting?
@@ -341,7 +356,8 @@ for trial_idx = 0:t.nTrialsPerRun
         trial_info(trial_idx).MatchStart = nan;
         trial_info(trial_idx).MatchEnd = nan;
 
-        while NextFlip < MatchOffset  
+        while NextFlip < MatchOffset
+            handleQuit(k.escKeyCode); % Check for quit key
             % Continue until end of response/match window
 
             while currTime < NextFlip - 0.5 * 1/d.framerate   
@@ -383,7 +399,6 @@ for trial_idx = 0:t.nTrialsPerRun
                                     FirstKeyPress = false;
                                     trial_info(trial_idx).MatchStart = currTime - MatchOnset;
                                 end
-                            elseif key == k.escKeyCode, error('Experiment aborted by user.'); %Exit on Esc press
                             end
                         end % if length(key)==1
                     end % if keyIsDown
@@ -447,6 +462,7 @@ for trial_idx = 0:t.nTrialsPerRun
         trial_info(trial_idx).ConfEnd = nan;
 
         while NextFlip < ConfOffset % Continue until end of response/confidence window
+            handleQuit(k.escKeyCode); % Check for quit key
             
             while currTime < NextFlip - 0.5 * 1/d.framerate % Listen for response throughout first half of the period between two flips
 
@@ -486,7 +502,6 @@ for trial_idx = 0:t.nTrialsPerRun
                                     FirstKeyPress = false;
                                     trial_info(trial_idx).ConfStart = currTime - ConfOnset;
                                 end
-                            elseif key == k.escKeyCode, error('Experiment aborted by user.'); %Exit on Esc press
                             end
                         end % if length(key)==1
                     end % if keyIsDown
