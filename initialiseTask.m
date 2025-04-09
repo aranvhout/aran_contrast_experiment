@@ -11,14 +11,17 @@ clear;
 
 %% LOAD PARAMETERS FROM 
 % Load initial variables from config file
-c = config();
+% C = configuration settings
+% D = display settings
+[c, d] = config();
 
 % Show the initial dialogue
 p = showDialogue( ...
     "Run info", ...
     {"runNumber", "subjectID", "confidenceMap"}, ...
     {"Run number:", "Subject ID:", "Confidence mapping (a/b)?"}, ...
-    {1, "1", "a"} ...
+    {1, "1", "a"},  ...
+    c.skipDialogue ...  % Skip actually displaying and use defaults if true
 );
 
 % Save the data filename
@@ -70,28 +73,28 @@ p.SineOuterRadDeg = 7.5; % Outer radius in degrees
 p.SineInnerRadDeg = 1.5; % Inner radius in degrees
 p.SineConDecRangeDeg = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
 
-p.SineOuterRadPix = round(p.SineOuterRadDeg * c.disp.pixPerDeg); % Outer radius (of full contrast component) in pixels
-p.SineInnerRadPix = round(p.SineInnerRadDeg * c.disp.pixPerDeg); % Inner radius (of full contrast component) in pixels
-p.SineConDecRangePix = round(p.SineConDecRangeDeg * c.disp.pixPerDeg); % Range over which to decrease stimulus contrast, in pixels
+p.SineOuterRadPix = round(p.SineOuterRadDeg * d.pixPerDeg); % Outer radius (of full contrast component) in pixels
+p.SineInnerRadPix = round(p.SineInnerRadDeg * d.pixPerDeg); % Inner radius (of full contrast component) in pixels
+p.SineConDecRangePix = round(p.SineConDecRangeDeg * d.pixPerDeg); % Range over which to decrease stimulus contrast, in pixels
 
-p.SineSpatFreqPix = 1 / (c.disp.pixPerDeg / p.SineSpatFreqDeg); % Spatial frequency in cycles per pixel
+p.SineSpatFreqPix = 1 / (d.pixPerDeg / p.SineSpatFreqDeg); % Spatial frequency in cycles per pixel
 
 p.SineConModTempFreq = 2; % Temporal frequency (in Hz) of the contrast modulation of the stimulus
 
-p.SineMean = c.disp.bgColor; % Mean of the grating stimulus
+p.SineMean = d.bgColor; % Mean of the grating stimulus
 p.SineContrast = 0.1; % Contrast
 p.SineAmp = p.SineMean * p.SineContrast;
 
 % Fixation parameters
 p.FixRadDeg = 0.75/2; % Fixation bull's eye radius in degrees
-p.FixRadPix = round(p.FixRadDeg * c.disp.pixPerDeg / 2) * 2; % Fixation radius in pixels
+p.FixRadPix = round(p.FixRadDeg * d.pixPerDeg / 2) * 2; % Fixation radius in pixels
 
 % Match stimulus parameters
 p.MatchCon = 0.4; % Contrast of line stimulus
 p.LineLengthDeg = 2.8; % Line length in degrees
 p.LineWidthDeg = 0.1; % Line width in degrees
-p.LineWidthPix = 2 * round((p.LineWidthDeg * c.disp.pixPerDeg) / 2); % Line width in pixels
-p.LineLengthPix = 2 * round((p.LineLengthDeg * c.disp.pixPerDeg) / 2); % Line length in pixels;
+p.LineWidthPix = 2 * round((p.LineWidthDeg * d.pixPerDeg) / 2); % Line width in pixels
+p.LineLengthPix = 2 * round((p.LineLengthDeg * d.pixPerDeg) / 2); % Line length in pixels;
 % Divide by 2 before rounding off and then mulitplying by two again to make
 % sure we end up with an even number, which is needed to be able to
 % position the line exactly in the center of the screen (which also has an
@@ -99,19 +102,19 @@ p.LineLengthPix = 2 * round((p.LineLengthDeg * c.disp.pixPerDeg) / 2); % Line le
 
 % confidence parameters
 p.ConfRadDeg = 1.4;
-p.ConfRadPix = 2 * round((p.ConfRadDeg * c.disp.pixPerDeg) / 2);
+p.ConfRadPix = 2 * round((p.ConfRadDeg * d.pixPerDeg) / 2);
 p.ConfWminDeg = 0.1;
-p.ConfWminPix = 2 * round((p.ConfWminDeg * c.disp.pixPerDeg) / 2);
+p.ConfWminPix = 2 * round((p.ConfWminDeg * d.pixPerDeg) / 2);
 p.ConfWmaxDeg = 0.5;
-p.ConfWmaxPix = 2 * round((p.ConfWmaxDeg * c.disp.pixPerDeg) / 2);
+p.ConfWmaxPix = 2 * round((p.ConfWmaxDeg * d.pixPerDeg) / 2);
 p.ConfDotRadDeg = 0.1/2;
-p.ConfDotRadPix = 2 * round((p.ConfDotRadDeg * c.disp.pixPerDeg) / 2);
+p.ConfDotRadPix = 2 * round((p.ConfDotRadDeg * d.pixPerDeg) / 2);
 p.ConfSym = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
 p.ConfContrast = 0.4;
 p.ConfWdgCol = 0;
-p.ConfWdgLum = p.ConfContrast * p.ConfWdgCol + (1 - p.ConfContrast) * c.disp.bgColor;
+p.ConfWdgLum = p.ConfContrast * p.ConfWdgCol + (1 - p.ConfContrast) * d.bgColor;
 p.ConfDotCol = 255;
-p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * c.disp.bgColor;
+p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * d.bgColor;
 
 
 % Randomization
@@ -119,13 +122,12 @@ rng('shuffle');
 p.RandSeed = rng;
 
 %% Get gamma-corrected colour lookup table (CLUT) if exists
-if ~(strtrim(c.disp.calibrationFilepath) == "")
-    load(c.disp.calibrationFilepath, 'gamInverse', 'dacsize');
+if ~(strtrim(d.calibrationFilepath) == "")
+    load(d.calibrationFilepath, 'gamInverse', 'dacsize');
     p.amp = 0.5 * 1;  % Mean luminance of 0.5, contrast range of 1 (full range). Proobably don't need to change these
     ncolors = 255;
     mpcmaplist = zeros(256,3);
     temptrial = linspace(p.meanLum - p.amp, p.meanLum + p.amp, ncolors)';
-
 
     mpcmaplist(1:ncolors,:) = repmat(temptrial, [1 3]);
     mpcmaplist(256, 1:3) = 1;
@@ -134,19 +136,20 @@ if ~(strtrim(c.disp.calibrationFilepath) == "")
     p.CLUT = mpcmaplist;
 end
 
+
 %% Open Screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 Screen('Preference', 'DefaultFontName', c.font);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', c.pixTextSize);
 
-[window, c.disp.windowRect] = Screen('OpenWindow', c.disp.screenNumber, c.disp.bgColor); % Open grey screen
+[window, d.windowRect] = Screen('OpenWindow', d.screenNumber, d.bgColor); % Open grey screen
 
 Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
 Screen('TextFont', window, c.font);
 Screen('TextSize', window, c.pixTextSize);
 
-if ~(strtrim(c.disp.calibrationFilepath) == "")
+if ~(strtrim(d.calibrationFilepath) == "")
     p.HardwareCLUT = Screen('LoadCLUT',window);
     Screen('LoadCLUT',window, p.CLUT);
 end
@@ -162,8 +165,11 @@ catch error
     disp(error);
     disp(error.message);
     disp(error.stack);
-    if ~(strtrim(c.disp.calibrationFilepath) == "")
-        Screen('LoadCLUT', c.disp.screenNumber, p.HardwareCLUT); end
+
+    % Unload the lookup table
+    if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, p.HardwareCLUT); end
+
+    % Abort eyetracking session
     if c.eyetracking
         Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ABORTED']);
         if Eyelink('CheckRecording')==0
@@ -172,11 +178,13 @@ catch error
         Eyelink('CloseFile');
         Eyelink('Command', 'clear_screen 0');
     end
+
+    % Reset settings
     ShowCursor;
     Screen('Close');
     Screen('CloseAll')
+    save DebugSaveFile;  % Change this to only save specific variables... 
     ListenChar;
-    save DebugSaveFile;
     ListenChar(0);
     rethrow(error);
 end

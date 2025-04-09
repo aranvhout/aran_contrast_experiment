@@ -1,12 +1,13 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
 
-function c = config()
+function [c, d] = config()
 
 % --- DEFAULT VARIABLES ---
 % Path variables
 c.savepath = "data/test";  % Parent save folder for data
 c.tmpSavepath = "data/tmp-data";  % Path to save temporary data for experiment if script closes
+c.debugSavepath = "data/debug-files";  % Path for the debug save files to be stored
 
 % Keycode variables
 c.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
@@ -17,7 +18,7 @@ c.font = 'Verdana';
 c.degTextSize = 0.75;
 
 % Options when running
-c.initialDialogue = false;  % Whether to open the initial dialogue
+c.skipDialogue = true;  % Whether to open the initial dialogue
 c.skipSync = 0;
 c.eyetracking = false;
 c.inScanner = false;
@@ -26,13 +27,13 @@ c.askConfidence = true;
 
 % --- DEFAULT DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
-c.disp.screenNumber = 1;
-c.disp.framerate = 60;
-c.disp.screenWidthCm = 60;
-c.disp.screenHeightCm = 40;
-c.disp.pixPerDeg = 30;
-c.disp.calibrationFilepath = "";
-c.disp.bgColor = 127;  % Set background color to grey
+d.screenNumber = 1;
+d.framerate = 60;
+d.screenWidthCm = 60;
+d.screenHeightCm = 40;
+d.pixPerDeg = 30;
+d.calibrationFilepath = "";
+d.bgColor = 127;  % Set background color to grey
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
@@ -42,7 +43,7 @@ if isKey(machineConfigs, c.computerName); c = applyOverrides(c, machineConfigs(c
 
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-c.pixTextSize = round(c.degTextSize * c.disp.pixPerDeg);
+c.pixTextSize = round(c.degTextSize * d.pixPerDeg);
 if c.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.skipSync); end
 
 rng('shuffle');

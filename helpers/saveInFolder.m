@@ -1,4 +1,4 @@
-function saveInFolder(data, path, filename)
+function saveInFolder(path, filename, data)
     % SAVETOFILE Saves data to a file, creating the folder if it does not exist.
     %   SAVETOFILE(DATA, FULLPATH) saves at the path provided, using the final segment as the filename.
     %   SAVETOFILE(DATA, FOLDERPATH, FILENAME) saves in the folder provided, with the given filename.
@@ -12,9 +12,9 @@ function saveInFolder(data, path, filename)
     %   saveToFile(exampleData, 'output/data', 'datafile.mat');
 
     arguments
-        data
         path {mustBeText}
         filename {mustBeText} = ""
+        data
     end
 
     % Split if path given as one variable

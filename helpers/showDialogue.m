@@ -1,6 +1,6 @@
 function p = showDialogue(dialogueName, fieldNames, prompts, defaults, skipDialogue)
     arguments
-        dialogueName (1, :) {mustbetext}
+        dialogueName (1, :) {mustBeText}
         fieldNames (1,:) cell
         prompts (1,:) cell
         defaults (1,:) cell

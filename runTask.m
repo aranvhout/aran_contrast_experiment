@@ -9,13 +9,13 @@ windowRect = Screen('Rect', windowID);
 fixRadPixMagn = 2 * p.FixRadPix; % Increase radius by factor 2 to magnify stimulus by 4 for anti-aliasing purposes
 
 fixRect = CenterRect([0 0 2*p.FixRadPix 2*p.FixRadPix], windowRect);
-fixImg = MakeFixation(0,255,c.disp.bgColor, (1/3) * fixRadPixMagn, (2/3) * fixRadPixMagn,fixRadPixMagn);
+fixImg = MakeFixation(0,255,d.bgColor, (1/3) * fixRadPixMagn, (2/3) * fixRadPixMagn,fixRadPixMagn);
 fixImg(:,:,2) = (fixImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
 
 fixTexture = Screen('MakeTexture', windowID, fixImg);
 
 % Make stimulus cue (white dot)
-cueImg = MakeFixation(0, 0, c.disp.bgColor, (1/3) * fixRadPixMagn, (2/3) * fixRadPixMagn, fixRadPixMagn);
+cueImg = MakeFixation(0, 0, d.bgColor, (1/3) * fixRadPixMagn, (2/3) * fixRadPixMagn, fixRadPixMagn);
 cueImg(:,:,2) = (cueImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
 
 cueTexture = Screen('MakeTexture', windowID, cueImg);
@@ -54,7 +54,7 @@ ori_bins = cellfun(@Shuffle, ori_bins, 'UniformOutput', 0); % Shuffle elements w
 list_SineOris = cellfun(@(x) x(1), ori_bins); % Take the first element from each bin (after shuffling). This gives you the final list of orientations to be used in this run
 list_SineOris = Shuffle(list_SineOris); % Shuffle list of sine oris (randomize order)
 
-nStimFrames = p.StimDur * c.disp.framerate/2; % Number of frames per stimulus presentation (update every other frame)
+nStimFrames = p.StimDur * d.framerate/2; % Number of frames per stimulus presentation (update every other frame)
 stimTextures = nan(nStimFrames,1);
 frametimes = linspace(0, p.StimDur, nStimFrames+1);
 frametimes = frametimes(1:end-1);
@@ -74,11 +74,11 @@ list_ConfOris = 360 * rand(p.nTrials);
 
 confRect = CenterRect([0 0 p.ConfRadPix*2 p.ConfRadPix*2], windowRect);
 
-confWdgImg = makeCircWedge(2 * p.ConfRadPix, 2 * p.ConfWminPix, 2 * p.ConfWmaxPix, p.ConfWdgLum, c.disp.bgColor, p.ConfSym);
+confWdgImg = makeCircWedge(2 * p.ConfRadPix, 2 * p.ConfWminPix, 2 * p.ConfWmaxPix, p.ConfWdgLum, d.bgColor, p.ConfSym);
 confWdgTexture_0 = Screen('MakeTexture', windowID, confWdgImg);
 confWdgTexture_1 = Screen('MakeTexture', windowID, flipud(confWdgImg));
 
-confDotImg = makeDecDot(2 * p.ConfRadPix, 2 * p.ConfRadPix - 2 * p.ConfWmaxPix/2, 2 * p.ConfDotRadPix, p.ConfDotLum, c.disp.bgColor);
+confDotImg = makeDecDot(2 * p.ConfRadPix, 2 * p.ConfRadPix - 2 * p.ConfWmaxPix/2, 2 * p.ConfDotRadPix, p.ConfDotLum, d.bgColor);
 confDotImg(:,:,2) = (confDotImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
 confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
@@ -92,7 +92,7 @@ trial_info(p.nTrials).ConfRespVal = [];
 %% Prepare match stimulus
 
 lineImg = makeLine(p.LineLengthPix * 2, p.LineLengthPix * 2, 2 * p.LineWidthPix, 2 * round(sqrt((p.FixRadPix * 2)^2+(p.FixRadPix * 2)^2) / 2)); %At this point the LineImg is still an inverse, i.e. member pixels are 1
-lineImg = cat(3, ones(size(lineImg))*c.disp.bgColor*(1-p.MatchCon), lineImg*255); %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by MatchContrast
+lineImg = cat(3, ones(size(lineImg))*d.bgColor*(1-p.MatchCon), lineImg*255); %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by MatchContrast
 
 matchRect = CenterRect([0 0 p.LineLengthPix p.LineLengthPix], windowRect);
 matchTexture = Screen('MakeTexture', windowID, lineImg);
@@ -140,10 +140,10 @@ if false
             %fixation overlay. This has to be done before we start recording
             %because image transfer during recording is not supported
             SineImg = makeSineGrating(p.SineOuterRadPix * 2, p.SineOuterRadPix * 2, 1, -pi/180 * list_SineOris(1),...
-                list_SinePhases(1), 0, 1, c.disp.pixPerDeg);
+                list_SinePhases(1), 0, 1, d.pixPerDeg);
             stim = SineImg .* annMask;
             et_stim = stim*p.SineMean*0.5 + p.SineMean;
-            oswptr = Screen('OpenOffscreenWindow', p.ScrNum, c.disp.bgColor, windowRect);
+            oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
             et_stim_tex = Screen('MakeTexture', windowID, et_stim);
             Screen('DrawTexture', oswptr, et_stim_tex)
             Screen('DrawTexture', oswptr, fixTexture, [], fixRect);
@@ -254,12 +254,12 @@ for trial_idx  = 0:p.nTrials
 
         % Display fixation dot
         Screen('DrawTexture', windowID, fixTexture, [], fixRect);
-        OffsetFrameTime = Screen('Flip', windowID, TrialFrameTimes(end) + 2 * 1 / c.disp.framerate);
+        OffsetFrameTime = Screen('Flip', windowID, TrialFrameTimes(end) + 2 * 1 / d.framerate);
         if c.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.STIMULUS_OFF']); end
         
         % Compute actual stimulus length
         StimOnsetErrs(trial_idx) = FirstFrameTime - TrialOnsets(trial_idx);
-        StimOffsetErrs(trial_idx) = OffsetFrameTime - (TrialFrameTimes(end) + 2 * 1 / c.disp.framerate);
+        StimOffsetErrs(trial_idx) = OffsetFrameTime - (TrialFrameTimes(end) + 2 * 1 / d.framerate);
         ActStimLength(trial_idx) = OffsetFrameTime - FirstFrameTime;
 
         Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
@@ -291,7 +291,7 @@ for trial_idx  = 0:p.nTrials
     % Create stimulus for the next trial
     if trial_idx ~= p.nTrials
 
-        SineImg = makeSineGrating(p.SineOuterRadPix * 2, p.SineOuterRadPix * 2, 1, -pi/180 * list_SineOris(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, c.disp.pixPerDeg);
+        SineImg = makeSineGrating(p.SineOuterRadPix * 2, p.SineOuterRadPix * 2, 1, -pi/180 * list_SineOris(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, d.pixPerDeg);
         trial_info(trial_idx+1).StimImg = SineImg;
         trial_info(trial_idx+1).StimOri = list_SineOris(trial_idx + 1);
         trial_info(trial_idx+1).StimPhase = list_SinePhases(trial_idx + 1);
@@ -314,7 +314,7 @@ for trial_idx  = 0:p.nTrials
 
         LastFlip = Screen('Flip', windowID, MatchOnset);
         if c.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.MATCH_ON']); end
-        NextFlip = LastFlip + 1/c.disp.framerate; % Update every frame
+        NextFlip = LastFlip + 1/d.framerate; % Update every frame
         currTime = LastFlip;
         matchOri = InitOri;
 
@@ -329,7 +329,7 @@ for trial_idx  = 0:p.nTrials
         while NextFlip < MatchOffset  
             % Continue until end of response/match window
 
-            while currTime < NextFlip - 0.5 * 1/c.disp.framerate   
+            while currTime < NextFlip - 0.5 * 1/d.framerate   
                 % Listen for response throughout first half of the period between two flips % why just the first half?
 
                 [keyIsDown, currTime, keyCode] = KbCheck(-3); % Check for button presses
@@ -374,14 +374,14 @@ for trial_idx  = 0:p.nTrials
                     end % if keyIsDown
                 end % if keyPress
 
-            end % while currTime < NextFlip - 0.5 * 1/c.disp.framerate
+            end % while currTime < NextFlip - 0.5 * 1/d.framerate
 
             contrast = max(0, 1 - max(0,(NextFlip - MatchDimOnset))/(MatchOffset - MatchDimOnset));
             Screen('DrawTexture', windowID, matchTexture, [], matchRect, matchOri, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixRect);
             LastFlip = Screen('Flip', windowID);
-            if (LastFlip - NextFlip) >= 1/c.disp.framerate, flipmisscount = flipmisscount + 1; end
-            NextFlip = LastFlip + 1/c.disp.framerate;
+            if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
+            NextFlip = LastFlip + 1/d.framerate;
 
         end
 
@@ -420,7 +420,7 @@ for trial_idx  = 0:p.nTrials
         LastFlip = Screen('Flip', windowID, ConfOnset);
         if c.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.CONF_ON']); end
         
-        NextFlip = LastFlip + 1/c.disp.framerate;
+        NextFlip = LastFlip + 1/d.framerate;
         currTime = LastFlip;
 
         keyPress = false;
@@ -433,7 +433,7 @@ for trial_idx  = 0:p.nTrials
 
         while NextFlip < ConfOffset % Continue until end of response/confidence window
             
-            while currTime < NextFlip - 0.5 * 1/c.disp.framerate % Listen for response throughout first half of the period between two flips
+            while currTime < NextFlip - 0.5 * 1/d.framerate % Listen for response throughout first half of the period between two flips
 
                 [keyIsDown, currTime, keyCode] = KbCheck(-3); % Check for button presses
                 key = find(keyCode); % Identify pressed key
@@ -477,7 +477,7 @@ for trial_idx  = 0:p.nTrials
                     end % if keyIsDown
                 end % if keyPress
 
-            end % while currTime < NextFlip - 0.5 * 1/c.disp.framerate
+            end % while currTime < NextFlip - 0.5 * 1/d.framerate
 
             contrast = 1 - min(1, max(0,NextFlip - ConfDimOnset)/(ConfOffset - ConfDimOnset));
             
@@ -498,8 +498,8 @@ for trial_idx  = 0:p.nTrials
             Screen('DrawTexture', windowID, fixTexture, [], fixRect);
             
             LastFlip = Screen('Flip', windowID);
-            if (LastFlip - NextFlip) >= 1/c.disp.framerate, flipmisscount = flipmisscount + 1; end
-            NextFlip = LastFlip + 1/c.disp.framerate;
+            if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
+            NextFlip = LastFlip + 1/d.framerate;
 
         end
         
@@ -655,8 +655,8 @@ end
 Screen('Close');    %This closes all textures (should be done before CloseAll to prevent PTB whining)
 
 % Calculate
-StimOnsetMisses = sum(StimOnsetErrs(:) > 1/c.disp.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
-StimOffsetMisses = sum(StimOffsetErrs(:) > 1/c.disp.framerate);
+StimOnsetMisses = sum(StimOnsetErrs(:) > 1/d.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
+StimOffsetMisses = sum(StimOffsetErrs(:) > 1/d.framerate);
 AvgStimLength = mean(ActStimLength(:))*1000; %Converted to ms
 StimLengthErr = mean(abs(ActStimLength(:)-p.StimDur))*1000; %Wrsp to requested stimulus length
 
