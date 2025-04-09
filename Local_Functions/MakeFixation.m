@@ -1,4 +1,4 @@
-function [img] = MakeFixation(color1,color2,bcolor,r1,r2,r3,r4,r5,r6);
+function [img] = MakeFixation(color1, color2, bcolor, r1, r2, r3, r4, r5, r6)
 
     % [img] = MakeFixation(color1,color2,bcolor,r1,r2,r3,r4,r5,r6)
     %

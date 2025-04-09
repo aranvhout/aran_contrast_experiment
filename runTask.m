@@ -14,21 +14,17 @@ degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stim
 windowRect = Screen('Rect', windowID);
 
 
+%% Prepare fixation stimulus and stimulus cue
+
+
 %% Generate fixation bull's eye + stimulus cue
 % Figure out what's going on here??
 fixRadMagnitude = 2*fixRad; % Increase radius by factor 2 to magnify stimulus by 4 for anti-aliasing purposes
 
-fixRect = CenterRect([0 0 2*fixRad 2*fixRad], windowRect);
-fixImg = MakeFixation(0,255,d.bgColor, (1/3)*fixRadMagnitude, (2/3)*fixRadMagnitude,fixRadMagnitude);
+fixCoords = CenterRect([0 0 2*fixRad 2*fixRad], windowRect);
+fixImg = MakeFixation(0, 255, d.bgColor, (1/3)*fixRadMagnitude, (2/3)*fixRadMagnitude,fixRadMagnitude);
 fixImg(:,:,2) = (fixImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
-
 fixTexture = Screen('MakeTexture', windowID, fixImg);
-
-% Make stimulus cue (white dot)
-cueImg = MakeFixation(0, 0, d.bgColor, (1/3)*fixRadMagnitude, (2/3)*fixRadMagnitude, fixRadMagnitude);
-cueImg(:,:,2) = (cueImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
-
-cueTexture = Screen('MakeTexture', windowID, cueImg);
 
 %% Prepare stimulus + mask
 
@@ -86,8 +82,7 @@ list_ConfDirs = round(rand(t.nTrialsPerRun,1));
 
 list_ConfOris = 360 * rand(t.nTrialsPerRun);
 
-
-confRect = CenterRect([0 0 confRad confRad], windowRect);
+confRect = CenterRect([0 0 2*confRad 2*confRad], windowRect);
 
 confWdgImg = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
 confWdgTexture_0 = Screen('MakeTexture', windowID, confWdgImg);
@@ -149,7 +144,7 @@ if false
             
             msg = 'Generating video overlay image...';
             DrawFormattedText(windowID, msg, sx, sy, 255);
-            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             Screen('Flip', windowID);
             
             %Generate a target image to send to the Eyelink host pc for
@@ -162,7 +157,7 @@ if false
             oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
             et_stim_tex = Screen('MakeTexture', windowID, et_stim);
             Screen('DrawTexture', oswptr, et_stim_tex)
-            Screen('DrawTexture', oswptr, fixTexture, [], fixRect);
+            Screen('DrawTexture', oswptr, fixTexture, [], fixCoords);
             etimg = Screen('GetImage', oswptr);
             Screen('Close', [et_stim_tex, oswptr]);
             imwrite(etimg, 'etimg.bmp', 'bmp');
@@ -198,7 +193,7 @@ if ~g.skipInitialPress
         msg = 'Waiting for scanner...';
         sx = 50;
         sy = 50;
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
     else
         msg = 'Press any key to begin';
         sx = 'center';
@@ -212,7 +207,7 @@ else
 end
 
 if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
-Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
 Screen('Flip', windowID); % Display fixation screen
  
 TrialOnsets = sessionStart + t.durPreFix + ((1:t.nTrialsPerRun) - 1) * t.durTrial; % Exact timing
@@ -239,9 +234,12 @@ for trial_idx = 0:t.nTrialsPerRun
         
         %% Present stimulus cue
         % Present the first frame
-        onsetCue = TrialOnsets(trial_idx) + t.onsetCue;
-        Screen('DrawTexture', windowID, cueTexture, [], fixRect);
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        try
+            onsetCue = TrialOnsets(trial_idx) + t.onsetCue;
+        catch
+            a = 2
+        end
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         tFirstFrame = Screen('Flip', windowID, onsetCue); % First frame
 
         % Get timings of other cue frames
@@ -249,8 +247,7 @@ for trial_idx = 0:t.nTrialsPerRun
 
         for frame_idx = 2:nCueFrames % Loop over rest of frames
             handleQuit(k.escKeyCode);
-            Screen('DrawTexture', windowID, cueTexture, [], fixRect);
-            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             Screen('Flip', windowID, tCueFrames(frame_idx));
         end
 
@@ -259,7 +256,7 @@ for trial_idx = 0:t.nTrialsPerRun
 
         %% Present stimulus
         Screen('DrawTexture', windowID, stimTextures(1)); % stimTextures(1) = Nan???
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         FirstFrameTime = Screen('Flip', windowID, TrialOnsets(trial_idx)); % First frame
          
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.STIMULUS_ON']); end
@@ -269,7 +266,7 @@ for trial_idx = 0:t.nTrialsPerRun
         for frame_idx = 2:nStimFrames % Loop over rest of frames
             handleQuit(k.escKeyCode);
             Screen('DrawTexture', windowID, stimTextures(frame_idx))
-            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             Screen('Flip', windowID, TrialFrameTimes(frame_idx));
         end
 
@@ -279,7 +276,7 @@ for trial_idx = 0:t.nTrialsPerRun
         % for the next trial
 
         % Display fixation dot
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         OffsetFrameTime = Screen('Flip', windowID, TrialFrameTimes(end) + 2 * 1 / d.framerate);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.STIMULUS_OFF']); end
         
@@ -340,7 +337,7 @@ for trial_idx = 0:t.nTrialsPerRun
     if trial_idx >0
 
         Screen('DrawTexture', windowID, matchTexture, [], matchRect, InitOri);
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
 
         LastFlip = Screen('Flip', windowID, MatchOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.MATCH_ON']); end
@@ -368,9 +365,9 @@ for trial_idx = 0:t.nTrialsPerRun
                 if keyPress
                     if keyIsDown
                         if ismember(keyPressKey, key) % If the same key as right before (this key press) is still pressed
-                            t = currTime - keyPressStart;
-                            if t > 0  %Prevent weird things happening if t becomes negative through clock inaccuracies
-                                dtAngle = 218 * t^(2.13);
+                            tSinceKeypress = currTime - keyPressStart;
+                            if tSinceKeypress > 0  %Prevent weird things happening if time becomes negative through clock inaccuracies
+                                dtAngle = 218 * tSinceKeypress^(2.13);
                                 switch keyPressKey
                                     case k.leftKeyCode
                                         matchOri = prevOri - dtAngle;
@@ -408,7 +405,7 @@ for trial_idx = 0:t.nTrialsPerRun
 
             contrast = max(0, 1 - max(0,(NextFlip - MatchDimOnset))/(MatchOffset - MatchDimOnset));
             Screen('DrawTexture', windowID, matchTexture, [], matchRect, matchOri, [], contrast);
-            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             LastFlip = Screen('Flip', windowID);
             if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
             NextFlip = LastFlip + 1/d.framerate;
@@ -445,7 +442,7 @@ for trial_idx = 0:t.nTrialsPerRun
             end
         end
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri);
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         
         LastFlip = Screen('Flip', windowID, ConfOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.CONF_ON']); end
@@ -471,9 +468,9 @@ for trial_idx = 0:t.nTrialsPerRun
                 if keyPress
                     if keyIsDown
                         if ismember(keyPressKey, key) % If the same key as right before (this key press) is still pressed
-                            t = currTime - keyPressStart;
-                            if t > 0  %Prevent weird things happening if t becomes negative through clock inaccuracies
-                                dtAngle = 218 * t^(2.13);
+                            tSinceKeypress = currTime - keyPressStart;
+                            if tSinceKeypress > 0  %Prevent weird things happening if time passed becomes negative through clock inaccuracies
+                                dtAngle = 218 * tSinceKeypress^(2.13);
                                 switch keyPressKey
                                     case k.leftKeyCode
                                         confAng = prevConfAng - dtAngle;
@@ -525,7 +522,7 @@ for trial_idx = 0:t.nTrialsPerRun
                 end
             end
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri, [], contrast);
-            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             
             LastFlip = Screen('Flip', windowID);
             if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
@@ -535,7 +532,7 @@ for trial_idx = 0:t.nTrialsPerRun
         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.CONF_OFF']); end
         
-        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         Screen('Flip', windowID);
 
         if ConfDir
