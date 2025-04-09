@@ -13,14 +13,16 @@ c.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
 c.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
 c.escKeyCode = 41;  % Key to quit the experiment
 
-c.initialDialogue = false;  % Whether to open the initial dialogue
 c.font = 'Verdana';
 c.degTextSize = 0.75;
 
 % Options when running
+c.initialDialogue = false;  % Whether to open the initial dialogue
 c.skipSync = 0;
 c.eyetracking = false;
 c.inScanner = false;
+c.trainingMode = true;
+c.askConfidence = true;
 
 % --- DEFAULT DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
