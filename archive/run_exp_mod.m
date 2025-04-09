@@ -168,53 +168,53 @@ if ~isstruct(p)
     end
     
     % Stimulus parameters
-    p.SineSpatFreqDeg = 1; % Spatial frequency of the sinusoidal grating stimulus in cycles per degree
-    p.SineOuterRadDeg = 7.5; % Outer radius in degrees
-    p.SineInnerRadDeg = 1.5; % Inner radius in degrees
-    p.SineConDecRangeDeg = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
+    s.stimSpatialFrequency = 1; % Spatial frequency of the sinusoidal grating stimulus in cycles per degree
+    s.stimOuterRad = 7.5; % Outer radius in degrees
+    s.stimInnerRad = 1.5; % Inner radius in degrees
+    s.stimContrastDegreaseRange = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
     
-    p.SineOuterRadPix = round(p.SineOuterRadDeg * p.ScrPixPerDeg); % Outer radius (of full contrast component) in pixels
-    p.SineInnerRadPix = round(p.SineInnerRadDeg * p.ScrPixPerDeg); % Inner radius (of full contrast component) in pixels
-    p.SineConDecRangePix = round(p.SineConDecRangeDeg * p.ScrPixPerDeg); % Range over which to decrease stimulus contrast, in pixels
+    p.SineOuterRadPix = round(s.stimOuterRad * p.ScrPixPerDeg); % Outer radius (of full contrast component) in pixels
+    p.SineInnerRadPix = round(s.stimInnerRad * p.ScrPixPerDeg); % Inner radius (of full contrast component) in pixels
+    p.SineConDecRangePix = round(s.stimContrastDegreaseRange * p.ScrPixPerDeg); % Range over which to decrease stimulus contrast, in pixels
     
-    p.SineSpatFreqPix = 1 / (p.ScrPixPerDeg / p.SineSpatFreqDeg); % Spatial frequency in cycles per pixel
+    p.SineSpatFreqPix = 1 / (p.ScrPixPerDeg / s.stimSpatialFrequency); % Spatial frequency in cycles per pixel
     
-    p.SineConModTempFreq = 2; % Temporal frequency (in Hz) of the contrast modulation of the stimulus
+    s.stimContrastModulation = 2; % Temporal frequency (in Hz) of the contrast modulation of the stimulus
     
-    p.SineMean = p.BackGrColor; % Mean of the grating stimulus
-    p.SineContrast = 0.1; % Contrast
-    p.SineAmp = p.SineMean * p.SineContrast;
+    s.stimMeanBrightness = p.BackGrColor; % Mean of the grating stimulus
+    s.stimContrast = 0.1; % Contrast
+    s.stimAmplitude = s.stimMeanBrightness * s.stimContrast;
     
     % Fixation parameters
-    p.FixRadDeg = 0.75/2; % Fixation bull's eye radius in degrees
-    p.FixRadPix = round(p.FixRadDeg * p.ScrPixPerDeg / 2) * 2; % Fixation radius in pixels
+    s.fixRad = 0.75/2; % Fixation bull's eye radius in degrees
+    p.FixRadPix = round(s.fixRad * p.ScrPixPerDeg / 2) * 2; % Fixation radius in pixels
     
     % Match stimulus parameters
-    p.MatchCon = 0.4; % Contrast of line stimulus
-    p.LineLengthDeg = 2.8; % Line length in degrees
-    p.LineWidthDeg = 0.1; % Line width in degrees
-    p.LineWidthPix = 2 * round((p.LineWidthDeg * p.ScrPixPerDeg) / 2); % Line width in pixels
-    p.LineLengthPix = 2 * round((p.LineLengthDeg * p.ScrPixPerDeg) / 2); % Line length in pixels;
+    s.respContrast = 0.4; % Contrast of line stimulus
+    s.respLength = 2.8; % Line length in degrees
+    s.respWidth = 0.1; % Line width in degrees
+    p.LineWidthPix = 2 * round((s.respWidth * p.ScrPixPerDeg) / 2); % Line width in pixels
+    p.LineLengthPix = 2 * round((s.respLength * p.ScrPixPerDeg) / 2); % Line length in pixels;
     % Divide by 2 before rounding off and then mulitplying by two again to make
     % sure we end up with an even number, which is needed to be able to
     % position the line exactly in the center of the screen (which also has an
     % even number of pixels)
     
     % confidence parameters
-    p.ConfRadDeg = 1.4;
-    deg2pix(p.ConfRadPix) = 2 * round((p.ConfRadDeg * p.ScrPixPerDeg) / 2);
-    p.ConfWminDeg = 0.1;
-    p.ConfWminPix = 2 * round((p.ConfWminDeg * p.ScrPixPerDeg) / 2);
-    p.ConfWmaxDeg = 0.5;
-    deg2pix(p.ConfWmaxPix) = 2 * round((p.ConfWmaxDeg * p.ScrPixPerDeg) / 2);
-    p.ConfDotRadDeg = 0.1/2;
-    deg2pix(p.ConfDotRadPix) = 2 * round((p.ConfDotRadDeg * p.ScrPixPerDeg) / 2);
-    p.ConfSym = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
-    p.ConfContrast = 0.4;
+    s.confRad = 1.4;
+    deg2pix(p.ConfRadPix) = 2 * round((s.confRad * p.ScrPixPerDeg) / 2);
+    s.confMinWidth = 0.1;
+    p.ConfWminPix = 2 * round((s.confMinWidth * p.ScrPixPerDeg) / 2);
+    s.confMaxWidth = 0.5;
+    deg2pix(p.ConfWmaxPix) = 2 * round((s.confMaxWidth * p.ScrPixPerDeg) / 2);
+    s.confDotRad = 0.1/2;
+    deg2pix(p.ConfDotRadPix) = 2 * round((s.confDotRad * p.ScrPixPerDeg) / 2);
+    s.confSymmetry = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
+    s.confContrast = 0.4;
     p.ConfWdgCol = 0;
-    p.ConfWdgLum = p.ConfContrast * p.ConfWdgCol + (1 - p.ConfContrast) * p.BackGrColor;
+    s.confLum = s.confContrast * p.ConfWdgCol + (1 - s.confContrast) * p.BackGrColor;
     p.ConfDotCol = 255;
-    p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * p.BackGrColor;
+    s.confDotLum = s.confContrast * p.ConfDotCol + (1 - s.confContrast) * p.BackGrColor;
     
     
 end

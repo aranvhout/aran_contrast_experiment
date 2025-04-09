@@ -19,7 +19,7 @@ function img = makeCircWedge(im_r,wdg_w_min,wdg_w_max,wdg_col,bgr_col,symmetric)
 %
 % Created by Laura Geurts, 2017/06/20
 
-if nargin < 6, symmetric = 0;end
+if nargin < 6; symmetric = 0; end
 
 xy_range = linspace(-im_r, im_r, 2 * im_r);
 [x,y] = meshgrid(xy_range, xy_range);

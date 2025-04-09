@@ -2,14 +2,14 @@
 function initialiseTask
 
 % Load in helper packages from folders
-addpath('Local_Functions')
-addpath('Calibration')
+% addpath('Local_Functions')
 addpath('helpers')
 
-beep off  % turn off the annoying MATLAB error noise
+beep off  % turn off annoying MATLAB error noise
 clear;
 
-%% LOAD PARAMETERS FROM 
+
+%% LOAD VARIABLES
 % Load initial variables from config file
 c = config();
 
@@ -35,51 +35,6 @@ if mod(t.durTrial, t.scanFrequency)
     errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, t.scanFrequency), 'Timing Error')
     return;
 end
-
-% Stimulus parameters
-p.SineSpatFreqDeg = 1; % Spatial frequency of the sinusoidal grating stimulus in cycles per degree
-p.SineOuterRadDeg = 7.5; % Outer radius in degrees
-p.SineInnerRadDeg = 1.5; % Inner radius in degrees
-p.SineConDecRangeDeg = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
-
-p.SineOuterRadPix = round(p.SineOuterRadDeg * d.pixPerDeg); % Outer radius (of full contrast component) in pixels
-p.SineInnerRadPix = round(p.SineInnerRadDeg * d.pixPerDeg); % Inner radius (of full contrast component) in pixels
-p.SineConDecRangePix = round(p.SineConDecRangeDeg * d.pixPerDeg); % Range over which to decrease stimulus contrast, in pixels
-
-p.SineSpatFreqPix = 1 / (d.pixPerDeg / p.SineSpatFreqDeg); % Spatial frequency in cycles per pixel
-
-p.SineConModTempFreq = 2; % Temporal frequency (in Hz) of the contrast modulation of the stimulus
-
-p.SineMean = d.bgColor; % Mean of the grating stimulus
-p.SineContrast = 0.1; % Contrast
-p.SineAmp = p.SineMean * p.SineContrast;
-
-% Fixation parameters
-p.FixRadDeg = 0.75/2; % Fixation bull's eye radius in degrees
-p.FixRadPix = round(p.FixRadDeg * d.pixPerDeg / 2) * 2; % Fixation radius in pixels
-
-% Match stimulus parameters
-p.MatchCon = 0.4; % Contrast of line stimulus
-p.LineLengthDeg = 2.8; % Line length in degrees
-p.LineWidthDeg = 0.1; % Line width in degrees
-p.LineWidthPix = 2 * round((p.LineWidthDeg * d.pixPerDeg) / 2); % Line width in pixels
-p.LineLengthPix = 2 * round((p.LineLengthDeg * d.pixPerDeg) / 2); % Line length in pixels;
-% Divide by 2 before rounding off and then mulitplying by two again to make
-% sure we end up with an even number, which is needed to be able to
-% position the line exactly in the center of the screen (which also has an
-% even number of pixels)
-
-% confidence parameters
-p.ConfRadDeg = 1.4;
-p.ConfWminDeg = 0.1;
-p.ConfWmaxDeg = 0.5;
-p.ConfDotRadDeg = 0.1/2;
-p.ConfSym = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
-p.ConfContrast = 0.4;
-p.ConfWdgBrightness = 0;
-p.ConfDotBrightness = 255;
-p.ConfWdgLum = calcLum(p.ConfContrast, p.ConfWdgBrightness, d.bgColor);
-p.ConfDotLum = calcLum(p.ConfContrast, p.ConfDotBrightness, d.bgColor);
 
 
 %% Open Screen

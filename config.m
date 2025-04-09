@@ -17,6 +17,7 @@ c.g.inScanner = false;
 c.g.trainingMode = true;
 c.g.reportConfidence = true;
 
+
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
 c.d.screenNumber = 1;
@@ -28,6 +29,7 @@ c.d.calibrationFilepath = "";
 c.d.bgColor = 127;  % Set background color to grey
 c.d.font = 'Verdana';
 c.d.degTextSize = 0.75;
+
 
 % --- TRIAL VARIABLES ---
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
@@ -48,10 +50,45 @@ c.t.onsetCue = -0.5;  % Onset of stimulus cue (seconds before trial onset)
 c.t.onsetDim = -1;  % Onset of resp stimulus dimming (wrt end of response)
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf. response)
 
+
+% --- STIMULUS VARIABLES ---
+% Sinusoidal grating stimulus parameters
+c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
+c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
+c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
+c.s.stimContrastDegreaseRange = 0.5;  % Range over which stimulus contrast decreases lineraly (degrees)
+c.s.stimContrast = 0.1;  % Stimulus contrast (0-1)
+c.s.stimMeanBrightness = d.bgColor;  % Mean color (0-255)
+c.s.stimAmplitude = s.stimMeanBrightness * s.stimContrast;  % Max change in brightness from min to max (0-255)
+c.s.stimContrastModulation = 2;  % Temporal frequency of the contrast modulation of the stimulus (Hz)
+
+% Fixation stimulus parameters
+c.s.fixRad = 0.75/2;  % Fixation bull's eye radius (degrees)
+
+% Response line stimulus parameters
+c.s.respContrast = 0.4;  % Contrast (0-1)
+c.s.respLength = 2.8;  % Line length (degrees)
+c.s.respWidth = 0.1;  % Line width (degrees)
+
+% Confidence wedge stimulus parameters
+c.s.confRad = 1.4;  % Radius of confidence wedge (degrees)
+c.s.confMinWidth = 0.1;  % Minimum width of the confidence wedge (degrees)
+c.s.confMaxWidth = 0.5;  % Maximum width of the confidence wedge (degrees)
+c.s.confSymmetry = 1;  % 1 for symmetrical size increase (outside / inside of circle) (0-1)
+c.s.confContrast = 0.4;  % Contrast of the confidence wedge (0-1)
+c.s.confBrightness = 0;  % Brightness of the confidence wedge (0-255)
+c.s.confDotBrightness = 255;  % Brightness of the confidence dot (0-255)
+c.s.confLum = calcLum(s.confContrast, s.confBrightness, d.bgColor);  % Luminance of the confidence wedge (0-255)
+
+% Confidence dot stimulus parameters
+c.s.confDotRad = 0.1/2;  % Radius of the confidence dot (degrees)
+c.s.confDotLum = calcLum(s.confContrast, s.confDotBrightness, d.bgColor);  % Luminance of the confidence dot (0-255)
+
 % --- KEYCODE VARIABLES ---
 c.k.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
 c.k.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
 c.k.escKeyCode = 41;  % Key to quit the experiment
+
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 

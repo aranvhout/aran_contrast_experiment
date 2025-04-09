@@ -4,7 +4,9 @@ function runTask(windowID, g, p, d, k)
 % circular confidence scale) as implemented for testing 2017/08/04 - LG
 
 %% Convert everything that we need to pixels explicitly
-[fixRad, sinOuterRad, sinInnerRad, sinContrastDecreaseRange, lineLength, lineWidth, confRad, confWmin, confWmax, confDotRad] = deg2pix([p.FixRadDeg, p.SineOuterRadDeg, p.SineInnerRadDeg, p.SineConDecRangeDeg, p.LineLengthDeg, p.LineWidthDeg, p.ConfRadDeg, p.ConfWminDeg, p.ConfWmaxDeg, p.ConfDotRadDeg], d.pixPerDeg);
+[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, lineLength, lineWidth, confRad, confWmin, confWmax, confDotRad] = deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimContrastDegreaseRange, s.respLength, s.respWidth, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg);
+% sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);
+
 
 %% Generate fixation bull's eye + stimulus cue
 windowRect = Screen('Rect', windowID);
@@ -64,7 +66,7 @@ frametimes = linspace(0, t.durStim, nStimFrames+1);
 frametimes = frametimes(1:end-1);
 
 % Create the linear mask
-annMask = makeLinearMaskCircleAnn(2*sinOuterRad, 2*sinOuterRad, sinInnerRad, sinContrastDecreaseRange, sinOuterRad);
+annMask = makeLinearMaskCircleAnn(2*stimOuterRad, 2*stimOuterRad, stimInnerRad, stimContrastDecreaseRange, stimOuterRad);
 
 %% Prepare confidence marker
 
@@ -79,11 +81,11 @@ list_ConfOris = 360 * rand(t.nTrialsPerRun);
 
 confRect = CenterRect([0 0 confRad confRad], windowRect);
 
-confWdgImg = makeCircWedge(confRad, confWmin, confWmax, p.ConfWdgLum, d.bgColor, p.ConfSym);
+confWdgImg = makeCircWedge(confRad, confWmin, confWmax, s.confLum, d.bgColor, s.confSymmetry);
 confWdgTexture_0 = Screen('MakeTexture', windowID, confWdgImg);
 confWdgTexture_1 = Screen('MakeTexture', windowID, flipud(confWdgImg));
 
-confDotImg = makeDecDot(2*confRad, 2*confRad - confWmax, 2*confDotRad, p.ConfDotLum, d.bgColor);
+confDotImg = makeDecDot(2*confRad, 2*confRad - confWmax, 2*confDotRad, s.confDotLum, d.bgColor);
 confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= 127) * 255; % Make everything that is background color transparent
 confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
@@ -98,7 +100,7 @@ trial_info(t.nTrialsPerRun).ConfRespVal = [];
 
 % ???
 lineImg = makeLine(2*lineLength, 2*lineLength, 2 *lineWidth, 2 * round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); %At this point the LineImg is still an inverse, i.e. member pixels are 1
-lineImg = cat(3, ones(size(lineImg))*d.bgColor*(1-p.MatchCon), lineImg*255); %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by MatchContrast
+lineImg = cat(3, ones(size(lineImg))*d.bgColor*(1-s.respContrast), lineImg*255); %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by MatchContrast
 
 matchRect = CenterRect([0 0 lineLength lineLength], windowRect);
 matchTexture = Screen('MakeTexture', windowID, lineImg);
@@ -145,10 +147,10 @@ if false
             %Generate a target image to send to the Eyelink host pc for
             %fixation overlay. This has to be done before we start recording
             %because image transfer during recording is not supported
-            SineImg = makeSineGrating(sinOuterRad*2, sinOuterRad*2, 1, -pi/180 * list_SineOris(1),...
+            SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * list_SineOris(1),...
                 list_SinePhases(1), 0, 1, d.pixPerDeg);
             stim = SineImg .* annMask;
-            et_stim = stim*p.SineMean*0.5 + p.SineMean;
+            et_stim = stim*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
             oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
             et_stim_tex = Screen('MakeTexture', windowID, et_stim);
             Screen('DrawTexture', oswptr, et_stim_tex)
@@ -297,7 +299,7 @@ for trial_idx  = 0:t.nTrialsPerRun
     % Create stimulus for the next trial
     if trial_idx ~= t.nTrialsPerRun
 
-        SineImg = makeSineGrating(sinOuterRad*2, sinOuterRad*2, 1, -pi/180 * list_SineOris(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, d.pixPerDeg);
+        SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * list_SineOris(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, d.pixPerDeg);
         trial_info(trial_idx+1).StimImg = SineImg;
         trial_info(trial_idx+1).StimOri = list_SineOris(trial_idx + 1);
         trial_info(trial_idx+1).StimPhase = list_SinePhases(trial_idx + 1);
@@ -305,8 +307,11 @@ for trial_idx  = 0:t.nTrialsPerRun
 
         for frame_idx = 1:nStimFrames
             ftime = frametimes(frame_idx);
-            contrast = sin(2*pi*ftime*p.SineConModTempFreq); %Range [-1, 1] rather than [0, 1] is good because we want counterphasing. % contrast changing by frame? drifting?
-            this_stim = stim * p.SineAmp * contrast + p.SineMean; %Note that sine contrast is determined by Parameters.SineContrast.
+
+            % Range [-1, 1] rather than [0, 1] is good because we want counterphasing. % contrast changing by frame? drifting?
+            % Note that sine contrast is determined by Parameters.SineContrast.
+            contrast = sin(2*pi*ftime*s.stimContrastModulation); 
+            this_stim = stim * s.stimAmplitude * contrast + s.stimMeanBrightness;
             stimTextures(frame_idx) = Screen('MakeTexture', windowID, this_stim);
         end
 
