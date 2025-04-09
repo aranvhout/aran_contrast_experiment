@@ -1,51 +1,87 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
 
-function [c, d] = config()
+function [c] = config()
 
-% --- DEFAULT VARIABLES ---
+% --- GENERAL VARIABLES ---
 % Path variables
-c.savepath = "data/test";  % Parent save folder for data
-c.tmpSavepath = "data/tmp-data";  % Path to save temporary data for experiment if script closes
-c.debugSavepath = "data/debug-files";  % Path for the debug save files to be stored
-
-% Keycode variables
-c.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
-c.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
-c.escKeyCode = 41;  % Key to quit the experiment
+c.g.savepath = "data/test";  % Parent save folder for data
+c.g.tmpSavepath = "data/tmp-data";  % Path to save temporary data for experiment if script closes
+c.g.debugSavepath = "data/debug-files";  % Path for the debug save files to be stored
 
 % Options when running
-c.skipDialogue = true;  % Whether to open the initial dialogue
-c.skipSync = 0;
-c.eyetracking = false;
-c.inScanner = false;
-c.trainingMode = true;
-c.askConfidence = true;
+c.g.skipDialogue = true;  % Whether to open the initial dialogue
+c.g.skipSync = 0;
+c.g.eyetracking = false;
+c.g.inScanner = false;
+c.g.trainingMode = true;
+c.g.reportConfidence = true;
 
-% --- DEFAULT DISPLAY VARIABLES ---
+% --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
-d.screenNumber = 1;
-d.framerate = 60;
-d.screenWidthCm = 60;
-d.screenHeightCm = 40;
-d.pixPerDeg = 30;
-d.calibrationFilepath = "";
-d.bgColor = 127;  % Set background color to grey
-d.font = 'Verdana';
-d.degTextSize = 0.75;
+c.d.screenNumber = 1;
+c.d.framerate = 60;
+c.d.screenWidthCm = 60;
+c.d.screenHeightCm = 40;
+c.d.pixPerDeg = 30;
+c.d.calibrationFilepath = "";
+c.d.bgColor = 127;  % Set background color to grey
+c.d.font = 'Verdana';
+c.d.degTextSize = 0.75;
+
+% --- TRIAL VARIABLES ---
+c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
+c.t.nTrialsPerRun = 20;  % Number of trials per run
+
+% Timing variables
+c.t.durPreFix = 1.5;
+c.t.durFix = 6;  % Duration of fixation/decoding window (seconds)
+c.t.durPostFix = 0;
+c.t.durITI = 1.5;  % Duration of inter-trial interval (seconds)
+
+c.t.durCue = 0.1;  % Duration of stimulus cue
+c.t.durStim = 1.5;  % Duration of stimulus presentation (seconds)
+c.t.durResp = 4.5;  % Duration of match response window (seconds)
+c.t.durConf = 4.5;  % Duration of the confidence response window (seconds)
+
+c.t.onsetCue = -0.5;  % Onset of stimulus cue (seconds before trial onset)
+c.t.onsetDim = -1;  % Onset of resp stimulus dimming (wrt end of response)
+c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf. response)
+
+% --- KEYCODE VARIABLES ---
+c.k.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
+c.k.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
+c.k.escKeyCode = 41;  % Key to quit the experiment
+
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
-c.computerName = getenv('COMPUTERNAME');
+c.g.computerName = getenv('COMPUTERNAME');
 machineConfigs = genMachineConfigs();
-if isKey(machineConfigs, c.computerName); c = applyOverrides(c, machineConfigs(c.computerName)); end
+if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
 
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-d.pixTextSize = round(d.degTextSize * d.pixPerDeg);
-if c.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.skipSync); end
+c.d.pixTextSize = round(c.d.degTextSize * c.d.pixPerDeg);
+if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 
+% Timing variables
+c.t.onsetResp = t.durStim + t.durFix;  % Onset of match response window (seconds)
+c.t.onsetConf = t.durStim + t.durFix + t.durResp;  % Onset of the confidence response window (seconds)
+
+% Handle settings that change based on the configuration
+if c.g.trainingMode
+    c.t.durFix = 1.5; % Duration of fixation/decoding window (seconds)
+end
+
+% Add confidence time to trial duration
+c.t.trialDur = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
+if c.g.reportConfidence
+    c.t.trialDur = (c.t.trialDur + c.t.durConf);
+end
+
+% Finally we set RNG
 rng('shuffle');
-c.RandSeed = rng;
+c.g.RandSeed = rng;
 
 end
 
@@ -53,19 +89,20 @@ end
 
 function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES  ---
-    
     % Rio home PC
-    rioHome.eyetracking = false;
-    rioHome.disp.framerate = 120;
-    rioHome.disp.screenNumber = 2;
-    rioHome.skipSync = 2;
-    rioHome.escKeyCode = 27;
-    rioHome.leftKeyCode = 70;
-    rioHome.rightKeyCode = 74;
+    rioHome.g.eyetracking = false;
+    rioHome.g.skipSync = 2;
+    rioHome.d.framerate = 120;
+    rioHome.d.screenNumber = 2;
+    rioHome.k.escKeyCode = 27;
+    rioHome.k.leftKeyCode = 70;
+    rioHome.k.rightKeyCode = 74;
     
     % Prisma test machine
-    prisma.leftKeyCode = 35;
-    prisma.rightKeyCode = 30;
+    prisma.k.leftKeyCode = 35;
+    prisma.k.rightKeyCode = 30;
+    prisma.t.durPreFix = 4.5;
+    prisma.t.durPostFix = 15;
     
     % Define machine conf
     machineConfigs = containers.Map();
@@ -74,7 +111,7 @@ function machineConfigs = genMachineConfigs()
 end
 
 % --- HELPER FUNCTIONS ---
-function c = applyOverrides(c, machineSettings)
+function [c] = applyOverrides(c, machineSettings)
     fields = fieldnames(machineSettings);
     for i = 1:numel(fields)
         fieldName = fields{i};

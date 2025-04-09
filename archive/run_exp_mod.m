@@ -19,15 +19,15 @@ if ~isstruct(p)
         p.SubjectID = [];
         p.Situation = [];
         p.confidenceMap = [];
-        c.trainingMode = [];
-        c.askConfidence = [];
+        g.trainingMode = [];
+        g.reportConfidence = [];
         p.runNr = [];
     end
         
     % record subject & run info - check to func "input" in future versions
     rsp = inputdlg({'Run number:','Subject ID:','Confidence mapping (a/b)?','Where are you? (MacTest/Blab2/Prisma)',...
         'Training (fast mode)? (y/n)','Confidence rating? (y/n)'},...
-        'Run Info',1,{num2str(p.runNr),num2str(p.SubjectID),num2str(p.confidenceMap),num2str(p.Situation),num2str(c.trainingMode),num2str(c.askConfidence)});
+        'Run Info',1,{num2str(p.runNr),num2str(p.SubjectID),num2str(p.confidenceMap),num2str(p.Situation),num2str(g.trainingMode),num2str(g.reportConfidence)});
     
     while isempty(rsp{1}) || isempty(rsp{2}) || isempty(rsp{3}) || isempty(rsp{4}) || isempty(rsp{5}) || isempty(rsp{6})
         waitfor(errordlg('Please fill in all fields'))
@@ -62,8 +62,8 @@ if ~isstruct(p)
     p.SubjectID = rsp{2};
     p.confidenceMap = rsp{3};
     p.Situation = rsp{4};
-    c.trainingMode = rsp{5};
-    c.askConfidence = rsp{6};
+    g.trainingMode = rsp{5};
+    g.reportConfidence = rsp{6};
     
     save('tmp/tmp_subjInfo.mat');
     
@@ -132,38 +132,38 @@ if ~isstruct(p)
     % Task parameters
     p.TRlength = 1.5; % TR length in seconds
     
-    p.nTrials = 20; % Number of trials per run
+    t.nTrialsPerRun = 20; % Number of trials per run
     if strcmp(p.Situation,'Prisma')
-        p.PreFixDur = 4.5; % Duration of fixation window at the start of the run (seconds)
-        p.PostFixDur = 15; % Duration of fixation window at the end of the run (seconds)
+        t.durPreFix = 4.5; % Duration of fixation window at the start of the run (seconds)
+        t.durPostFix = 15; % Duration of fixation window at the end of the run (seconds)
     else
-        p.PreFixDur = 1.5; % Duration of fixation window at the start of the run (seconds)
-        p.PostFixDur = 0; % Duration of fixation window at the end of the run (seconds)
+        t.durPreFix = 1.5; % Duration of fixation window at the start of the run (seconds)
+        t.durPostFix = 0; % Duration of fixation window at the end of the run (seconds)
     end
     
-    p.ITIDur = 1.5; % Duration of inter-trial interval (seconds) % jitter?
+    t.durITI = 1.5; % Duration of inter-trial interval (seconds) % jitter?
     
-    p.StimCueOnset = -0.5; % Onset of stimulus cue (seconds before trial onset)
-    p.StimCueDur = 0.1; % Duration of stimulus cue
-    p.StimDur = 1.5; % Duration of stimulus presentation (seconds)
-    if strcmp(c.trainingMode,'y')
-        p.FixDur = 1.5; % Duration of fixation/decoding window (seconds)
-    else p.FixDur = 6; % Duration of fixation/decoding window (seconds)
+    t.onsetCue = -0.5; % Onset of stimulus cue (seconds before trial onset)
+    t.durCue = 0.1; % Duration of stimulus cue
+    t.durStim = 1.5; % Duration of stimulus presentation (seconds)
+    if strcmp(g.trainingMode,'y')
+        t.durFix = 1.5; % Duration of fixation/decoding window (seconds)
+    else t.durFix = 6; % Duration of fixation/decoding window (seconds)
     end
-    p.MatchDur = 4.5; % Duration of match response window (seconds)
-    p.MatchDimOnset = -1; % Relative timepoint (with respect to end of response window) from which match stimulus should start disappearing (seconds)
-    p.MatchOnset = p.StimDur + p.FixDur; % Onset of match response window (seconds)
-    p.ConfDur = 4.5; % Duration of the confidence response window (seconds)
-    p.ConfOnset = p.StimDur + p.FixDur + p.MatchDur; % Onset of the confidence response window (seconds)
-    p.ConfDimOnset = -1; % Relative timepoint(with respect to end of the confidence window) from which confidence number should start disappearing (seconds)
+    t.durResp = 4.5; % Duration of match response window (seconds)
+    t.onsetDim = -1; % Relative timepoint (with respect to end of response window) from which match stimulus should start disappearing (seconds)
+    t.onsetResp = t.durStim + t.durFix; % Onset of match response window (seconds)
+    t.durConf = 4.5; % Duration of the confidence response window (seconds)
+    t.onsetConf = t.durStim + t.durFix + t.durResp; % Onset of the confidence response window (seconds)
+    t.onsetConfDim = -1; % Relative timepoint(with respect to end of the confidence window) from which confidence number should start disappearing (seconds)
     
-    if strcmp(c.askConfidence,'y')
-        p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ConfDur + p.ITIDur; % Total duration of one trial
+    if strcmp(g.reportConfidence,'y')
+        t.durTrial = t.durStim + t.durFix + t.durResp + t.durConf + t.durITI; % Total duration of one trial
     else
-        p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ITIDur; % Total duration of one trial
+        t.durTrial = t.durStim + t.durFix + t.durResp + t.durITI; % Total duration of one trial
     end
-    if mod(p.TrialDur, p.TRlength)
-        errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', p.TrialDur, p.TRlength), 'Timing Error')
+    if mod(t.durTrial, p.TRlength)
+        errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, p.TRlength), 'Timing Error')
         return;
     end
     
@@ -202,13 +202,13 @@ if ~isstruct(p)
     
     % confidence parameters
     p.ConfRadDeg = 1.4;
-    p.ConfRadPix = 2 * round((p.ConfRadDeg * p.ScrPixPerDeg) / 2);
+    deg2pix(p.ConfRadPix) = 2 * round((p.ConfRadDeg * p.ScrPixPerDeg) / 2);
     p.ConfWminDeg = 0.1;
     p.ConfWminPix = 2 * round((p.ConfWminDeg * p.ScrPixPerDeg) / 2);
     p.ConfWmaxDeg = 0.5;
-    p.ConfWmaxPix = 2 * round((p.ConfWmaxDeg * p.ScrPixPerDeg) / 2);
+    deg2pix(p.ConfWmaxPix) = 2 * round((p.ConfWmaxDeg * p.ScrPixPerDeg) / 2);
     p.ConfDotRadDeg = 0.1/2;
-    p.ConfDotRadPix = 2 * round((p.ConfDotRadDeg * p.ScrPixPerDeg) / 2);
+    deg2pix(p.ConfDotRadPix) = 2 * round((p.ConfDotRadDeg * p.ScrPixPerDeg) / 2);
     p.ConfSym = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
     p.ConfContrast = 0.4;
     p.ConfWdgCol = 0;

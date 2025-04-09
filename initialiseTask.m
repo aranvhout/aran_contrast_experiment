@@ -11,9 +11,12 @@ clear;
 
 %% LOAD PARAMETERS FROM 
 % Load initial variables from config file
-% C = configuration settings
-% D = display settings
-[c, d] = config();
+c = config();
+
+% g = general settings
+% d = display settings
+% k = keycode settings
+[g, d, k] = deal(c.g, c.d, c.k);
 
 % Show the initial dialogue
 p = showDialogue( ...
@@ -21,49 +24,15 @@ p = showDialogue( ...
     {"runNumber", "subjectID", "confidenceMap"}, ...
     {"Run number:", "Subject ID:", "Confidence mapping (a/b)?"}, ...
     {1, "1", "a"},  ...
-    c.skipDialogue ...  % Skip actually displaying and use defaults if true
+    g.skipDialogue ...  % Skip actually displaying and use defaults if true
 );
 
 % Save the data filename
-p.filename = incrementFilename(p.runNumber, p.subjectID, c.savepath);
+p.filename = incrementFilename(p.runNumber, p.subjectID, g.savepath);
 
-% Screen settings
-% Task parameters
-p.trialLength = 1.5; % TR length in seconds
-p.nTrials = 20; % Number of trials per run
-
-% Set duration of dixation window at start and end of the run
-if c.inScanner
-    p.PreFixDur = 4.5;
-    p.PostFixDur = 15;
-else
-    p.PreFixDur = 1.5;
-    p.PostFixDur = 0;
-end
-
-p.ITIDur = 1.5; % Duration of inter-trial interval (seconds)
-
-p.StimCueOnset = -0.5; % Onset of stimulus cue (seconds before trial onset)
-p.StimCueDur = 0.1; % Duration of stimulus cue
-p.StimDur = 1.5; % Duration of stimulus presentation (seconds)
-if c.trainingMode
-    p.FixDur = 1.5; % Duration of fixation/decoding window (seconds)
-else p.FixDur = 6; % Duration of fixation/decoding window (seconds)
-end
-p.MatchDur = 4.5; % Duration of match response window (seconds)
-p.MatchDimOnset = -1; % Relative timepoint (with respect to end of response window) from which match stimulus should start disappearing (seconds)
-p.MatchOnset = p.StimDur + p.FixDur; % Onset of match response window (seconds)
-p.ConfDur = 4.5; % Duration of the confidence response window (seconds)
-p.ConfOnset = p.StimDur + p.FixDur + p.MatchDur; % Onset of the confidence response window (seconds)
-p.ConfDimOnset = -1; % Relative timepoint(with respect to end of the confidence window) from which confidence number should start disappearing (seconds)
-
-if c.askConfidence
-    p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ConfDur + p.ITIDur; % Total duration of one trial
-else
-    p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ITIDur; % Total duration of one trial
-end
-if mod(p.TrialDur, p.trialLength)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', p.TrialDur, p.trialLength), 'Timing Error')
+% Check if trial duration is valid
+if mod(t.durTrial, t.scanFrequency)
+    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, t.scanFrequency), 'Timing Error')
     return;
 end
 
@@ -102,19 +71,15 @@ p.LineLengthPix = 2 * round((p.LineLengthDeg * d.pixPerDeg) / 2); % Line length 
 
 % confidence parameters
 p.ConfRadDeg = 1.4;
-p.ConfRadPix = 2 * round((p.ConfRadDeg * d.pixPerDeg) / 2);
 p.ConfWminDeg = 0.1;
-p.ConfWminPix = 2 * round((p.ConfWminDeg * d.pixPerDeg) / 2);
 p.ConfWmaxDeg = 0.5;
-p.ConfWmaxPix = 2 * round((p.ConfWmaxDeg * d.pixPerDeg) / 2);
 p.ConfDotRadDeg = 0.1/2;
-p.ConfDotRadPix = 2 * round((p.ConfDotRadDeg * d.pixPerDeg) / 2);
 p.ConfSym = 1; % Make the confidence wedge increase symmetrically (on the inside and outside of the circle)
 p.ConfContrast = 0.4;
-p.ConfWdgCol = 0;
-p.ConfWdgLum = p.ConfContrast * p.ConfWdgCol + (1 - p.ConfContrast) * d.bgColor;
-p.ConfDotCol = 255;
-p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * d.bgColor;
+p.ConfWdgBrightness = 0;
+p.ConfDotBrightness = 255;
+p.ConfWdgLum = calcLum(p.ConfContrast, p.ConfWdgBrightness, d.bgColor);
+p.ConfDotLum = calcLum(p.ConfContrast, p.ConfDotBrightness, d.bgColor);
 
 
 %% Open Screen
@@ -154,7 +119,9 @@ ListenChar(2);
 
 %% Call task script
 try
-    runTask(c, p, window);
+    % Run task, pass in window and all settings arguments
+    runTask(window, g, p, d, k);
+
 catch error
     disp(error);
     disp(error.message);
@@ -164,7 +131,7 @@ catch error
     if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, d.HardwareCLUT); end
 
     % Abort eyetracking session
-    if c.eyetracking
+    if g.eyetracking
         Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ABORTED']);
         if Eyelink('CheckRecording')==0
             Eyelink('StopRecording');

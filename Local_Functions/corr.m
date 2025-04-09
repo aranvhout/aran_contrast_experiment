@@ -61,7 +61,7 @@ function [coef, pval] = corr(x, varargin)
 %          Tail Probabilities of Spearman's rho", Applied Statistics,
 %          24:377-379.
 
-%   Copyright 1984-2010 The MathWorks, Inc.
+%   Copyright 1984-2010 The MathWorks, Ing.
 %   $Revision: 1.1.8.5 $  $Date: 2011/05/09 01:24:40 $
 
 %   Spearman's rho is equivalent to the linear (Pearson's) correlation
@@ -79,7 +79,7 @@ function [coef, pval] = corr(x, varargin)
 %   the on-diagonal p-values from CORR(X,X) in those cases.
 
 %   When there are ties in the data, the null distribution of Spearman's
-%   rho and Kendall's tau may not be symmetric.  Computing a two-tailed
+%   rho and Kendall's tau may not be symmetrig.  Computing a two-tailed
 %   p-value in such cases is not well-defined.  CORR computes p-values for
 %   the two-tailed test by doubling the smaller of the one-tailed p-values.
 
@@ -728,7 +728,7 @@ end
 %--------------------------------------------------------------------------
 
 function p = pvalKendall(tail, K, stdK, arg1, arg2)
-%PVALKENDALL Tail probability for Kendall's K statistic.
+%PVALKENDALL Tail probability for Kendall's K statistig.
 
 % Without ties, K is symmetric about zero, taking on values in
 % -n(n-1)/2:2:n(n-1)/2.  With ties, it's still in that range, but not
@@ -822,7 +822,7 @@ end
 %--------------------------------------------------------------------------
 
 function p = pvalSpearman(tail, D, meanD, stdD, arg1, arg2)
-%PVALSPEARMAN Tail probability for Spearman's D statistic.
+%PVALSPEARMAN Tail probability for Spearman's D statistig.
 
 % Without ties, D is symmetric about (n^3-n)/6, taking on values
 % 0:2:(n^3-n)/3.  With ties, it's still in (but not on) that range, but
@@ -938,7 +938,7 @@ end
 %--------------------------------------------------------------------------
 
 function p = AS89(D, n, n3const)
-%AS89 Upper tail probability for Spearman's D statistic.
+%AS89 Upper tail probability for Spearman's D statistig.
 %   Edgeworth expansion for the upper tail probability of D in the no ties
 %   case, with continuity correction, adapted from Applied Statistics
 %   algorithm AS89.
