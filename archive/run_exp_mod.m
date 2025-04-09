@@ -18,16 +18,16 @@ if ~isstruct(p)
     else
         p.SubjectID = [];
         p.Situation = [];
-        p.conf_map = [];
-        p.train = [];
-        p.rate_conf = [];
+        p.confidenceMap = [];
+        c.trainingMode = [];
+        c.askConfidence = [];
         p.runNr = [];
     end
         
     % record subject & run info - check to func "input" in future versions
     rsp = inputdlg({'Run number:','Subject ID:','Confidence mapping (a/b)?','Where are you? (MacTest/Blab2/Prisma)',...
         'Training (fast mode)? (y/n)','Confidence rating? (y/n)'},...
-        'Run Info',1,{num2str(p.runNr),num2str(p.SubjectID),num2str(p.conf_map),num2str(p.Situation),num2str(p.train),num2str(p.rate_conf)});
+        'Run Info',1,{num2str(p.runNr),num2str(p.SubjectID),num2str(p.confidenceMap),num2str(p.Situation),num2str(c.trainingMode),num2str(c.askConfidence)});
     
     while isempty(rsp{1}) || isempty(rsp{2}) || isempty(rsp{3}) || isempty(rsp{4}) || isempty(rsp{5}) || isempty(rsp{6})
         waitfor(errordlg('Please fill in all fields'))
@@ -60,10 +60,10 @@ if ~isstruct(p)
     
     p.runNr = str2double(rsp{1}); % Transform to number
     p.SubjectID = rsp{2};
-    p.conf_map = rsp{3};
+    p.confidenceMap = rsp{3};
     p.Situation = rsp{4};
-    p.train = rsp{5};
-    p.rate_conf = rsp{6};
+    c.trainingMode = rsp{5};
+    c.askConfidence = rsp{6};
     
     save('tmp/tmp_subjInfo.mat');
     
@@ -146,7 +146,7 @@ if ~isstruct(p)
     p.StimCueOnset = -0.5; % Onset of stimulus cue (seconds before trial onset)
     p.StimCueDur = 0.1; % Duration of stimulus cue
     p.StimDur = 1.5; % Duration of stimulus presentation (seconds)
-    if strcmp(p.train,'y')
+    if strcmp(c.trainingMode,'y')
         p.FixDur = 1.5; % Duration of fixation/decoding window (seconds)
     else p.FixDur = 6; % Duration of fixation/decoding window (seconds)
     end
@@ -157,7 +157,7 @@ if ~isstruct(p)
     p.ConfOnset = p.StimDur + p.FixDur + p.MatchDur; % Onset of the confidence response window (seconds)
     p.ConfDimOnset = -1; % Relative timepoint(with respect to end of the confidence window) from which confidence number should start disappearing (seconds)
     
-    if strcmp(p.rate_conf,'y')
+    if strcmp(c.askConfidence,'y')
         p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ConfDur + p.ITIDur; % Total duration of one trial
     else
         p.TrialDur = p.StimDur + p.FixDur + p.MatchDur + p.ITIDur; % Total duration of one trial

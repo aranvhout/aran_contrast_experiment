@@ -393,7 +393,7 @@ for trial_idx  = 0:p.nTrials
     end % if trial_idx > 0
 
     %% Confidence response window
-    if trial_idx >0 && strcmp(p.rate_conf,'y')
+    if trial_idx >0 && c.askConfidence
 
         if ConfDir
             confAng = InitConfVal; % The position of the dot wrt the circle (as opposed to ConfOri which corresponds to the rotation of the scale/circle as a whole)
@@ -401,7 +401,7 @@ for trial_idx  = 0:p.nTrials
             confAng = 360 - InitConfVal;
         end
         
-        if strcmp(p.conf_map,'a')
+        if strcmp(p.confidenceMap,'a')
             if ConfDir
                 Screen('DrawTexture', windowID, confWdgTexture_1, [], confRect, ConfOri);
             else
@@ -481,7 +481,7 @@ for trial_idx  = 0:p.nTrials
 
             contrast = 1 - min(1, max(0,NextFlip - ConfDimOnset)/(ConfOffset - ConfDimOnset));
             
-            if strcmp(p.conf_map,'a')
+            if strcmp(p.confidenceMap,'a')
                 if ConfDir
                     Screen('DrawTexture', windowID, confWdgTexture_1, [], confRect, ConfOri, [], contrast);
                 else
@@ -556,7 +556,7 @@ else
 end
 
 % Confidence
-if strcmp(p.rate_conf,'y')
+if c.askConfidence
     conf = [trial_info.ConfRespVal]';
     hist_x_c = 30:60:330;
     tick_x_c = 0:60:360;
@@ -596,7 +596,7 @@ if exist(['tmp', filesep, tmpfilename, '.mat'], 'file')
 end
 
 BEs = [BEs, beherr];
-if strcmp(p.rate_conf,'y')
+if c.askConfidence
     Confs = [Confs, conf];
 else Confs = [Confs, nan(size(beherr))];
 end
@@ -628,8 +628,7 @@ else
 end
 
 % Confidence
-if strcmp(p.rate_conf,'y')
-    
+if c.askConfidence
     Confs = reshape(Confs, numel(Confs), 1);
     confHist = hist(Confs, hist_x_c);
     
