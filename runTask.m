@@ -1,11 +1,15 @@
-function runTask(windowID, g, p, d, k)
-
+function runTask(windowID, p, configs)
 % This function runs the confidence task (method-of-adjustment design with
 % circular confidence scale) as implemented for testing 2017/08/04 - LG
 
-%% Convert everything that we need to pixels explicitly
-[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, lineLength, lineWidth, confRad, confWmin, confWmax, confDotRad] = deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimContrastDegreaseRange, s.respLength, s.respWidth, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg);
-% sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);
+%% Set up parameters
+[g, d, t, s, k] = configs{:}; % Unpack parameters
+
+% Convert everything that we need to pixels explicitly
+degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimContrastDecreaseRange, s.respLength, s.respWidth, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+
+[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, respLength, respWidth, confRad, confMinWidth, confMaxWidth, confDotRad] = deal(degValues{:});
+% sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);  % Ignore because not used?
 
 
 %% Generate fixation bull's eye + stimulus cue
@@ -81,11 +85,11 @@ list_ConfOris = 360 * rand(t.nTrialsPerRun);
 
 confRect = CenterRect([0 0 confRad confRad], windowRect);
 
-confWdgImg = makeCircWedge(confRad, confWmin, confWmax, s.confLum, d.bgColor, s.confSymmetry);
+confWdgImg = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
 confWdgTexture_0 = Screen('MakeTexture', windowID, confWdgImg);
 confWdgTexture_1 = Screen('MakeTexture', windowID, flipud(confWdgImg));
 
-confDotImg = makeDecDot(2*confRad, 2*confRad - confWmax, 2*confDotRad, s.confDotLum, d.bgColor);
+confDotImg = makeDecDot(2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum, d.bgColor);
 confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= 127) * 255; % Make everything that is background color transparent
 confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
@@ -99,10 +103,10 @@ trial_info(t.nTrialsPerRun).ConfRespVal = [];
 %% Prepare match stimulus
 
 % ???
-lineImg = makeLine(2*lineLength, 2*lineLength, 2 *lineWidth, 2 * round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); %At this point the LineImg is still an inverse, i.e. member pixels are 1
+lineImg = makeLine(2*respLength, 2*respLength, 2 *respWidth, 2 * round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); %At this point the LineImg is still an inverse, i.e. member pixels are 1
 lineImg = cat(3, ones(size(lineImg))*d.bgColor*(1-s.respContrast), lineImg*255); %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by MatchContrast
 
-matchRect = CenterRect([0 0 lineLength lineLength], windowRect);
+matchRect = CenterRect([0 0 respLength respLength], windowRect);
 matchTexture = Screen('MakeTexture', windowID, lineImg);
 
 trial_info(t.nTrialsPerRun).MatchInitOri = [];

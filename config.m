@@ -56,7 +56,7 @@ c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf.
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
 c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
-c.s.stimContrastDegreaseRange = 0.5;  % Range over which stimulus contrast decreases lineraly (degrees)
+c.s.t.stimContrastDecreaseRange = 0.5;  % Range over which stimulus contrast decreases lineraly (degrees)
 c.s.stimContrast = 0.1;  % Stimulus contrast (0-1)
 c.s.stimMeanBrightness = c.d.bgColor;  % Mean stimulus brightness (0-255)
 c.s.stimAmplitude = c.s.stimMeanBrightness * c.s.stimContrast;  % Max change in brightness from min to max (0-255)
@@ -134,6 +134,7 @@ function machineConfigs = genMachineConfigs()
     rioHome.k.escKeyCode = 27;
     rioHome.k.leftKeyCode = 70;
     rioHome.k.rightKeyCode = 74;
+    rioHome.t.durFix = 0;
     
     % Prisma test machine
     prisma.k.leftKeyCode = 35;

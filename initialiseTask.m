@@ -2,7 +2,7 @@
 function initialiseTask
 
 % Load in helper packages from folders
-% addpath('Local_Functions')
+addpath('Local_Functions')
 addpath('helpers')
 
 beep off  % turn off annoying MATLAB error noise
@@ -77,7 +77,7 @@ ListenChar(2);
 %% Call task script
 try
     % Run task, pass in window and all settings arguments
-    runTask(window, g, p, d, k);
+    runTask(window, p, {g, d, t, s, k});
 
 catch error
     disp(error);
