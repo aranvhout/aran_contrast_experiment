@@ -1,8 +1,20 @@
-function p = showDialogue(dialogueName, fieldNames, prompts, defaults)
-
+function p = showDialogue(dialogueName, fieldNames, prompts, defaults, skipDialogue)
+    arguments
+        dialogueName (1, :) {mustbetext}
+        fieldNames (1,:) cell
+        prompts (1,:) cell
+        defaults (1,:) cell
+        skipDialogue (1,1) logical = false
+    end
+    
 % Check that all arguments are the same size
 n = numel(fieldNames);
 if n ~= numel(prompts) || n ~= numel(defaults); error('fieldNames, prompts, and defaults must have the same number of elements.'); end
+
+% Initialise struct with default values; return struct if skip is set to true
+p = struct();
+for i = 1:n; p.(fieldNames{i}) = defaults{i}; end
+if skipDialogue == true; return; end
 
 % Iterate through each element (column) of paramConfig and assign types
 [types, defaultDisplays] = deal(cell(1, n));
@@ -20,16 +32,13 @@ for i = 1:n
     end
 end
 
-
 % --- Open Initial Settings Dialogue ---
 % Have to pass the struct fields explicitly as cell arrays or each value is passed as distinct argument
 rsp = inputdlg(prompts, dialogueName, 1, defaultDisplays);
 
-% Initialise struct with default values
-p = struct();
-for i = 1:n; p.(fieldNames{i}) = defaults{i}; end
-if isempty(rsp); return; end  % return defaults if user quit out
-
+% Return defaults if user quit out
+if isempty(rsp); return; end  
+    
 % User clicked OK, process each field
 for i = 1:n
     responseStr = string(strtrim(rsp{i})); % Trim whitespace
