@@ -14,16 +14,12 @@ degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stim
 windowRect = Screen('Rect', windowID);
 
 
-%% Prepare fixation stimulus and stimulus cue
-
-
 %% Generate fixation bull's eye + stimulus cue
 % Figure out what's going on here??
-fixRadMagnitude = 2*fixRad; % Increase radius by factor 2 to magnify stimulus by 4 for anti-aliasing purposes
-
+m = 2;  % Scale image resolution for anti-aliasing purposes
 fixCoords = CenterRect([0 0 2*fixRad 2*fixRad], windowRect);
-fixImg = MakeFixation(0, 255, d.bgColor, (1/3)*fixRadMagnitude, (2/3)*fixRadMagnitude,fixRadMagnitude);
-fixImg(:,:,2) = (fixImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
+fixImg = MakeFixation(0, 255, d.bgColor, m*(1/3)*fixRad, m*(2/3)*fixRad, m*fixRad);
+fixImg(:,:,2) = (fixImg(:,:,1) ~= 127) * 255; % Make everything that is background color transparent
 fixTexture = Screen('MakeTexture', windowID, fixImg);
 
 %% Prepare stimulus + mask
@@ -35,30 +31,8 @@ trial_info(t.nTrialsPerRun).StimPhase = [];
 trial_info(t.nTrialsPerRun).StimImg = [];
 
 list_SinePhases = rand(t.nTrialsPerRun,1) * 2 * pi; % Random phase
+orientations = calcStimAngles(t.nTrialsPerRun); % Get a list of n stimulus orientations
 
-% Pick orientations: The full range of orientations (1:180) is split
-% into [Ntrials] equal-width bins. From each bin, we randomly pick one
-% orientation, so that we end up with a list of 20 orientations. The
-% order of the items in this list is then randomized.
-% If the 180/Ntrials does not give an integer result, some bins will
-% be one element larger than others. Which bins will be larger and
-% which will be smaller, is decided randomly and independently in each
-% run. [LG, 16/05/2017]
-
-binwidth = floor(180/t.nTrialsPerRun); % Calculate minimum bin size
-binwidth = repmat(binwidth, t.nTrialsPerRun, 1); % Create binwidth vector
-n_large_bins = mod(180, t.nTrialsPerRun); % Calculate how many "big" bins we need (with one extra element)
-if n_large_bins > 0 % If there will be some bins larger than others
-    binwidth(1:n_large_bins) = binwidth(1:n_large_bins) + 1; % Update binwidth vector
-    binwidth = Shuffle(binwidth); % Randomize the order of small and large bins
-end
-binlim_upper = cumsum(binwidth); % Get upper bin limits
-binlim_lower = binlim_upper - binwidth + 1; % Get lower bin limits
-ori_bins = arrayfun(@(u,l) u:l, binlim_lower, binlim_upper, 'UniformOutput', 0); % Organize elements (orientations) into a cell array where each cell represents a bin
-ori_bins = cellfun(@Shuffle, ori_bins, 'UniformOutput', 0); % Shuffle elements within each bin
-
-list_SineOris = cellfun(@(x) x(1), ori_bins); % Take the first element from each bin (after shuffling). This gives you the final list of orientations to be used in this run
-list_SineOris = Shuffle(list_SineOris); % Shuffle list of sine oris (randomize order)
 
 nCueFrames = t.durCue * d.framerate / 2; % Number of frames per stimulus cue presentation (update every frame)
 tCueFramesRelative = linspace(0, t.durCue, nCueFrames+1);
@@ -150,7 +124,7 @@ if false
             %Generate a target image to send to the Eyelink host pc for
             %fixation overlay. This has to be done before we start recording
             %because image transfer during recording is not supported
-            SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * list_SineOris(1),...
+            SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(1),...
                 list_SinePhases(1), 0, 1, d.pixPerDeg);
             stim = SineImg .* annMask;
             et_stim = stim*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
@@ -314,9 +288,9 @@ for trial_idx = 0:t.nTrialsPerRun
     % Create stimulus for the next trial
     if trial_idx ~= t.nTrialsPerRun
 
-        SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * list_SineOris(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, d.pixPerDeg);
+        SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, d.pixPerDeg);
         trial_info(trial_idx+1).StimImg = SineImg;
-        trial_info(trial_idx+1).StimOri = list_SineOris(trial_idx + 1);
+        trial_info(trial_idx+1).StimOri = orientations(trial_idx + 1);
         trial_info(trial_idx+1).StimPhase = list_SinePhases(trial_idx + 1);
         stim = SineImg .* annMask;
 
