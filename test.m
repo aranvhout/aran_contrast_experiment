@@ -1,13 +1,7 @@
 
-while true
-    oldKey = 0;  % Initialize oldKey to 0
-    [keyIsDown, ~, keyCode] = KbCheck(-3);  % Check for button presses
-    key = find(keyCode);  % Find which key was pressed
-    if key ~= oldKey
-        oldKey = key;  % Update oldKey to the current key
-        disp(key)
-    end
-    
-    Flipsecs = 0.01;  % Set the flip interval in seconds
-    WaitSecs(Flipsecs);  % Wait for the specified flip interval
+n = 18; 
+allOrientations = zeros(10, n); % Preallocate array for orientations
+for i = 1:10
+    allOrientations(i, :) = calcStimAngles(n); % Get a list of n stimulus orientations
 end
+disp(allOrientations)

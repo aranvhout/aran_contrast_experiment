@@ -14,83 +14,79 @@ degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stim
 windowRect = Screen('Rect', windowID);
 
 
-%% Generate fixation bull's eye + stimulus cue
-% Figure out what's going on here??
+%% Generate stimulus images to use
+% Fixation cross stimulus
+% (Make everything that's background colour transparent)
 m = 2;  % Scale image resolution for anti-aliasing purposes
 fixCoords = CenterRect([0 0 2*fixRad 2*fixRad], windowRect);
-fixImg = MakeFixation(0, 255, d.bgColor, m*(1/3)*fixRad, m*(2/3)*fixRad, m*fixRad);
-fixImg(:,:,2) = (fixImg(:,:,1) ~= 127) * 255; % Make everything that is background color transparent
-fixTexture = Screen('MakeTexture', windowID, fixImg);
+fixImage = MakeFixation(0, 255, d.bgColor, m*(1/3)*fixRad, m*(2/3)*fixRad, m*fixRad);
+fixImage(:,:,2) = (fixImage(:,:,1) ~= d.bgColor) * 255;
+fixTexture = Screen('MakeTexture', windowID, fixImage);
 
-%% Prepare stimulus + mask
-
-% Define (variable) properties of stimuli
-trial_info = struct;
-trial_info(t.nTrialsPerRun).StimOri = [];
-trial_info(t.nTrialsPerRun).StimPhase = [];
-trial_info(t.nTrialsPerRun).StimImg = [];
-
-list_SinePhases = rand(t.nTrialsPerRun,1) * 2 * pi; % Random phase
-orientations = calcStimAngles(t.nTrialsPerRun); % Get a list of n stimulus orientations
-
-
-nCueFrames = t.durCue * d.framerate / 2; % Number of frames per stimulus cue presentation (update every frame)
-tCueFramesRelative = linspace(0, t.durCue, nCueFrames+1);
-tCueFramesRelative = tCueFramesRelative(1:end-1);
-
-nStimFrames = t.durStim * d.framerate/2; % Number of frames per stimulus presentation (update every other frame)
-stimTextures = nan(nStimFrames,1);
-frametimes = linspace(0, t.durStim, nStimFrames+1);
-frametimes = frametimes(1:end-1);
-
-% Create the linear mask
+% Gabor stimulus
 annMask = makeLinearMaskCircleAnn(2*stimOuterRad, 2*stimOuterRad, stimInnerRad, stimContrastDecreaseRange, stimOuterRad);
 
-%% Prepare confidence marker
-
-trial_info(t.nTrialsPerRun).ConfInitVal = [];
-
-list_ConfInitVals = 360 * rand(t.nTrialsPerRun); % what purpose does this serve? 
-
-list_ConfDirs = round(rand(t.nTrialsPerRun,1));
-
-list_ConfOris = 360 * rand(t.nTrialsPerRun);
-
+% Confidence wedge stimulus
 confRect = CenterRect([0 0 2*confRad 2*confRad], windowRect);
+confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
+confWedgeTexture0 = Screen('MakeTexture', windowID, confWedgeImage);
+confWedgeTexture1 = Screen('MakeTexture', windowID, flipud(confWedgeImage));
 
-confWdgImg = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
-confWdgTexture_0 = Screen('MakeTexture', windowID, confWdgImg);
-confWdgTexture_1 = Screen('MakeTexture', windowID, flipud(confWdgImg));
-
+% Confidence dot stimulus
+% (Make everything that's background colour transparent)
 confDotImg = makeDecDot(2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum, d.bgColor);
-confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= 127) * 255; % Make everything that is background color transparent
+confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= d.bgColor) * 255;
 confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
-trial_info(t.nTrialsPerRun).ConfInitVal = [];
-trial_info(t.nTrialsPerRun).ConfOri = [];
-trial_info(t.nTrialsPerRun).ConfDir = [];
-trial_info(t.nTrialsPerRun).ConfStart = [];
-trial_info(t.nTrialsPerRun).ConfEnd = [];
-trial_info(t.nTrialsPerRun).ConfRespVal = [];
+% Response line stimulus
+% Why is this 2* length???
+%At this point the LineImg is still an inverse, i.e. member pixels are 1
+respRect = CenterRect([0 0 respLength respLength], windowRect);
+respImg = makeLine(2*respLength, 2*respLength, 2*respWidth, 2*round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); 
+%Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by response contrast parameter
+respImg = cat(3, ones(size(respImg))*d.bgColor*(1-s.respContrast), respImg*255);
+respTexture = Screen('MakeTexture', windowID, respImg);
 
-%% Prepare match stimulus
 
-% ???
-lineImg = makeLine(2*respLength, 2*respLength, 2 *respWidth, 2 * round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); %At this point the LineImg is still an inverse, i.e. member pixels are 1
-lineImg = cat(3, ones(size(lineImg))*d.bgColor*(1-s.respContrast), lineImg*255); %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by MatchContrast
+%% Define trialInfo struct which will be used to store data
+trialInfo = struct;
 
-matchRect = CenterRect([0 0 respLength respLength], windowRect);
-matchTexture = Screen('MakeTexture', windowID, lineImg);
+% Gabor stimulus parameters
+trialInfo(t.nTrialsPerRun).StimOri = [];
+trialInfo(t.nTrialsPerRun).StimPhase = [];
+trialInfo(t.nTrialsPerRun).StimImg = [];
+trialInfo(t.nTrialsPerRun).ConfInitVal = [];
 
-trial_info(t.nTrialsPerRun).MatchInitOri = [];
-list_MatchOris = rand(t.nTrialsPerRun,1) * 180; % Draw nTrials random initial orientations for the match stimulus (bar)
+% Confidence parameters
+trialInfo(t.nTrialsPerRun).ConfOri = [];
+trialInfo(t.nTrialsPerRun).ConfDir = [];
+trialInfo(t.nTrialsPerRun).ConfStart = [];
+trialInfo(t.nTrialsPerRun).ConfEnd = [];
+trialInfo(t.nTrialsPerRun).ConfRespVal = [];
 
-trial_info(t.nTrialsPerRun).MatchStart = [];
-trial_info(t.nTrialsPerRun).MatchEnd = [];
-trial_info(t.nTrialsPerRun).MatchRespOri = [];
+% Response parameters
+trialInfo(t.nTrialsPerRun).MatchInitOri = [];
+trialInfo(t.nTrialsPerRun).MatchStart = [];
+trialInfo(t.nTrialsPerRun).MatchEnd = [];
+trialInfo(t.nTrialsPerRun).MatchRespOri = [];
 
-%% Prepare for eyetracking
 
+%% Define stimulus parameters
+% Gabor stimulus parameters
+phases = rand(t.nTrialsPerRun, 1) * 2 * pi;  %  phases for the Gabor stimulus
+orientations = calcStimAngles(t.nTrialsPerRun);  %  stimulus orientations (0-180 degrees)
+
+% Confidence parameters
+confStartingVal = 360 * rand(t.nTrialsPerRun);  % starting confidence value
+confDirection = round(rand(t.nTrialsPerRun,1));  % 0 = clockwise, 1 = counterclockwise
+confOrientations = 360 * rand(t.nTrialsPerRun);  % starting orientation of the confidence wedge
+
+% Response parameters
+respOrienations = rand(t.nTrialsPerRun,1) * 180;  % starting orientation of the response line
+
+
+
+%% Prepare eyetracker
 if false
     sx = 50;
     sy = 50;
@@ -125,7 +121,7 @@ if false
             %fixation overlay. This has to be done before we start recording
             %because image transfer during recording is not supported
             SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(1),...
-                list_SinePhases(1), 0, 1, d.pixPerDeg);
+                phases(1), 0, 1, d.pixPerDeg);
             stim = SineImg .* annMask;
             et_stim = stim*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
             oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
@@ -162,6 +158,17 @@ end
 
 
 %% Start experiment
+% Create the frames that stuff is displayed for
+nCueFrames = t.durCue * d.framerate / 2; % Number of frames per stimulus cue presentation (update every frame)
+tCueFramesRelative = linspace(0, t.durCue, nCueFrames+1);
+tCueFramesRelative = tCueFramesRelative(1:end-1);
+
+nStimFrames = t.durStim * d.framerate/2; % Number of frames per stimulus presentation (update every other frame)
+stimTextures = nan(nStimFrames,1);
+frametimes = linspace(0, t.durStim, nStimFrames+1);
+frametimes = frametimes(1:end-1);
+
+% Handle the intiial keypress
 if ~g.skipInitialPress
     if g.inScanner
         msg = 'Waiting for scanner...';
@@ -180,6 +187,7 @@ else
     sessionStart = GetSecs; % Start time of the session
 end
 
+% Flip the initial fixation screen
 if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
 Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
 Screen('Flip', windowID); % Display fixation screen
@@ -191,8 +199,8 @@ StimOnsetErrs = nan(t.nTrialsPerRun,1);
 StimOffsetErrs = nan(t.nTrialsPerRun,1);
 ActStimLength = nan(t.nTrialsPerRun,1);
 
-%% Start trial
 
+%% Start trial
 for trial_idx = 0:t.nTrialsPerRun
     if trial_idx > 0
         if g.eyetracking
@@ -262,22 +270,22 @@ for trial_idx = 0:t.nTrialsPerRun
         Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
 
         % Prepare confidence
-        InitConfVal = list_ConfInitVals(trial_idx);
-        trial_info(trial_idx).ConfInitVal = InitConfVal;
+        InitConfVal = confStartingVal(trial_idx);
+        trialInfo(trial_idx).ConfInitVal = InitConfVal;
         
-        ConfOri = list_ConfOris(trial_idx);
-        trial_info(trial_idx).ConfOri = ConfOri;
+        ConfOri = confOrientations(trial_idx);
+        trialInfo(trial_idx).ConfOri = ConfOri;
         
-        ConfDir = list_ConfDirs(trial_idx);
-        trial_info(trial_idx).ConfDir = ConfDir;
+        ConfDir = confDirection(trial_idx);
+        trialInfo(trial_idx).ConfDir = ConfDir;
         
         ConfOnset = TrialOnsets(trial_idx) + t.onsetConf;
         ConfOffset = ConfOnset + t.durConf;
         ConfDimOnset = ConfOffset + t.onsetConfDim;
         
         % Prepare match stimulus
-        InitOri = list_MatchOris(trial_idx);
-        trial_info(trial_idx).MatchInitOri = InitOri;
+        InitOri = respOrienations(trial_idx);
+        trialInfo(trial_idx).MatchInitOri = InitOri;
 
         MatchOnset = TrialOnsets(trial_idx) + t.onsetResp;
         MatchOffset = MatchOnset + t.durResp;
@@ -288,10 +296,10 @@ for trial_idx = 0:t.nTrialsPerRun
     % Create stimulus for the next trial
     if trial_idx ~= t.nTrialsPerRun
 
-        SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, d.pixPerDeg);
-        trial_info(trial_idx+1).StimImg = SineImg;
-        trial_info(trial_idx+1).StimOri = orientations(trial_idx + 1);
-        trial_info(trial_idx+1).StimPhase = list_SinePhases(trial_idx + 1);
+        SineImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(trial_idx+1), phases(trial_idx+1), 0, 1, d.pixPerDeg);
+        trialInfo(trial_idx+1).StimImg = SineImg;
+        trialInfo(trial_idx+1).StimOri = orientations(trial_idx + 1);
+        trialInfo(trial_idx+1).StimPhase = phases(trial_idx + 1);
         stim = SineImg .* annMask;
 
         for frame_idx = 1 : nStimFrames
@@ -310,7 +318,7 @@ for trial_idx = 0:t.nTrialsPerRun
     %% Orientation response window (Match)
     if trial_idx >0
 
-        Screen('DrawTexture', windowID, matchTexture, [], matchRect, InitOri);
+        Screen('DrawTexture', windowID, respTexture, [], respRect, InitOri);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
 
         LastFlip = Screen('Flip', windowID, MatchOnset);
@@ -324,8 +332,8 @@ for trial_idx = 0:t.nTrialsPerRun
         keyPressStart = [];
         FirstKeyPress = true;
 
-        trial_info(trial_idx).MatchStart = nan;
-        trial_info(trial_idx).MatchEnd = nan;
+        trialInfo(trial_idx).MatchStart = nan;
+        trialInfo(trial_idx).MatchEnd = nan;
 
         while NextFlip < MatchOffset
             handleQuit(k.escKeyCode); % Check for quit key
@@ -351,11 +359,11 @@ for trial_idx = 0:t.nTrialsPerRun
                             end
                         else % If the key that is down is different from before, end this key press
                             keyPress = false;
-                            trial_info(trial_idx).MatchEnd = currTime - MatchOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
+                            trialInfo(trial_idx).MatchEnd = currTime - MatchOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
                         end % if ismember(keyPressKey, key)
                     else
                         keyPress = false;
-                        trial_info(trial_idx).MatchEnd = currTime - MatchOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
+                        trialInfo(trial_idx).MatchEnd = currTime - MatchOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
                     end % if keyIsDown
 
                 else % if not keyPress
@@ -368,7 +376,7 @@ for trial_idx = 0:t.nTrialsPerRun
                                 prevOri = matchOri; % Save current orientation (before any rotation due to the key press that starts now) to later compute new orientation
                                 if FirstKeyPress % If this is the first key press in this trial, record the time (start of response)
                                     FirstKeyPress = false;
-                                    trial_info(trial_idx).MatchStart = currTime - MatchOnset;
+                                    trialInfo(trial_idx).MatchStart = currTime - MatchOnset;
                                 end
                             end
                         end % if length(key)==1
@@ -378,7 +386,7 @@ for trial_idx = 0:t.nTrialsPerRun
             end % while currTime < NextFlip - 0.5 * 1/d.framerate
 
             contrast = max(0, 1 - max(0,(NextFlip - MatchDimOnset))/(MatchOffset - MatchDimOnset));
-            Screen('DrawTexture', windowID, matchTexture, [], matchRect, matchOri, [], contrast);
+            Screen('DrawTexture', windowID, respTexture, [], respRect, matchOri, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             LastFlip = Screen('Flip', windowID);
             if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
@@ -387,9 +395,9 @@ for trial_idx = 0:t.nTrialsPerRun
         end
 
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.MATCH_OFF']); end
-        trial_info(trial_idx).MatchRespOri = mod(matchOri,180); %Rsp ori is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180 (so 185 deg. becomes 5 deg.)
+        trialInfo(trial_idx).MatchRespOri = mod(matchOri,180); %Rsp ori is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180 (so 185 deg. becomes 5 deg.)
 
-        if keyPress, trial_info(trial_idx).MatchEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
+        if keyPress, trialInfo(trial_idx).MatchEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
 
     end % if trial_idx > 0
 
@@ -404,15 +412,15 @@ for trial_idx = 0:t.nTrialsPerRun
         
         if strcmp(p.confidenceMap,'a')
             if ConfDir
-                Screen('DrawTexture', windowID, confWdgTexture_1, [], confRect, ConfOri);
+                Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri);
             else
-                Screen('DrawTexture', windowID, confWdgTexture_0, [], confRect, ConfOri);
+                Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri);
             end
         else
             if ConfDir
-                Screen('DrawTexture', windowID, confWdgTexture_0, [], confRect, ConfOri);
+                Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri);
             else
-                Screen('DrawTexture', windowID, confWdgTexture_1, [], confRect, ConfOri);
+                Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri);
             end
         end
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri);
@@ -429,8 +437,8 @@ for trial_idx = 0:t.nTrialsPerRun
         keyPressStart = [];
         FirstKeyPress = true;
 
-        trial_info(trial_idx).ConfStart = nan;
-        trial_info(trial_idx).ConfEnd = nan;
+        trialInfo(trial_idx).ConfStart = nan;
+        trialInfo(trial_idx).ConfEnd = nan;
 
         while NextFlip < ConfOffset % Continue until end of response/confidence window
             handleQuit(k.escKeyCode); % Check for quit key
@@ -454,11 +462,11 @@ for trial_idx = 0:t.nTrialsPerRun
                             end
                         else % If the key that is down is different from before, end this key press
                             keyPress = false;
-                            trial_info(trial_idx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
+                            trialInfo(trial_idx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
                         end % if ismember(keyPressKey, key)
                     else
                         keyPress = false;
-                        trial_info(trial_idx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
+                        trialInfo(trial_idx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
                     end % if keyIsDown
 
                 else % if keyPress
@@ -471,7 +479,7 @@ for trial_idx = 0:t.nTrialsPerRun
                                 prevConfAng = confAng; % Save current orientation (before any rotation due to the key press that starts now) to later compute new orientation
                                 if FirstKeyPress % If this is the first key press in this trial, record the time (start of response)
                                     FirstKeyPress = false;
-                                    trial_info(trial_idx).ConfStart = currTime - ConfOnset;
+                                    trialInfo(trial_idx).ConfStart = currTime - ConfOnset;
                                 end
                             end
                         end % if length(key)==1
@@ -484,15 +492,15 @@ for trial_idx = 0:t.nTrialsPerRun
             
             if strcmp(p.confidenceMap,'a')
                 if ConfDir
-                    Screen('DrawTexture', windowID, confWdgTexture_1, [], confRect, ConfOri, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri, [], contrast);
                 else
-                    Screen('DrawTexture', windowID, confWdgTexture_0, [], confRect, ConfOri, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri, [], contrast);
                 end
             else
                 if ConfDir
-                    Screen('DrawTexture', windowID, confWdgTexture_0, [], confRect, ConfOri, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri, [], contrast);
                 else
-                    Screen('DrawTexture', windowID, confWdgTexture_1, [], confRect, ConfOri, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri, [], contrast);
                 end
             end
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri, [], contrast);
@@ -510,12 +518,12 @@ for trial_idx = 0:t.nTrialsPerRun
         Screen('Flip', windowID);
 
         if ConfDir
-            trial_info(trial_idx).ConfRespVal = mod(confAng, 360);
+            trialInfo(trial_idx).ConfRespVal = mod(confAng, 360);
         else
-            trial_info(trial_idx).ConfRespVal = 360 - mod(confAng, 360);
+            trialInfo(trial_idx).ConfRespVal = 360 - mod(confAng, 360);
         end
         
-        if keyPress, trial_info(trial_idx).RespEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
+        if keyPress, trialInfo(trial_idx).RespEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
 
     end % if trial_idx > 0
 
@@ -537,7 +545,7 @@ end
 %%%%% THIS RUN: %%%%%
 
 % Behavioral errors
-beherr = degangle([trial_info.StimOri;trial_info.MatchRespOri]');
+beherr = degangle([trialInfo.StimOri;trialInfo.MatchRespOri]');
 
 hist_x_b = -22.5:9:22.5;
 tick_x_b = -27:9:27;
@@ -558,7 +566,7 @@ end
 
 % Confidence
 if g.reportConfidence
-    conf = [trial_info.ConfRespVal]';
+    conf = [trialInfo.ConfRespVal]';
     hist_x_c = 30:60:330;
     tick_x_c = 0:60:360;
     confHist = hist(conf,hist_x_c);
