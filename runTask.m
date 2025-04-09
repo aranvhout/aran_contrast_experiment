@@ -11,10 +11,10 @@ degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stim
 [fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, respLength, respWidth, confRad, confMinWidth, confMaxWidth, confDotRad] = deal(degValues{:});
 % sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);  % Ignore because not used?
 
-
-%% Generate fixation bull's eye + stimulus cue
 windowRect = Screen('Rect', windowID);
 
+
+%% Generate fixation bull's eye + stimulus cue
 % Figure out what's going on here??
 fixRadMagnitude = 2*fixRad; % Increase radius by factor 2 to magnify stimulus by 4 for anti-aliasing purposes
 
@@ -219,7 +219,7 @@ ActStimLength = nan(t.nTrialsPerRun,1);
 
 %% Start trial
 
-for trial_idx  = 0:t.nTrialsPerRun
+for trial_idx = 0:t.nTrialsPerRun
 
     if trial_idx > 0
 
@@ -408,7 +408,7 @@ for trial_idx  = 0:t.nTrialsPerRun
     end % if trial_idx > 0
 
     %% Confidence response window
-    if trial_idx >0 && g.reportConfidence
+    if trial_idx > 0 && g.reportConfidence
 
         if ConfDir
             confAng = InitConfVal; % The position of the dot wrt the circle (as opposed to ConfOri which corresponds to the rotation of the scale/circle as a whole)

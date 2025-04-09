@@ -15,7 +15,7 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.trainingMode = true;
-c.g.reportConfidence = true;
+c.g.reportConfidence = false;
 
 
 % --- DISPLAY VARIABLES ---
