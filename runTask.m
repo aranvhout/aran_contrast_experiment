@@ -681,7 +681,7 @@ if c.eyetracking
 end
 
 if ~isempty(p.CalibFile)
-    Screen('LoadCLUT', p.ScrNum, p.HardwareCLUT);
+    Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT);
 end
 
 Screen('CloseAll');

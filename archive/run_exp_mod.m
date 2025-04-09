@@ -242,7 +242,7 @@ if ~ isempty(p.CalibFile)
     mpcmaplist(256, 1:3) = 1;
     mpcmaplist = round(map2map(mpcmaplist, gamInverse));
 
-    p.CLUT = mpcmaplist;
+    d.CLUT = mpcmaplist;
 
 end
 
@@ -270,8 +270,8 @@ Screen('TextFont', windowPtr, p.TextFont);
 Screen('TextSize', windowPtr, p.TextSizePix);
 
 if ~ isempty(p.CalibFile)
-    p.HardwareCLUT = Screen('LoadCLUT',windowPtr);
-    Screen('LoadCLUT',windowPtr, p.CLUT);
+    d.HardwareCLUT = Screen('LoadCLUT',windowPtr);
+    Screen('LoadCLUT',windowPtr, d.CLUT);
 end
 
 HideCursor;
@@ -287,7 +287,7 @@ catch ME
     disp(ME.message);
     disp(ME.stack);
     if ~isempty(p.CalibFile)
-        Screen('LoadCLUT', p.ScrNum, p.HardwareCLUT); end
+        Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
     if p.Eyetracking
         Eyelink('Message', ['RUN_', sprintf('%03d', p.runNr), '.SESSION_ABORTED']);
         if Eyelink('CheckRecording')==0

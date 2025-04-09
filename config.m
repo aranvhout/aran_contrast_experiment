@@ -14,9 +14,6 @@ c.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
 c.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
 c.escKeyCode = 41;  % Key to quit the experiment
 
-c.font = 'Verdana';
-c.degTextSize = 0.75;
-
 % Options when running
 c.skipDialogue = true;  % Whether to open the initial dialogue
 c.skipSync = 0;
@@ -34,7 +31,8 @@ d.screenHeightCm = 40;
 d.pixPerDeg = 30;
 d.calibrationFilepath = "";
 d.bgColor = 127;  % Set background color to grey
-
+d.font = 'Verdana';
+d.degTextSize = 0.75;
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
 c.computerName = getenv('COMPUTERNAME');
@@ -43,7 +41,7 @@ if isKey(machineConfigs, c.computerName); c = applyOverrides(c, machineConfigs(c
 
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-c.pixTextSize = round(c.degTextSize * d.pixPerDeg);
+d.pixTextSize = round(d.degTextSize * d.pixPerDeg);
 if c.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.skipSync); end
 
 rng('shuffle');

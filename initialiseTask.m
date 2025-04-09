@@ -117,11 +117,19 @@ p.ConfDotCol = 255;
 p.ConfDotLum = p.ConfContrast * p.ConfDotCol + (1 - p.ConfContrast) * d.bgColor;
 
 
-% Randomization
-rng('shuffle');
-p.RandSeed = rng;
+%% Open Screen
+KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
+Screen('Preference', 'DefaultFontName', d.font);
+Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
+Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
-%% Get gamma-corrected colour lookup table (CLUT) if exists
+[window, d.windowRect] = Screen('OpenWindow', d.screenNumber, d.bgColor); % Open grey screen
+
+Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+Screen('TextFont', window, d.font);
+Screen('TextSize', window, d.pixTextSize);
+
+% Get gamma-corrected colour lookup table (CLUT) if exists, and load it
 if ~(strtrim(d.calibrationFilepath) == "")
     load(d.calibrationFilepath, 'gamInverse', 'dacsize');
     p.amp = 0.5 * 1;  % Mean luminance of 0.5, contrast range of 1 (full range). Proobably don't need to change these
@@ -133,27 +141,13 @@ if ~(strtrim(d.calibrationFilepath) == "")
     mpcmaplist(256, 1:3) = 1;
     mpcmaplist = round(map2map(mpcmaplist, gamInverse));
 
-    p.CLUT = mpcmaplist;
+    % Load table
+    d.CLUT = mpcmaplist;
+    d.HardwareCLUT = Screen('LoadCLUT',window);
+    Screen('LoadCLUT',window, d.CLUT);
 end
 
-
-%% Open Screen
-KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
-Screen('Preference', 'DefaultFontName', c.font);
-Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
-Screen('Preference', 'DefaultFontSize', c.pixTextSize);
-
-[window, d.windowRect] = Screen('OpenWindow', d.screenNumber, d.bgColor); % Open grey screen
-
-Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-Screen('TextFont', window, c.font);
-Screen('TextSize', window, c.pixTextSize);
-
-if ~(strtrim(d.calibrationFilepath) == "")
-    p.HardwareCLUT = Screen('LoadCLUT',window);
-    Screen('LoadCLUT',window, p.CLUT);
-end
-
+% Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
 HideCursor;
 ListenChar(2);
 
@@ -167,7 +161,7 @@ catch error
     disp(error.stack);
 
     % Unload the lookup table
-    if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, p.HardwareCLUT); end
+    if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, d.HardwareCLUT); end
 
     % Abort eyetracking session
     if c.eyetracking
