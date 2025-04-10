@@ -91,7 +91,7 @@ if false
     sx = 50;
     sy = 50;
     
-    if g.eyetracking;
+    if g.eyetracking
         %Check that Eyetracker is connected and we're recording
         if ~Eyelink('IsConnected')
             error('Eyetracker disconnected.');
@@ -216,11 +216,8 @@ for trial_idx = 0:t.nTrialsPerRun
         
         %% Present stimulus cue
         % Present the first frame
-        try
-            onsetCue = TrialOnsets(trial_idx) + t.onsetCue;
-        catch
-            a = 2
-        end
+        onsetCue = TrialOnsets(trial_idx) + t.onsetCue;
+
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         tFirstFrame = Screen('Flip', windowID, onsetCue); % First frame
 
@@ -607,7 +604,7 @@ end
 BEs = [BEs, beherr];
 if g.reportConfidence
     Confs = [Confs, conf];
-else Confs = [Confs, nan(size(beherr))];
+else; Confs = [Confs, nan(size(beherr))];
 end
 save(['tmp', filesep, tmpfilename], 'BEs','Confs');
 
