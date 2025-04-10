@@ -293,8 +293,6 @@ for trialIdx = 0:t.nTrialsPerRun
         currTime = tPreviousFlip;
         matchOrientation = InitOri;
 
-        keyPressedLastFrame = false;
-
         trialInfo(trialIdx).MatchStart = nan;
         trialInfo(trialIdx).MatchEnd = nan;
         
@@ -308,7 +306,7 @@ for trialIdx = 0:t.nTrialsPerRun
             keyInfo = returnKeyInfo(k, keyInfo);
             % If just pressed, assign to trialInfo if first time
             if keyInfo.state == 1
-                if ~isfield(trialInfo, 'MatchStart') || isempty(trialInfo(trialIdx).MatchStart); trialInfo(trialIdx).MatchStart = currTime - MatchOnset; end
+                if isnan(trialInfo(trialIdx).MatchStart); trialInfo(trialIdx).MatchStart = currTime - MatchOnset; end
                 startingOrientation = matchOrientation;
             % If just released, record end of response time (can be overwritten within a trial)
             elseif keyInfo.state == 3
@@ -375,7 +373,7 @@ for trialIdx = 0:t.nTrialsPerRun
             % If just pressed
             % Assign to trialInfo if first time
             if keyInfo.state == 1
-                if ~isfield(trialInfo, 'ConfStart') || isempty(trialInfo(trialIdx).ConfStart); trialInfo(trialIdx).MatchStart = currTime - MatchConfOnsetOnset; end
+                if isnan(trialInfo(trialIdx).ConfStart); trialInfo(trialIdx).MatchStart = currTime - MatchConfOnsetOnset; end
                 startingOrientation = confidenceOrientation;
             % If just released, record end of response time (can be overwritten within a trial)
             elseif keyInfo.state == 3
@@ -422,9 +420,10 @@ for trialIdx = 0:t.nTrialsPerRun
 
     end
 
-end % trial_idx
+end
 
-%% Post-task fixation period
+
+%% Post-run fixation period
 
 % Feedback on Performance
 %Compute the difference between the stimulus and response as the acute
