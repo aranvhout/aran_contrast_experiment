@@ -158,11 +158,6 @@ end
 
 
 %% Start experiment
-% Create the frames that stuff is displayed for
-nCueFrames = t.durCue * d.framerate / 2; % Number of frames per stimulus cue presentation (update every frame)
-tCueFramesRelative = linspace(0, t.durCue, nCueFrames+1);
-tCueFramesRelative = tCueFramesRelative(1:end-1);
-
 nStimFrames = t.durStim * d.framerate/2; % Number of frames per stimulus presentation (update every other frame)
 stimTextures = nan(nStimFrames,1);
 frametimes = linspace(0, t.durStim, nStimFrames+1);
@@ -203,36 +198,21 @@ ActStimLength = nan(t.nTrialsPerRun,1);
 %% Start trial
 for trial_idx = 0:t.nTrialsPerRun
     if trial_idx > 0
+        % Ensure eyetracker is connected at start of each trial
         if g.eyetracking
-            %Check that Eyetracker is connected and we're recording
-            if ~Eyelink('IsConnected')
-                error('Eyetracker disconnected.');
-            elseif Eyelink('CheckRecording') == -1
-                error('Eyetracker recording interrupted.');
-            end
-            
-            Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(p.runNumber), ', TRIAL: ', num2str(trial_idx), '"']); %Doesn't get into the recording afaik, just shows an informative message on the host pc
+            if ~Eyelink('IsConnected'); error('Eyetracker disconnected.');
+            elseif Eyelink('CheckRecording') == -1; error('Eyetracker recording interrupted.'); end
+
+            % Doesn't get into the recording afaik, just shows an informative message on the host pc
+            Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(p.runNumber), ', TRIAL: ', num2str(trial_idx), '"']); 
         end
         
         %% Present stimulus cue
-        % Present the first frame
-        onsetCue = TrialOnsets(trial_idx) + t.onsetCue;
-
+        % Flip once at the onset of the pre-stimulus cue
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
-        tFirstFrame = Screen('Flip', windowID, onsetCue); % First frame
+        Screen('Flip', windowID, TrialOnsets(trial_idx) + t.onsetCue);
 
-        % Get timings of other cue frames
-        tCueFrames = tFirstFrame + tCueFramesRelative;
-
-        for frame_idx = 2:nCueFrames % Loop over rest of frames
-            handleQuit(k.escKeyCode);
-            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
-            Screen('Flip', windowID, tCueFrames(frame_idx));
-        end
-
-        % Draw fixation cross in preparation of stimulus
-        % Screen('Flip', windowID, offsetCue);
-
+        
         %% Present stimulus
         Screen('DrawTexture', windowID, stimTextures(1)); % stimTextures(1) = Nan???
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
