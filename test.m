@@ -1,3 +1,6 @@
-trialInfo(1).MatchStart = nan;
-trialInfo(1).MatchEnd = nan;
+t = struct();
 
+arr = [1, 2, 3, 4]
+
+
+t = struct('test', [], 'val', num2cell(arr))

@@ -34,7 +34,7 @@ c.d.degTextSize = 0.75;
 
 % --- TRIAL VARIABLES ---
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
-c.t.nTrialsPerRun = 20;  % Number of trials per run
+c.t.nTrials = 20;  % Number of trials per run
 
 % Timing variables
 c.t.durPreFix = 1.5;
