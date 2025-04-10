@@ -15,7 +15,7 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.trainingMode = true;
-c.g.reportConfidence = false;
+c.g.reportConfidence = true;
 c.g.skipInitialPress = true;
 
 
@@ -137,7 +137,6 @@ function machineConfigs = genMachineConfigs()
     rioHome.k.rightKeyCode = 39;
     rioHome.t.durFix = 2;
     rioHome.t.durPreFix = 0.5;
-    rioHome.t.durStim = 0.5;
     
     % Prisma test machine
     prisma.k.leftKeyCode = 35;

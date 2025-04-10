@@ -294,8 +294,6 @@ for trialIdx = 0:t.nTrialsPerRun
         matchOrientation = InitOri;
 
         keyPressedLastFrame = false;
-        keyPressKey = [];
-        keyPressStart = [];
 
         trialInfo(trialIdx).MatchStart = nan;
         trialInfo(trialIdx).MatchEnd = nan;
@@ -303,32 +301,21 @@ for trialIdx = 0:t.nTrialsPerRun
         keyInfo = struct;
         
         while tNextFlip < responseOffset
-            [keyIsDown, currTime, key] = getKey();
             handleQuit(k.escKeyCode); % Check for quit key
-            keyInfo = returnKeyInfo(k, keyInfo);
 
-            % If just pressed
-            % Assign to trialInfo if first time
+            % HANDLE KEYPRESSES
+            [keyIsDown, currTime, key] = getKey();
+            keyInfo = returnKeyInfo(k, keyInfo);
+            % If just pressed, assign to trialInfo if first time
             if keyInfo.state == 1
                 if ~isfield(trialInfo, 'MatchStart') || isempty(trialInfo(trialIdx).MatchStart); trialInfo(trialIdx).MatchStart = currTime - MatchOnset; end
                 startingOrientation = matchOrientation;
-
-            % If just released
-            % Record end of response time; can be overwritten within a trial
+            % If just released, record end of response time (can be overwritten within a trial)
             elseif keyInfo.state == 3
                 trialInfo(trialIdx).MatchEnd = currTime - MatchOnset;
-
-            % If still pressed
+            % If still pressed, calculate orienation
             elseif keyInfo.state == 2
-                tSinceKeypress = currTime - keyInfo.tStart;
-                if (tSinceKeypress < 0); tSinceKeypress = 0; end  % prevent clock inaccuracies from affecting
-
-                % Comprised of constant scaling of exponential speed increase... really weird...
-                dtAngle = 218 * tSinceKeypress^(2.13);
-
-                % Adjust orientation based on time of held down key
-                if keyInfo.key == k.leftKeyCode; matchOrientation = startingOrientation - dtAngle;
-                else; matchOrientation = startingOrientation + dtAngle; end
+                matchOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
             end
 
             % Calculate contrast and draw texture
@@ -343,35 +330,31 @@ for trialIdx = 0:t.nTrialsPerRun
         end
 
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trialIdx), '.MATCH_OFF']); end
-        trialInfo(trialIdx).MatchRespOri = mod(matchOrientation,180); %Rsp ori is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180 (so 185 deg. becomes 5 deg.)
+        % Response orientatin is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180
+        % (so 185 deg. becomes 5 deg.)
+        trialInfo(trialIdx).MatchRespOri = mod(matchOrientation,180); 
+        
+        % If key was still pressed down, the subject wasn't done; so record a response of infinity.
+        if ismember(keyInfo.state, [2, 3]), trialInfo(trialIdx).MatchEnd = inf; end
+    end
 
-        if keyPressedLastFrame, trialInfo(trialIdx).MatchEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
-
-    end % if trial_idx > 0
 
     %% Confidence response window
     if trialIdx > 0 && g.reportConfidence
 
-        if ConfDir
-            confAng = InitConfVal; % The position of the dot wrt the circle (as opposed to ConfOri which corresponds to the rotation of the scale/circle as a whole)
-        else
-            confAng = 360 - InitConfVal;
-        end
-        
+        % Set the position of the dot wrt the wedge
+        if ConfDir; confidenceOrientation = InitConfVal;
+        else; confidenceOrientation = 360 - InitConfVal; end
+    
+        % Determine which something?? Maybe which side is max confidence
         if strcmp(p.confidenceMap,'a')
-            if ConfDir
-                Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri);
-            else
-                Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri);
-            end
+            if ConfDir; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri);
+            else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri); end
         else
-            if ConfDir
-                Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri);
-            else
-                Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri);
-            end
+            if ConfDir; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, ConfOri);
+            else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri); end
         end
-        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri);
+        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confidenceOrientation + ConfOri);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         
         tPreviousFlip = Screen('Flip', windowID, ConfOnset);
@@ -379,62 +362,28 @@ for trialIdx = 0:t.nTrialsPerRun
         
         tNextFlip = tPreviousFlip + 1/d.framerate;
         currTime = tPreviousFlip;
-
-        keyPressedLastFrame = false;
-        keyPressKey = [];
-        keyPressStart = [];
-        FirstKeyPress = true;
+        keyInfo = struct;
 
         trialInfo(trialIdx).ConfStart = nan;
         trialInfo(trialIdx).ConfEnd = nan;
 
         while tNextFlip < ConfOffset % Continue until end of response/confidence window
-            handleQuit(k.escKeyCode); % Check for quit key
-            
-            while currTime < tNextFlip - 0.5 * 1/d.framerate % Listen for response throughout first half of the period between two flips
+            handleQuit(k.escKeyCode);
+            [keyIsDown, currTime, keyCode] = KbCheck(-3);
+            keyInfo = returnKeyInfo(k, keyInfo);
 
-                [keyIsDown, currTime, keyCode] = KbCheck(-3); % Check for button presses
-                key = find(keyCode); % Identify pressed key
-                if keyPressedLastFrame
-                    if keyIsDown
-                        if ismember(keyPressKey, key) % If the same key as right before (this key press) is still pressed
-                            tSinceKeypress = currTime - keyPressStart;
-                            if tSinceKeypress > 0  %Prevent weird things happening if time passed becomes negative through clock inaccuracies
-                                dtAngle = 218 * tSinceKeypress^(2.13);
-                                switch keyPressKey
-                                    case k.leftKeyCode
-                                        confAng = prevConfAng - dtAngle;
-                                    case k.rightKeyCode
-                                        confAng = prevConfAng + dtAngle;
-                                end
-                            end
-                        else % If the key that is down is different from before, end this key press
-                            keyPressedLastFrame = false;
-                            trialInfo(trialIdx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
-                        end % if ismember(keyPressKey, key)
-                    else
-                        keyPressedLastFrame = false;
-                        trialInfo(trialIdx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
-                    end % if keyIsDown
-
-                else % if keyPress
-                    if keyIsDown
-                        if length(key)==1 % Only start keypress when there is only one key down
-                            if ismember(key, [k.leftKeyCode, k.rightKeyCode])
-                                keyPressedLastFrame = true;
-                                keyPressKey = key;
-                                keyPressStart = currTime;
-                                prevConfAng = confAng; % Save current orientation (before any rotation due to the key press that starts now) to later compute new orientation
-                                if FirstKeyPress % If this is the first key press in this trial, record the time (start of response)
-                                    FirstKeyPress = false;
-                                    trialInfo(trialIdx).ConfStart = currTime - ConfOnset;
-                                end
-                            end
-                        end % if length(key)==1
-                    end % if keyIsDown
-                end % if keyPress
-
-            end % while currTime < NextFlip - 0.5 * 1/d.framerate
+            % If just pressed
+            % Assign to trialInfo if first time
+            if keyInfo.state == 1
+                if ~isfield(trialInfo, 'ConfStart') || isempty(trialInfo(trialIdx).ConfStart); trialInfo(trialIdx).MatchStart = currTime - MatchConfOnsetOnset; end
+                startingOrientation = confidenceOrientation;
+            % If just released, record end of response time (can be overwritten within a trial)
+            elseif keyInfo.state == 3
+                trialInfo(trialIdx).ConfEnd = currTime - ConfOnset;
+            % If still pressed, calculate current orientation
+            elseif keyInfo.state == 2
+                confidenceOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
+            end
 
             contrast = 1 - min(1, max(0,tNextFlip - ConfDimOnset)/(ConfOffset - ConfDimOnset));
             
@@ -451,7 +400,8 @@ for trialIdx = 0:t.nTrialsPerRun
                     Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, ConfOri, [], contrast);
                 end
             end
-            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri, [], contrast);
+            disp(confidenceOrientation);
+            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confidenceOrientation + ConfOri, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             
             tPreviousFlip = Screen('Flip', windowID);
@@ -464,16 +414,13 @@ for trialIdx = 0:t.nTrialsPerRun
         
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         Screen('Flip', windowID);
-
-        if ConfDir
-            trialInfo(trialIdx).ConfRespVal = mod(confAng, 360);
-        else
-            trialInfo(trialIdx).ConfRespVal = 360 - mod(confAng, 360);
-        end
         
-        if keyPressedLastFrame, trialInfo(trialIdx).RespEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
+        % Take final response values
+        if ConfDir; trialInfo(trialIdx).ConfRespVal = mod(confidenceOrientation, 360);
+        else; trialInfo(trialIdx).ConfRespVal = 360 - mod(confidenceOrientation, 360); end
+        if ismember(keyInfo.state, [1, 2]), trialInfo(trialIdx).RespEnd = inf; end
 
-    end % if trial_idx > 0
+    end
 
 end % trial_idx
 
@@ -668,4 +615,16 @@ if ~isempty(h)
     uiwait(h); %Wait for operator to close feedback figure before finishing (everything's already saved at this point so no risk involved).
 end
 
+end
+
+
+function [orientation] = calcOrientation(t, key, startingOrientation, k)
+    if (t < 0); t = 0; end  % prevent clock inaccuracies from affecting
+
+    % Comprised of constant scaling of exponential speed increase... really weird...
+    dtAngle = 218 * t^(2.13);
+
+    % Adjust orientation based on time of held down key
+    if key == k.leftKeyCode; orientation = startingOrientation - dtAngle;
+    else; orientation = startingOrientation + dtAngle; end
 end
