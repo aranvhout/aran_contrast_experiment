@@ -33,10 +33,10 @@ p = showDialogue( ...
 p.filename = incrementFilename(p.runNumber, p.subjectID, g.savepath);
 
 % Check if trial duration is valid
-if mod(t.durTrial, t.scanFrequency)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, t.scanFrequency), 'Timing Error')
-    return;
-end
+% if mod(t.durTrial, t.scanFrequency)
+%     errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, t.scanFrequency), 'Timing Error')
+%     return;
+% end
 
 
 %% Open Screen

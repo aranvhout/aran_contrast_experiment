@@ -258,8 +258,8 @@ for trialIdx = 0:t.nTrialsPerRun
         % Prepare match stimulus
         InitOri = respOrienations(trialIdx);
         MatchOnset = trialOnsets(trialIdx) + t.onsetResp;
-        MatchOffset = MatchOnset + t.durResp;
-        MatchDimOnset = MatchOffset + t.onsetDim;
+        responseOffset = MatchOnset + t.durResp;
+        MatchDimOnset = responseOffset + t.onsetDim;
         
         % Update trialInfo
         trialInfo(trialIdx).ConfInitVal = InitConfVal;
@@ -282,90 +282,70 @@ for trialIdx = 0:t.nTrialsPerRun
 
     %% Orientation response window (Match)
     if trialIdx > 0
-        % Draw response bar and flip to make it appear
+        % Draw initial response bar and flip to make it appear
         Screen('DrawTexture', windowID, respTexture, [], respRect, InitOri);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
-        LastFlip = Screen('Flip', windowID, MatchOnset);
+        tPreviousFlip = Screen('Flip', windowID, MatchOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trialIdx), '.MATCH_ON']); end
 
-        NextFlip = LastFlip + 1/d.framerate; % Update every frame
-        currTime = LastFlip;
-        matchOri = InitOri;
+        % Initialise variables for the while loop
+        tNextFlip = tPreviousFlip + 1/d.framerate;
+        currTime = tPreviousFlip;
+        matchOrientation = InitOri;
 
-        keyPress = false;
+        keyPressedLastFrame = false;
         keyPressKey = [];
         keyPressStart = [];
-        FirstKeyPress = true;
 
         trialInfo(trialIdx).MatchStart = nan;
         trialInfo(trialIdx).MatchEnd = nan;
-
-        while NextFlip < MatchOffset
+        
+        keyInfo = struct;
+        
+        while tNextFlip < responseOffset
+            [keyIsDown, currTime, key] = getKey();
             handleQuit(k.escKeyCode); % Check for quit key
+            keyInfo = returnKeyInfo(k, keyInfo);
 
-            while currTime < NextFlip - 0.5 * 1/d.framerate   
-                % Listen for response throughout first half of the period between two flips % why just the first half?
+            % If just pressed
+            % Assign to trialInfo if first time
+            if keyInfo.state == 1
+                if ~isfield(trialInfo, 'MatchStart') || isempty(trialInfo(trialIdx).MatchStart); trialInfo(trialIdx).MatchStart = currTime - MatchOnset; end
+                startingOrientation = matchOrientation;
 
-                [keyIsDown, currTime, keyCode] = KbCheck(-3); % Check for button presses
-                key = find(keyCode); % Identify pressed key
+            % If just released
+            % Record end of response time; can be overwritten within a trial
+            elseif keyInfo.state == 3
+                trialInfo(trialIdx).MatchEnd = currTime - MatchOnset;
 
-                % Handles a key that's being held down
-                if keyPress
-                    if keyIsDown
-                        if ismember(keyPressKey, key) % If the same key as right before (this key press) is still pressed
-                            tSinceKeypress = currTime - keyPressStart;
-                            if tSinceKeypress > 0  %Prevent weird things happening if time becomes negative through clock inaccuracies
-                                % Comprised of constant scaling of exponential speed increase... really weird...
-                                dtAngle = 218 * tSinceKeypress^(2.13);
-                                switch keyPressKey
-                                    case k.leftKeyCode
-                                        matchOri = prevOri - dtAngle;
-                                    case k.rightKeyCode
-                                        matchOri = prevOri + dtAngle;
-                                end
-                            end
-                        else % If the key that is down is different from before, end this key press
-                            keyPress = false;
-                            trialInfo(trialIdx).MatchEnd = currTime - MatchOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
-                        end % if ismember(keyPressKey, key)
-                    else
-                        keyPress = false;
-                        trialInfo(trialIdx).MatchEnd = currTime - MatchOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
-                    end % if keyIsDown
-                
-                % Handles the FIRST press of a key
-                else % if not keyPress
-                    if keyIsDown
-                        if length(key)==1 % Only start keypress when there is only one key down
-                            if ismember(key, [k.leftKeyCode, k.rightKeyCode])
-                                keyPress = true;
-                                keyPressKey = key;
-                                keyPressStart = currTime;
-                                prevOri = matchOri; % Save current orientation (before any rotation due to the key press that starts now) to later compute new orientation
-                                if FirstKeyPress % If this is the first key press in this trial, record the time (start of response)
-                                    FirstKeyPress = false;
-                                    trialInfo(trialIdx).MatchStart = currTime - MatchOnset;
-                                end
-                            end
-                        end % if length(key)==1
-                    end % if keyIsDown
-                end % if keyPress
+            % If still pressed
+            elseif keyInfo.state == 2
+                tSinceKeypress = currTime - keyInfo.tStart;
+                if (tSinceKeypress < 0); tSinceKeypress = 0; end  % prevent clock inaccuracies from affecting
 
-            end % while currTime < NextFlip - 0.5 * 1/d.framerate
+                % Comprised of constant scaling of exponential speed increase... really weird...
+                dtAngle = 218 * tSinceKeypress^(2.13);
 
-            contrast = max(0, 1 - max(0,(NextFlip - MatchDimOnset))/(MatchOffset - MatchDimOnset));
-            Screen('DrawTexture', windowID, respTexture, [], respRect, matchOri, [], contrast);
+                % Adjust orientation based on time of held down key
+                if keyInfo.key == k.leftKeyCode; matchOrientation = startingOrientation - dtAngle;
+                else; matchOrientation = startingOrientation + dtAngle; end
+            end
+
+            % Calculate contrast and draw texture
+            contrast = max(0, 1 - max(0,(tNextFlip - MatchDimOnset)) / (responseOffset - MatchDimOnset));
+            Screen('DrawTexture', windowID, respTexture, [], respRect, matchOrientation, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
-            LastFlip = Screen('Flip', windowID);
-            if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
-            NextFlip = LastFlip + 1/d.framerate;
 
+            % Flip screen and check how far we are from the predicted flip time (tNextFlip)
+            tPreviousFlip = Screen('Flip', windowID);
+            if (tPreviousFlip - tNextFlip) >= 1/d.framerate; flipmisscount = flipmisscount + 1; end
+            tNextFlip = tPreviousFlip + 1/d.framerate;
         end
 
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trialIdx), '.MATCH_OFF']); end
-        trialInfo(trialIdx).MatchRespOri = mod(matchOri,180); %Rsp ori is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180 (so 185 deg. becomes 5 deg.)
+        trialInfo(trialIdx).MatchRespOri = mod(matchOrientation,180); %Rsp ori is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180 (so 185 deg. becomes 5 deg.)
 
-        if keyPress, trialInfo(trialIdx).MatchEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
+        if keyPressedLastFrame, trialInfo(trialIdx).MatchEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
 
     end % if trial_idx > 0
 
@@ -394,13 +374,13 @@ for trialIdx = 0:t.nTrialsPerRun
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         
-        LastFlip = Screen('Flip', windowID, ConfOnset);
+        tPreviousFlip = Screen('Flip', windowID, ConfOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(trialIdx), '.CONF_ON']); end
         
-        NextFlip = LastFlip + 1/d.framerate;
-        currTime = LastFlip;
+        tNextFlip = tPreviousFlip + 1/d.framerate;
+        currTime = tPreviousFlip;
 
-        keyPress = false;
+        keyPressedLastFrame = false;
         keyPressKey = [];
         keyPressStart = [];
         FirstKeyPress = true;
@@ -408,14 +388,14 @@ for trialIdx = 0:t.nTrialsPerRun
         trialInfo(trialIdx).ConfStart = nan;
         trialInfo(trialIdx).ConfEnd = nan;
 
-        while NextFlip < ConfOffset % Continue until end of response/confidence window
+        while tNextFlip < ConfOffset % Continue until end of response/confidence window
             handleQuit(k.escKeyCode); % Check for quit key
             
-            while currTime < NextFlip - 0.5 * 1/d.framerate % Listen for response throughout first half of the period between two flips
+            while currTime < tNextFlip - 0.5 * 1/d.framerate % Listen for response throughout first half of the period between two flips
 
                 [keyIsDown, currTime, keyCode] = KbCheck(-3); % Check for button presses
                 key = find(keyCode); % Identify pressed key
-                if keyPress
+                if keyPressedLastFrame
                     if keyIsDown
                         if ismember(keyPressKey, key) % If the same key as right before (this key press) is still pressed
                             tSinceKeypress = currTime - keyPressStart;
@@ -429,11 +409,11 @@ for trialIdx = 0:t.nTrialsPerRun
                                 end
                             end
                         else % If the key that is down is different from before, end this key press
-                            keyPress = false;
+                            keyPressedLastFrame = false;
                             trialInfo(trialIdx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
                         end % if ismember(keyPressKey, key)
                     else
-                        keyPress = false;
+                        keyPressedLastFrame = false;
                         trialInfo(trialIdx).ConfEnd = currTime - ConfOnset; % Record time (end of response), this can be overwritten several times when a new key press is initiated within the same trial/response window
                     end % if keyIsDown
 
@@ -441,7 +421,7 @@ for trialIdx = 0:t.nTrialsPerRun
                     if keyIsDown
                         if length(key)==1 % Only start keypress when there is only one key down
                             if ismember(key, [k.leftKeyCode, k.rightKeyCode])
-                                keyPress = true;
+                                keyPressedLastFrame = true;
                                 keyPressKey = key;
                                 keyPressStart = currTime;
                                 prevConfAng = confAng; % Save current orientation (before any rotation due to the key press that starts now) to later compute new orientation
@@ -456,7 +436,7 @@ for trialIdx = 0:t.nTrialsPerRun
 
             end % while currTime < NextFlip - 0.5 * 1/d.framerate
 
-            contrast = 1 - min(1, max(0,NextFlip - ConfDimOnset)/(ConfOffset - ConfDimOnset));
+            contrast = 1 - min(1, max(0,tNextFlip - ConfDimOnset)/(ConfOffset - ConfDimOnset));
             
             if strcmp(p.confidenceMap,'a')
                 if ConfDir
@@ -474,9 +454,9 @@ for trialIdx = 0:t.nTrialsPerRun
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confAng + ConfOri, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             
-            LastFlip = Screen('Flip', windowID);
-            if (LastFlip - NextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
-            NextFlip = LastFlip + 1/d.framerate;
+            tPreviousFlip = Screen('Flip', windowID);
+            if (tPreviousFlip - tNextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
+            tNextFlip = tPreviousFlip + 1/d.framerate;
 
         end
         
@@ -491,7 +471,7 @@ for trialIdx = 0:t.nTrialsPerRun
             trialInfo(trialIdx).ConfRespVal = 360 - mod(confAng, 360);
         end
         
-        if keyPress, trialInfo(trialIdx).RespEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
+        if keyPressedLastFrame, trialInfo(trialIdx).RespEnd = inf; end %If the keyPress was still going on when the match interval ended, that means the sbj wasn't done, which we'll label using the number infinity (Inf)
 
     end % if trial_idx > 0
 
