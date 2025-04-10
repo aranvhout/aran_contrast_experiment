@@ -50,6 +50,7 @@ respTexture = Screen('MakeTexture', windowID, respImg);
 
 %% Define trialInfo struct which will be used to store data
 % By initialising 'final' index, we implicitly initialise all previous indexes to be the same
+% THESE ALL NEED TO BE CONVERTED INTO CELL ARRAYS
 tInfo = struct( ...
     'StimOri', calcStimAngles(t.nTrials), ...  % Gabor orientations (0-180 degrees)
     'StimPhase', (rand(t.nTrials, 1) * 2 * pi), ...  % Gabor phases
@@ -104,8 +105,8 @@ if false
             %Generate a target image to send to the Eyelink host pc for
             %fixation overlay. This has to be done before we start recording
             %because image transfer during recording is not supported
-            stimImage = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(1),...
-                phases(1), 0, 1, d.pixPerDeg);
+            stimImage = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo(1).stimOri,...
+                tInfo(1).StimPhase, 0, 1, d.pixPerDeg);
             stim = stimImage .* annMask;
             et_stim = stim*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
             oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
@@ -182,7 +183,7 @@ trueStimPresentationTime = nan(t.nTrials,1);
 for tIdx = 1 : t.nTrials
     % During the inter-trial interval, we should use the time to prepare the stimuli that will be needed in the current trial
     % First we generate the stimulus images
-    tInfo(tIdx).StimImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * orientations(tIdx+1), phases(tIdx+1), 0, 1, d.pixPerDeg);
+    tInfo(tIdx).StimImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo(tIdx).StimOri, tInfo(tIdx).StimPhase, 0, 1, d.pixPerDeg);
     stimTextures = generateStimTextures(windowID, tInfo(tIdx).StimImg, annMask, s, relStimFrametimes);
 
     % Initialise (absolute) onsets for response and confidence stimuli
