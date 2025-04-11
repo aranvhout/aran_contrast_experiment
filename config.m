@@ -35,7 +35,7 @@ c.d.degTextSize = 0.75;
 
 % --- TRIAL VARIABLES ---
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
-c.t.nTrials = 2; %20;  % Number of trials per run
+c.t.nTrials = 1; %20;  % Number of trials per run
 
 % Timing variables
 c.t.durPreFix = 1.5;
@@ -45,7 +45,7 @@ c.t.durITI = 1.5;  % Duration of inter-trial interval (seconds)
 
 c.t.durCue = 0.1;  % Duration of stimulus cue
 c.t.durStim = 1.5;  % Duration of stimulus presentation (seconds)
-c.t.durResp = 4.5;  % Duration of match response window (seconds)
+c.t.durResp = 10.5; %4.5;  % Duration of match response window (seconds)
 c.t.durConf = 4.5;  % Duration of the confidence response window (seconds)
 
 c.t.onsetCue = -0.5;  % Onset of stimulus cue (seconds before trial onset)

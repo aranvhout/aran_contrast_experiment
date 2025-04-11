@@ -285,6 +285,7 @@ for tIdx = 1 : t.nTrials
             tInfo.tLastResponse(tIdx) = currTime - responseOnset;
         % If still pressed, calculate orienation
         elseif keyInfo.state == 2
+            % TODO PROBLEM WITH MATCHORIENTATION
             matchOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
         end
 
@@ -404,10 +405,13 @@ else
     h = figure('Position', windowRect); set(h,'Visible','off') %Open the figure (full-screen)
 end
 
-%%%%% THIS RUN: %%%%%
 
+
+%%%%% THIS RUN: %%%%%
 % Behavioral errors
-beherr = degangle([tInfo.stimOrientation;tInfo.respOrientation]');
+% TODO FIX BUG WHEN HOLDING IT DOWN FOR EVERY TRIAL IN RUN -
+% BECAUSE REPSONSE IS NOT FINISHED, CAN'T CALCULATE BEHAVIOURAL ERROR.
+beherr = degangle([tInfo.stimOrientation; tInfo.respOrientation]');
 
 hist_x_b = -22.5:9:22.5;
 tick_x_b = -27:9:27;
