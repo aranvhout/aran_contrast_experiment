@@ -86,9 +86,9 @@ c.s.confDotRad = 0.1/2;  % Radius of the confidence dot (degrees)
 c.s.confDotLum = calcLum(c.s.confContrast, c.s.confDotBrightness, c.d.bgColor);  % Luminance of the confidence dot (0-255)
 
 % --- KEYCODE VARIABLES ---
-c.k.leftKeyCode = 9;  % Key for 'rotate left' - F on most keyboards
-c.k.rightKeyCode = 13;  % Key for 'rotate right' - J on most keyboards
-c.k.escKeyCode = 41;  % Key to quit the experiment
+c.k.escKeyCode = 27;  % Key to quit the experiment
+c.k.leftKeyCode = 37;  % Key for 'rotate left' - F on most keyboards
+c.k.rightKeyCode = 39;  % Key for 'rotate right' - J on most keyboards
 
 
 
@@ -127,18 +127,21 @@ end
 
 function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES  ---
-    % Rio home PC
-    rioHome.g.eyetracking = false;
-    rioHome.g.skipSync = 2;
-    rioHome.d.framerate = 120;
-    rioHome.d.screenNumber = 2;
-    rioHome.k.escKeyCode = 27;
-    rioHome.k.leftKeyCode = 37;
-    rioHome.k.rightKeyCode = 39;
-    rioHome.t.durFix = 2;
-    rioHome.t.durPreFix = 0.5;
-    
-    % Prisma test machine
+    % Rio home PC (DESKTOP-PKES4IQ)
+    rh.g.eyetracking = false;
+    rh.g.skipSync = 2;
+    rh.d.framerate = 120;
+    rh.d.screenNumber = 2;
+    rh.t.durFix = 2;
+    rh.t.durPreFix = 0.5;
+
+    % DCCN Laptop (DCCNLPT185)
+    dccn.g.eyetracking = false;
+    dccn.g.skipSync = 2;
+    dccn.t.durFix = 2;
+    dccn.t.durPreFix = 0.5;
+
+    % Prisma test machine (NOT SURE ABOUT NAME)
     prisma.k.leftKeyCode = 35;
     prisma.k.rightKeyCode = 30;
     prisma.t.durPreFix = 4.5;
@@ -146,8 +149,9 @@ function machineConfigs = genMachineConfigs()
     
     % Define machine conf
     machineConfigs = containers.Map();
-    machineConfigs('DESKTOP-PKES4IQ') = rioHome;
+    machineConfigs('DESKTOP-PKES4IQ') = rh;
     machineConfigs('prisma') = prisma;
+    machineConfigs('DCCNLPT185') = dccn;
 end
 
 % --- HELPER FUNCTIONS ---
