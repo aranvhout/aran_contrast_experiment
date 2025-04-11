@@ -191,10 +191,10 @@ if ~isstruct(p)
     
     % Match stimulus parameters
     s.respContrast = 0.4; % Contrast of line stimulus
-    s.respLength = 2.8; % Line length in degrees
-    s.respWidth = 0.1; % Line width in degrees
-    p.LineWidthPix = 2 * round((s.respWidth * p.ScrPixPerDeg) / 2); % Line width in pixels
-    p.LineLengthPix = 2 * round((s.respLength * p.ScrPixPerDeg) / 2); % Line length in pixels;
+    s.respLineRadius = 2.8; % Line length in degrees
+    s.respLineWidth = 0.1; % Line width in degrees
+    p.LineWidthPix = 2 * round((s.respLineWidth * p.ScrPixPerDeg) / 2); % Line width in pixels
+    p.LineLengthPix = 2 * round((s.respLineRadius * p.ScrPixPerDeg) / 2); % Line length in pixels;
     % Divide by 2 before rounding off and then mulitplying by two again to make
     % sure we end up with an even number, which is needed to be able to
     % position the line exactly in the center of the screen (which also has an

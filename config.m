@@ -2,6 +2,7 @@
 % All paths should be given as relative to the current working directory
 
 function [c] = config()
+addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
@@ -69,8 +70,8 @@ c.s.fixRad = 0.75/2;  % Fixation bull's eye radius (degrees)
 
 % Response line stimulus parameters
 c.s.respContrast = 0.4;  % Contrast (0-1)
-c.s.respLength = 2.8;  % Line length (degrees)
-c.s.respWidth = 0.1;  % Line width (degrees)
+c.s.respLineRadius = 2.8;  % Line length (degrees)
+c.s.respLineWidth = 0.1;  % Line width (degrees)
 
 % Confidence wedge stimulus parameters
 c.s.confRad = 1.4;  % Radius of confidence wedge (degrees)
@@ -119,7 +120,6 @@ end
 % Finally we set RNG
 rng('shuffle');
 c.g.RandSeed = rng;
-
 end
 
 

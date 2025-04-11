@@ -6,9 +6,10 @@ function runTask(windowID, p, configs)
 [g, d, t, s, k] = configs{:}; % Unpack parameters
 
 % Convert everything that we need to pixels explicitly
-degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimContrastDecreaseRange, s.respLength, s.respWidth, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+% Makes sure all pixel values are EVEN (so they can be perfectly symmetrical on the screen)
+degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimContrastDecreaseRange, s.respLineRadius, s.respLineWidth, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 
-[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, respLength, respWidth, confRad, confMinWidth, confMaxWidth, confDotRad] = deal(degValues{:});
+[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, respLineRadius, respLineWidth, confRad, confMinWidth, confMaxWidth, confDotRad] = deal(degValues{:});
 % sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);  % Ignore because not used?
 
 % Get the window rectangle dimensions
@@ -48,12 +49,19 @@ confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
 % Response line stimulus
 % Why is this 2* length???
-%At this point the LineImg is still an inverse, i.e. member pixels are 1
-respRect = CenterRect([0 0 respLength respLength], windowRect);
-respImg = makeLine(2*respLength, 2*respLength, 2*respWidth, 2*round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); 
+% At this point the LineImg is still an inverse, i.e. member pixels are 1
+respRect = CenterRect([0 0 respLineRadius respLineWidth], windowRect);
+respImg = makeResponseLine(2*respLineRadius, 2*respLineRadius, 2*respLineWidth, 2*round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); 
 %Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by response contrast parameter
 respImg = cat(3, ones(size(respImg))*d.bgColor*(1-s.respContrast), respImg*255);
 respTexture = Screen('MakeTexture', windowID, respImg);
+
+
+% Test the line
+% Generate line stimulus
+Screen('DrawTexture', windowID, respTexture, [], respRect, 0);
+Screen('Flip', windowID);  % Flip the screen to show the texture
+return
 
 
 %% Define trialInfo table which will be used to store data
@@ -256,8 +264,7 @@ for tIdx = 1 : t.nTrials
     tInfo.trueStimPresentationTime(tIdx) = stimOffsetTime - stimOnsetTime;
 
 
-    %% Orientation response window (Match)
-
+    %% Orientation response 
     % Draw initial response bar and flip to make it appear
     Screen('DrawTexture', windowID, respTexture, [], respRect, initialResponseVal);
     Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
