@@ -49,21 +49,21 @@ respTexture = Screen('MakeTexture', windowID, respImg);
 
 
 %% Define trialInfo struct which will be used to store data
-% By initialising 'final' index, we implicitly initialise all previous indexes to be the same
-% THESE ALL NEED TO BE CONVERTED INTO CELL ARRAYS
+% Note that we have to convert these all to cell arrays so that the indexing works properly. 
+% I wonder if there is a better structure for this... maybe some kind of class?
 tInfo = struct( ...
-    'StimOri', calcStimAngles(t.nTrials), ...  % Gabor orientations (0-180 degrees)
-    'StimPhase', (rand(t.nTrials, 1) * 2 * pi), ...  % Gabor phases
+    'StimOri', num2cell(calcStimAngles(t.nTrials)), ...  % Gabor orientations (0-180 degrees)
+    'StimPhase', num2cell(2*pi * rand(t.nTrials, 1)), ...  % Gabor phases
     'StimImg', [], ...
     ...
-    'ConfInitVal', 360 * rand(t.nTrials), ...  % starting confidence value
-    'ConfOri', 360 * rand(t.nTrials), ...  % starting orientation of the confidence wedge
-    'ConfDir', round(rand(t.nTrials, 1)), ...  % 0 = clockwise, 1 = counterclockwise
+    'ConfInitVal', num2cell(360 * rand(t.nTrials, 1)), ...  % starting confidence value
+    'ConfOri', num2cell(360 * rand(t.nTrials, 1)), ...  % starting orientation of the confidence wedge
+    'ConfDir', num2cell(round(rand(t.nTrials, 1))), ...  % 0 = clockwise, 1 = counterclockwise
     'ConfStart', NaN, ...  % first keypress time (wrt trial onset)
     'ConfEnd', NaN, ...  % last keypress time (wrt trial onset)
     'ConfRespVal', NaN, ...  % final confidence value (wrt trial onset)
     ...
-    'MatchInitOri', 180 * rand(t.nTrials,1), ...  % initial orientation of the response line
+    'MatchInitOri', num2cell(180 * rand(t.nTrials,1)), ...  % initial orientation of the response line
     'MatchStart', NaN, ...  % first keypress time (wrt trial onset)
     'MatchEnd', NaN, ...  % last keypress time (wrt trial onset)
     'MatchRespOri', NaN ...  % final orientation of the response line (wrt trial onset)
@@ -247,7 +247,7 @@ for tIdx = 1 : t.nTrials
     %% Orientation response window (Match)
     if tIdx > 0
         % Draw initial response bar and flip to make it appear
-        Screen('DrawTexture', windowID, respTexture, [], respRect, tInfo.MatchInitialOri);
+        Screen('DrawTexture', windowID, respTexture, [], respRect, tInfo(tIdx).MatchInitOri);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         tPreviousFlip = Screen('Flip', windowID, MatchOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
@@ -255,10 +255,7 @@ for tIdx = 1 : t.nTrials
         % Initialise variables for the while loop
         tNextFlip = tPreviousFlip + 1/d.framerate;
         currTime = tPreviousFlip;
-        matchOrientation = tInfo.MatchInitialOri;
-
-        tInfo(tIdx).MatchStart = nan;
-        tInfo(tIdx).MatchEnd = nan;
+        matchOrientation = tInfo(tIdx).MatchInitOri;
         
         keyInfo = struct;
         
@@ -305,8 +302,8 @@ for tIdx = 1 : t.nTrials
     if tIdx > 0 && g.reportConfidence
 
         % Set the position of the dot wrt the wedge
-        if tInfo(tIdx).ConfDir; confidenceOrientation = confStartingVal(tIdx);
-        else; confidenceOrientation = 360 - confStartingVal(tIdx); end
+        if tInfo(tIdx).ConfDir; confidenceOrientation = tInfo(tIdx).ConfInitVal;
+        else; confidenceOrientation = 360 - tInfo(tIdx).ConfInitVal; end
     
         % Determine which something?? Maybe which side is max confidence
         if strcmp(p.confidenceMap,'a')
@@ -325,9 +322,6 @@ for tIdx = 1 : t.nTrials
         tNextFlip = tPreviousFlip + 1/d.framerate;
         currTime = tPreviousFlip;
         keyInfo = struct;
-
-        tInfo(tIdx).ConfStart = nan;
-        tInfo(tIdx).ConfEnd = nan;
 
         while tNextFlip < ConfOffset % Continue until end of response/confidence window
             handleQuit(k.escKeyCode);
@@ -362,7 +356,6 @@ for tIdx = 1 : t.nTrials
                     Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).ConfOri, [], contrast);
                 end
             end
-            disp(confidenceOrientation);
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confidenceOrientation + tInfo(tIdx).ConfOri, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             

@@ -1,6 +1,8 @@
-t = struct();
 
-arr = [1, 2, 3, 4]
-
-
-t = struct('test', [], 'val', num2cell(arr))
+prevKeys = [];
+while true
+    [keyIsDown, ~, keys] = getKey();
+    if ~keyIsDown; continue; end
+    if prevKeys ~= keys; disp(keys); end
+    prevKeys = keys;
+end
