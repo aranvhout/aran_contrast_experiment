@@ -5,9 +5,10 @@ function [c] = config()
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.savepath = "data/test";  % Parent save folder for data
-c.g.tmpSavepath = "data/tmp-data";  % Path to save temporary data for experiment if script closes
 c.g.debugSavepath = "data/debug-files";  % Path for the debug save files to be stored
+c.g.savepath = "data/test";  % Parent save folder for data
+c.g.tmpSavepath = "tmp-data";  % Path to save temporary participant data (relative to pp folder)
+c.g.feedbackSavepath = "feedback";  % Path for the debug save files to be stored (relative to pp folder)
 
 % Options when running
 c.g.skipDialogue = true;  % Whether to open the initial dialogue
@@ -15,7 +16,7 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.trainingMode = true;
-c.g.reportConfidence = true;
+c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
 
 
@@ -34,7 +35,7 @@ c.d.degTextSize = 0.75;
 
 % --- TRIAL VARIABLES ---
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
-c.t.nTrials = 20;  % Number of trials per run
+c.t.nTrials = 1; %20;  % Number of trials per run
 
 % Timing variables
 c.t.durPreFix = 1.5;
@@ -89,8 +90,6 @@ c.s.confDotLum = calcLum(c.s.confContrast, c.s.confDotBrightness, c.d.bgColor); 
 c.k.escKeyCode = 27;  % Key to quit the experiment
 c.k.leftKeyCode = 37;  % Key for 'rotate left' - F on most keyboards
 c.k.rightKeyCode = 39;  % Key for 'rotate right' - J on most keyboards
-
-
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
 c.g.computerName = getenv('COMPUTERNAME');

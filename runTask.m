@@ -151,6 +151,7 @@ end
 absStimFrametimes = nan(1, nStimFrames); 
 
 % Handle the intiial keypress
+% TODO clean up
 if ~g.skipInitialPress
     if g.inScanner
         msg = 'Waiting for scanner...';
@@ -169,12 +170,14 @@ else
     sessionStart = GetSecs; % Start time of the session
 end
 
-% Flip the initial fixation screen
+% Now that we have sessionStart time, calculate the exact trial onset times
+% t.durPreFix is the (one-time) duration of the fixation screen before the first trial
+trialOnsets = sessionStart + t.durPreFix + ((1:t.nTrials) - 1)*t.durTrial;
+
+% Flip the initial fixation screen (displays once per run)
 if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
 Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
 Screen('Flip', windowID); % Display fixation screen
- 
-trialOnsets = sessionStart + t.durPreFix + ((1:t.nTrials) - 1) * t.durTrial; % Exact timing
 
 flipmisscount = 0;
 stimOnsetErrors = nan(t.nTrials,1);
@@ -390,10 +393,11 @@ end
 %angle between the two. This is done most simply by using exponential
 %notation.
 
+% Do something differently if we are in the behavioural lab
 if g.computerName == "blab2"
-    h = figure('Position',[273 90 773 599]);set(h,'Visible','off') % Open the figure
+    h = figure('Position',[273 90 773 599]); set(h,'Visible','off') % Open the figure
 else
-    h = figure('Position', get(p.ScrNum, 'ScreenSize'));set(h,'Visible','off') %Open the figure (full-screen)
+    h = figure('Position', windowRect); set(h,'Visible','off') %Open the figure (full-screen)
 end
 
 %%%%% THIS RUN: %%%%%
@@ -453,7 +457,7 @@ end
 
 BEs = [];
 Confs = [];
-tmpfilename = ['tmp', datestr(now,'ddmmyy'), p.SubjectID];
+tmpfilename = ['tmp', datestr(now, 'ddmmyy'), p.subjectID];
 if exist(['tmp', filesep, tmpfilename, '.mat'], 'file')
     load(['tmp', filesep, tmpfilename], 'BEs','Confs');
 end
