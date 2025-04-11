@@ -52,21 +52,24 @@ respTexture = Screen('MakeTexture', windowID, respImg);
 % Note that we have to convert these all to cell arrays so that the indexing works properly. 
 % I wonder if there is a better structure for this... maybe some kind of class?
 tInfo = struct( ...
-    'StimOri', num2cell(calcStimAngles(t.nTrials)), ...  % Gabor orientations (0-180 degrees)
-    'StimPhase', num2cell(2*pi * rand(t.nTrials, 1)), ...  % Gabor phases
-    'StimImg', [], ...
+    ... % Stimulus values
+    'stimOrientation', num2cell(calcStimAngles(t.nTrials)), ...  % Gabor orientations (0-180 degrees)
+    'stimPhase', num2cell(2*pi * rand(t.nTrials, 1)), ...  % Gabor phases
+    'stimImage', [], ...
     ...
-    'ConfInitVal', num2cell(360 * rand(t.nTrials, 1)), ...  % starting confidence value
-    'ConfOri', num2cell(360 * rand(t.nTrials, 1)), ...  % starting orientation of the confidence wedge
-    'ConfDir', num2cell(round(rand(t.nTrials, 1))), ...  % 0 = clockwise, 1 = counterclockwise
-    'ConfStart', NaN, ...  % first keypress time (wrt trial onset)
-    'ConfEnd', NaN, ...  % last keypress time (wrt trial onset)
-    'ConfRespVal', NaN, ...  % final confidence value (wrt trial onset)
+    ... % Response values
+    'initialResponseVal', num2cell(180 * rand(t.nTrials,1)), ...  % initial orientation of the response line
+    'tFirstResponse', NaN, ...  % first keypress time (wrt trial onset)
+    'tLastResponse', NaN, ...  % last keypress time (wrt trial onset)
+    'respOrientation', NaN, ...  % final orientation of the response line (wrt trial onset)
     ...
-    'MatchInitOri', num2cell(180 * rand(t.nTrials,1)), ...  % initial orientation of the response line
-    'MatchStart', NaN, ...  % first keypress time (wrt trial onset)
-    'MatchEnd', NaN, ...  % last keypress time (wrt trial onset)
-    'MatchRespOri', NaN ...  % final orientation of the response line (wrt trial onset)
+    ... % Confidence values
+    'confOrientation', num2cell(360 * rand(t.nTrials, 1)), ...  % starting orientation of the confidence wedge
+    'confDirection', num2cell(round(rand(t.nTrials, 1))), ...  % 0 = clockwise, 1 = counterclockwise
+    'initialConfVal', num2cell(360 * rand(t.nTrials, 1)), ...  % starting confidence value
+    'tStartConfResponse', NaN, ...  % first keypress time (wrt trial onset)
+    'tLastConfResponse', NaN, ...  % last keypress time (wrt trial onset)
+    'confResponseVal', NaN ...  % final confidence value (wrt trial onset)
 );
 
 
@@ -105,8 +108,8 @@ if false
             %Generate a target image to send to the Eyelink host pc for
             %fixation overlay. This has to be done before we start recording
             %because image transfer during recording is not supported
-            stimImage = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo(1).stimOri,...
-                tInfo(1).StimPhase, 0, 1, d.pixPerDeg);
+            stimImage = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo(1).stimOrientation,...
+                tInfo(1).stimPhase, 0, 1, d.pixPerDeg);
             stim = stimImage .* annMask;
             et_stim = stim*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
             oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
@@ -183,8 +186,8 @@ trueStimPresentationTime = nan(t.nTrials,1);
 for tIdx = 1 : t.nTrials
     % During the inter-trial interval, we should use the time to prepare the stimuli that will be needed in the current trial
     % First we generate the stimulus images
-    tInfo(tIdx).StimImg = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo(tIdx).StimOri, tInfo(tIdx).StimPhase, 0, 1, d.pixPerDeg);
-    stimTextures = generateStimTextures(windowID, tInfo(tIdx).StimImg, annMask, s, relStimFrametimes);
+    tInfo(tIdx).stimImage = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo(tIdx).stimOrientation, tInfo(tIdx).stimPhase, 0, 1, d.pixPerDeg);
+    stimTextures = generateStimTextures(windowID, tInfo(tIdx).stimImage, annMask, s, relStimFrametimes);
 
     % Initialise (absolute) onsets for response and confidence stimuli
     MatchOnset = trialOnsets(tIdx) + t.onsetResp;
@@ -247,7 +250,7 @@ for tIdx = 1 : t.nTrials
     %% Orientation response window (Match)
     if tIdx > 0
         % Draw initial response bar and flip to make it appear
-        Screen('DrawTexture', windowID, respTexture, [], respRect, tInfo(tIdx).MatchInitOri);
+        Screen('DrawTexture', windowID, respTexture, [], respRect, tInfo(tIdx).initialResponseVal);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         tPreviousFlip = Screen('Flip', windowID, MatchOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
@@ -255,7 +258,7 @@ for tIdx = 1 : t.nTrials
         % Initialise variables for the while loop
         tNextFlip = tPreviousFlip + 1/d.framerate;
         currTime = tPreviousFlip;
-        matchOrientation = tInfo(tIdx).MatchInitOri;
+        matchOrientation = tInfo(tIdx).initialResponseVal;
         
         keyInfo = struct;
         
@@ -267,11 +270,11 @@ for tIdx = 1 : t.nTrials
             keyInfo = returnKeyInfo(k, keyInfo);
             % If just pressed, assign to trialInfo if first time
             if keyInfo.state == 1
-                if isnan(tInfo(tIdx).MatchStart); tInfo(tIdx).MatchStart = currTime - MatchOnset; end
+                if isnan(tInfo(tIdx).tFirstResponse); tInfo(tIdx).tFirstResponse = currTime - MatchOnset; end
                 startingOrientation = matchOrientation;
             % If just released, record end of response time (can be overwritten within a trial)
             elseif keyInfo.state == 3
-                tInfo(tIdx).MatchEnd = currTime - MatchOnset;
+                tInfo(tIdx).tLastResponse = currTime - MatchOnset;
             % If still pressed, calculate orienation
             elseif keyInfo.state == 2
                 matchOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
@@ -291,10 +294,10 @@ for tIdx = 1 : t.nTrials
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_OFF']); end
         % Response orientatin is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180
         % (so 185 deg. becomes 5 deg.)
-        tInfo(tIdx).MatchRespOri = mod(matchOrientation,180); 
+        tInfo(tIdx).respOrientation = mod(matchOrientation,180); 
         
         % If key was still pressed down, the subject wasn't done; so record a response of infinity.
-        if ismember(keyInfo.state, [2, 3]), tInfo(tIdx).MatchEnd = inf; end
+        if ismember(keyInfo.state, [2, 3]), tInfo(tIdx).tLastResponse = inf; end
     end
 
 
@@ -302,18 +305,18 @@ for tIdx = 1 : t.nTrials
     if tIdx > 0 && g.reportConfidence
 
         % Set the position of the dot wrt the wedge
-        if tInfo(tIdx).ConfDir; confidenceOrientation = tInfo(tIdx).ConfInitVal;
-        else; confidenceOrientation = 360 - tInfo(tIdx).ConfInitVal; end
+        if tInfo(tIdx).confDirection; confOrientation = tInfo(tIdx).initialConfVal;
+        else; confOrientation = 360 - tInfo(tIdx).initialConfVal; end
     
         % Determine which something?? Maybe which side is max confidence
         if strcmp(p.confidenceMap,'a')
-            if tInfo(tIdx).ConfDir; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).ConfOri);
-            else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).ConfOri); end
+            if tInfo(tIdx).confDirection; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).confOrientation);
+            else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).confOrientation); end
         else
-            if tInfo(tIdx).ConfDir; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).ConfOri);
-            else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).tInfo(tIdx).ConfOri); end
+            if tInfo(tIdx).confDirection; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).confOrientation);
+            else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).tInfo(tIdx).confOrientation); end
         end
-        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confidenceOrientation + tInfo(tIdx).ConfOri);
+        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confOrientation + tInfo(tIdx).confOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
         
         tPreviousFlip = Screen('Flip', windowID, ConfOnset);
@@ -331,32 +334,32 @@ for tIdx = 1 : t.nTrials
             % If just pressed
             % Assign to trialInfo if first time
             if keyInfo.state == 1
-                if isnan(tInfo(tIdx).ConfStart); tInfo(tIdx).MatchStart = currTime - ConfOnset; end
-                startingOrientation = confidenceOrientation;
+                if isnan(tInfo(tIdx).tStartConfResponse); tInfo(tIdx).tFirstResponse = currTime - ConfOnset; end
+                startingOrientation = confOrientation;
             % If just released, record end of response time (can be overwritten within a trial)
             elseif keyInfo.state == 3
-                tInfo(tIdx).ConfEnd = currTime - ConfOnset;
+                tInfo(tIdx).tLastConfResponse = currTime - ConfOnset;
             % If still pressed, calculate current orientation
             elseif keyInfo.state == 2
-                confidenceOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
+                confOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
             end
 
             contrast = 1 - min(1, max(0,tNextFlip - ConfDimOnset)/(ConfOffset - ConfDimOnset));
             
             if strcmp(p.confidenceMap,'a')
-                if tInfo(tIdx).ConfDir
-                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).ConfOri, [], contrast);
+                if tInfo(tIdx).confDirection
+                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).confOrientation, [], contrast);
                 else
-                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).ConfOri, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).confOrientation, [], contrast);
                 end
             else
-                if tInfo(tIdx).ConfDir
-                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).ConfOri, [], contrast);
+                if tInfo(tIdx).confDirection
+                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo(tIdx).confOrientation, [], contrast);
                 else
-                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).ConfOri, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tInfo(tIdx).confOrientation, [], contrast);
                 end
             end
-            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confidenceOrientation + tInfo(tIdx).ConfOri, [], contrast);
+            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confOrientation + tInfo(tIdx).confOrientation, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
             
             tPreviousFlip = Screen('Flip', windowID);
@@ -371,8 +374,8 @@ for tIdx = 1 : t.nTrials
         Screen('Flip', windowID);
         
         % Take final response values
-        if tInfo(tIdx).ConfDir; tInfo(tIdx).ConfRespVal = mod(confidenceOrientation, 360);
-        else; tInfo(tIdx).ConfRespVal = 360 - mod(confidenceOrientation, 360); end
+        if tInfo(tIdx).confDirection; tInfo(tIdx).confResponseVal = mod(confOrientation, 360);
+        else; tInfo(tIdx).confResponseVal = 360 - mod(confOrientation, 360); end
         if ismember(keyInfo.state, [1, 2]), tInfo(tIdx).RespEnd = inf; end
 
     end
@@ -396,7 +399,7 @@ end
 %%%%% THIS RUN: %%%%%
 
 % Behavioral errors
-beherr = degangle([tInfo.StimOri;tInfo.MatchRespOri]');
+beherr = degangle([tInfo.stimOrientation;tInfo.respOrientation]');
 
 hist_x_b = -22.5:9:22.5;
 tick_x_b = -27:9:27;
@@ -417,7 +420,7 @@ end
 
 % Confidence
 if g.reportConfidence
-    conf = [tInfo.ConfRespVal]';
+    conf = [tInfo.confResponseVal]';
     hist_x_c = 30:60:330;
     tick_x_c = 0:60:360;
     confHist = hist(conf,hist_x_c);
