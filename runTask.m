@@ -16,6 +16,8 @@ windowRect = Screen('Rect', windowID);
 % Initialise the number of missed screen flips
 flipmisscount = 0;
 
+[sx, sy] = deal(50);
+
 
 %% Generate stimulus images to use
 % Fixation cross stimulus
@@ -74,73 +76,54 @@ tInfo.stimOffsetErrors = NaN(t.nTrials,1);
 tInfo.trueStimPresentationTime = NaN(t.nTrials,1);
 
 
-%% Prepare eyetracker
-if false
-    sx = 50;
-    sy = 50;
+%% Prepare eyetracker, if in scanner
+if g.inScanner && g.eyetracking
+    if ~Eyelink('IsConnected'); error('Eyetracker disconnected.'); end
     
-    if g.eyetracking
-        %Check that Eyetracker is connected and we're recording
-        if ~Eyelink('IsConnected')
-            error('Eyetracker disconnected.');
-        else
-            p.eyetrackerfile = ['CN', p.SubjectID, sprintf('%03d', p.runNumber)]; %This file has a different name from the beh data files because Eyelink does not allow more than 9 characters
-            el = EyelinkInitDefaults(windowID);
-            el.callback = [];
-            
-            %         msg = 'Eyetracker detected. Press ''D'' to perform Drift Correction, or any other key to skip this step.';
-            %         DrawFormattedText(wptr, msg, sx, sy, 255, wa);
-            %         if Parameters.Situation==1, Screen('DrawTexture', wptr, fixTexture, [], fixRect); end
-            %         Screen('Flip', wptr);
-            %         [s, keyCode] = KbWait(-1, 2); %-1 ensures only keyboard responses are listened to
-            %         if any(strcmp(KbName(keyCode), 'd'))
-            %             Screen('DrawTexture', wptr, fixTexture, [], fixRect);
-            %             Screen('Flip', wptr);
-            %             [fixX, fixY] = RectCenter(fixRect);
-            %             EyelinkDoDriftCorrection(el, fixX, fixY, 0); %draw = 0 i.e. we're drawing our own target
-            %         end
-            
-            msg = 'Generating video overlay image...';
-            DrawFormattedText(windowID, msg, sx, sy, 255);
-            Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-            Screen('Flip', windowID);
-            
-            %Generate a target image to send to the Eyelink host pc for
-            %fixation overlay. This has to be done before we start recording
-            %because image transfer during recording is not supported
-            stimImage = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * tInfo.stimOrientation(1),...
-                tInfo.stimPhase(1), 0, 1, d.pixPerDeg);
-            stim = stimImage .* opacityMask;
-            et_stim = stim*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
-            oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
-            et_stim_tex = Screen('MakeTexture', windowID, et_stim);
-            Screen('DrawTexture', oswptr, et_stim_tex)
-            Screen('DrawTexture', oswptr, fixTexture, [], fixBb);
-            etimg = Screen('GetImage', oswptr);
-            Screen('Close', [et_stim_tex, oswptr]);
-            imwrite(etimg, 'etimg.bmp', 'bmp');
-            status = Eyelink('ImageTransfer', './etimg.bmp', [], [], [], [], [], [], 16); %For some reason this only works if we put the ./
-            if status ~= 0, fprintf('\nWARNING: Failed to transfer target image to Eyelink display Pg.\n'); end %This is not serious enough to crash the programme
-            
-            %Start recording
-            Eyelink('command', 'sample_rate = 1000');
-            status = Eyelink('OpenFile', p.eyetrackerfile);
-            if status~=0, error(['Failed to open Eyelink EDF file ', p.eyetrackerfile, '.edf']); end
-            Eyelink('Message', ['SUBJECT: ', p.SubjectID]);
-            Eyelink('Message', ['RUN: ', sprintf('%03d', p.runNumber)]);
-            Eyelink('Message', ['SYSTEM DATE & TIME: ', datestr(now, 'dd-mm-yyyy HH:MM:SS')]);
-            status = Eyelink('StartRecording', 1, 1, 1, 1);
-            if status~=0, error('Failed to start recording'); end
-        end
-    else
-        g.eyetracking = false;
-        msg = 'No eyetracker detected. Continue anyway? (y/n)';
-        DrawFormattedText(windowID, msg, sx, sy, 255);
-        Screen('Flip', windowID);
-        [s, keyCode] = KbWait(-1, 2); %#ok<*ASGLU>
-        if any(strcmp(KbName(keyCode), 'n'))
-            error('Execution terminated by user.');
-        end
+    % Initialise eyetracker file name
+    % This file has a different name from the data files because Eyelink does not allow more than 9 characters
+    % TODO Should probably move this to config? 
+    p.eyetrackerfile = ['CN', p.SubjectID, sprintf('%03d', p.runNumber)];
+    el = EyelinkInitDefaults(windowID);
+    el.callback = [];
+
+    %         msg = 'Eyetracker detected. Press ''D'' to perform Drift Correction, or any other key to skip this step.';
+    %         DrawFormattedText(wptr, msg, sx, sy, 255, wa);
+    %         if Parameters.Situation==1, Screen('DrawTexture', wptr, fixTexture, [], fixRect); end
+    %         Screen('Flip', wptr);
+    %         [s, keyCode] = KbWait(-1, 2); %-1 ensures only keyboard responses are listened to
+    %         if any(strcmp(KbName(keyCode), 'd'))
+    %             Screen('DrawTexture', wptr, fixTexture, [], fixRect);
+    %             Screen('Flip', wptr);
+    %             [fixX, fixY] = RectCenter(fixRect);
+    %             EyelinkDoDriftCorrection(el, fixX, fixY, 0); %draw = 0 i.e. we're drawing our own target
+    %         end
+
+    msg = 'Generating video overlay image...';
+    DrawFormattedText(windowID, msg, sx, sy, 255);
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID);
+
+    %Generate a target image to send to the Eyelink host pc for fixation overlay. This has to be done before we start recording because image transfer during recording is not supported
+    gabor = createGaborImage(stimOuterRad, stimSpatialFrequency, -pi/180 * tInfo.stimOrientation(1), tInfo.stimPhase(1), opacityMask);
+
+    et_stim = gabor*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
+    oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
+    et_stim_tex = Screen('MakeTexture', windowID, et_stim);
+    Screen('DrawTexture', oswptr, et_stim_tex)
+    Screen('DrawTexture', oswptr, fixTexture, [], fixBb);
+    etimg = Screen('GetImage', oswptr);
+    Screen('Close', [et_stim_tex, oswptr]);
+    imwrite(etimg, 'etimg.bmp', 'bmp');
+    status = Eyelink('ImageTransfer', './etimg.bmp', [], [], [], [], [], [], 16); %For some reason this only works if we put the ./
+    if status ~= 0, fprintf('\nWARNING: Failed to transfer target image to Eyelink display Pg.\n'); end %This is not serious enough to crash the programme
+elseif g.inScanner
+    msg = 'No eyetracker detected. Continue anyway? (y/n)';
+    DrawFormattedText(windowID, msg, sx, sy, 255);
+    Screen('Flip', windowID);
+    [s, keyCode] = KbWait(-1, 2); %#ok<*ASGLU>
+    if any(strcmp(KbName(keyCode), 'n'))
+        error('Execution terminated by user.');
     end
 end
 
