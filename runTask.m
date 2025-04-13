@@ -502,10 +502,10 @@ end
 Screen('Close');    %This closes all textures (should be done before CloseAll to prevent PTB whining)
 
 % Calculate
-StimOnsetMisses = sum(stimOnsetErrors(:) > 1/d.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
-StimOffsetMisses = sum(stimOffsetErrors(:) > 1/d.framerate);
-AvgStimLength = mean(trueStimPresentationTime(:))*1000; %Converted to ms
-StimLengthErr = mean(abs(trueStimPresentationTime(:)-t.durStim))*1000; %Wrsp to requested stimulus length
+StimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
+StimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate);
+AvgStimLength = mean(tInfo.trueStimPresentationTime(:))*1000; %Converted to ms
+StimLengthErr = mean(abs(tInfo.trueStimPresentationTime(:)-t.durStim))*1000; %Wrsp to requested stimulus length
 
 fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(flipmisscount), ' times during the ' , ...
     '\nresponse windows. Stimulus on- and offsets were missed a total of ', num2str(StimOnsetMisses), ' and ', num2str(StimOffsetMisses), ' times, respectively.', ...
@@ -514,7 +514,7 @@ fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen ret
 save(fullfile(p.savepath, p.filename)); %save *everything*
 
 
-LastTrialEnd = trialOnsets(end) + (t.durTrial + t.durITI);
+LastTrialEnd = tInfo.trialOnsets(end) + (t.durTrial + t.durITI);
 while currTime < LastTrialEnd + t.durPostFix
     WaitSecs(0.001);
     currTime = GetSecs;
