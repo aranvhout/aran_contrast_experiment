@@ -1,0 +1,44 @@
+function [image] = createGaborImage(radius, frequency, angle, phase, mask, mean, amp)
+% CREATEGABOR  Create a Gabor grating pattern
+%
+%   [IMAGE] = createGabor(RADIUS, FREQUENCY, ANGLE, PHASE, MEAN, AMP, MASK) creates a 
+%   2D Gabor grating pattern with specified spatial frequency, orientation, 
+%   phase, and intensity parameters.
+%
+% Returns:
+%   IMAGE - Matrix [2*RADIUS x 2*RADIUS]. Gabor grating image with values 
+%         ranging from MEAN-AMP to MEAN+AMP.
+%
+%   RR 25.04.13
+
+arguments
+    radius (1, 1) {mustBeNumeric}       % Gabor radius (pixels)
+    frequency (1, 1) {mustBeNumeric}    % Grating frequency (cycles/pixel)
+    angle (1, 1) {mustBeNumeric}        % Angle of grating in radians
+    phase (1, 1) {mustBeNumeric}        % Phase of the sine wave
+    mask (:, :) {mustBeNumeric} = []    % Mask to apply to the Gabor (optional)
+    mean (1, 1) {mustBeNumeric} = 0     % Mean intensity level of Gabor
+    amp (1, 1) {mustBeNumeric} = 1      % Amplitude of the sine wave
+end
+    width = 2 * radius;  % image width
+
+    % Assign default value to mask and check it is the same size as our meshgrid
+    if isempty(mask); mask = ones(width, width); end
+    if (size(mask, 1) ~= width || size(mask, 2) ~= width)
+        error('Mask must be the same size as the Gabor image.');
+    end
+
+    % Use meshgrid to generate indexes for the image from 0 to width-1
+    [X,Y] = meshgrid(0:(width-1), 0:(width-1));
+
+    % Calculate orientation of each point
+    orientation = X*sin(angle) + Y*cos(angle);
+
+    % Freq and orientation are both in cycles/pixel (or pixels), so convert to radians before inputting to sin
+    image = (sin((frequency * orientation * 2*pi) - phase));		% make sine wave, range from -1 to 1
+    image = image*amp + mean;						% values range from mean-amp to mean+amp
+
+    % If a mask is provided, apply it to the image
+    image = image .* mask; 
+
+end

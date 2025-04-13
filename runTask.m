@@ -8,7 +8,7 @@ function runTask(windowID, p, configs)
 % Convert everything that we need to pixels explicitly
 % Makes sure all pixel values are EVEN (so they can be perfectly symmetrical on the screen)
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
-% sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);  % Ignore because not used?
+stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Get the window rectangle dimensions
 windowRect = Screen('Rect', windowID);
@@ -193,8 +193,8 @@ for tIdx = 1 : t.nTrials
 
     % During the inter-trial interval, we should use the time to prepare the stimuli that will be needed in the current trial
     % First we generate the stimulus images
-    tInfo.stimImage{tIdx} = makeSineGrating(stimOuterRad*2, stimOuterRad*2, 1, -pi/180 * stimOrientation, stimPhase, 0, 1, d.pixPerDeg);
-    stimTextures = generateStimTextures(windowID, tInfo.stimImage{tIdx}, opacityMask, s, relStimFrametimes);
+    tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, -pi/180 * stimOrientation, stimPhase, opacityMask);
+    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
 
     % Ensure eyetracker is connected at start of each trial
     if g.eyetracking
@@ -229,7 +229,6 @@ for tIdx = 1 : t.nTrials
         end
     end
     Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
-
     
     %% Fixation
     % Prepare fixation dot
