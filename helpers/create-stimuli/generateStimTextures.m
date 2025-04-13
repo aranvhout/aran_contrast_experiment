@@ -1,11 +1,11 @@
-function [stimTextures] = generateStimTextures(windowID, stimImage, annMask, s, frametimes)
+function [stimTextures] = generateStimTextures(windowID, stimImage, opacityMask, s, frametimes)
 
     % Intialise stimTextures
     nFrames = length(frametimes);
     stimTextures = zeros(1, nFrames); % Preallocate the stimTextures array
     
     % Not sure what this first step does
-    stim = stimImage .* annMask;
+    stim = stimImage .* opacityMask;
     
     % Iterate through each frame and create a texture for it
     % Range [-1, 1] rather than [0, 1] is good because we want counterphasing. % contrast changing by frame? drifting?

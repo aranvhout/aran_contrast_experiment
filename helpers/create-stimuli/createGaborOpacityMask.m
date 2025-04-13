@@ -1,7 +1,6 @@
 function [mask] = createGaborOpacityMask(outerRadius, innerRadius, fadeThresh)
-% CREATEGABOROPACITYMASK Create circular/annular mask with faded edges
+% CREATEGABOROPACITYMASK  Create the opacity mask for the Gabor stimuli
 %
-% Usage & Description:
 %   [MASK] = createGaborOpacityMask(OUTER_RADIUS, INNER_RADIUS, FADE_THRESH)
 %   Creates a circular or annular mask with linearly faded edges. The mask has
 %   a value of 1 within the valid radius range and fades to 0 over the fade

@@ -1,4 +1,15 @@
 function [lineRect, lineTexture] = createResponseLine(windowID, lineRadius, lineWidth, innerRadius, pixPerDeg, contrastVal)    
+% CREATERESPONSELINE  Create the response line texture and bounding box
+%
+%   [LINE_RECT, LINE_TEXTURE] = createResponseLine(WINDOW_ID, LINE_RADIUS, LINE_WIDTH, 
+%   INNER_RADIUS, PIX_PER_DEG, CONTRAST_VAL) creates a response line texture with a 
+%   specified radius, width, and inner cutout. The line has variable contrast and 
+%   alpha channel masking for the inner radius.
+%
+% Returns:
+%   LINE_RECT    - Vector [1x4]. Bounding box for the line texture.
+%   LINE_TEXTURE - Integer. PTB texture handle for the generated line.
+
 arguments
     windowID    (1, 1) {mustBeNumeric}  % Window ID for the screen to draw on
     lineRadius  (1, 1) {mustBeNumeric, mustBePositive}

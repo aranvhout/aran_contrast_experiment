@@ -1,4 +1,15 @@
 function [fixBb, fixTexture] = createFixation(windowID, outerRadius, nR, bgColor, scalingFactor, colors)
+% CREATEFIXATION  Create the bull's eye fixation texture an centred bounding box
+%
+%   [FIX_BB, FIX_TEXTURE] = createFixation(WINDOW_ID, OUTER_RADIUS, N_R, BG_COLOR, 
+%   SCALING_FACTOR, COLORS)
+%   Creates a bull's eye fixation texture with alternating colored rings and
+%   alpha channel masking for the background color.
+%
+% Returns:
+%   FIX_BB      - Vector [1x4]. Bounding box for the fixation texture.
+%   FIX_TEXTURE - Integer. PTB texture handle for the generated fixation.
+
 arguments
     windowID (1, 1) {mustBeNumeric};  % Window ID for the screen to draw on
     outerRadius (1,1) double {mustBeNumeric};  % Outer px radius of the fixation dot
@@ -35,4 +46,3 @@ fixImage(:,:,2) = 255 * (fixImage(:,:,1) ~= bgColor);
 fixTexture = Screen('MakeTexture', windowID, fixImage);
 
 end
-    

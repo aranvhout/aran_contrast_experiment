@@ -7,17 +7,13 @@ function angles = calcStimAngles(n)
 %   into n equal-width bins and selects one integer value randomly from
 %   within each bin.
 %
-%   Inputs:
-%       N (double): The number of stimulus orientations to generate. Must be
-%                 an integer and a factor of 180, or less than 180. Default is 2.
-%
 %   Outputs:
 %       ANGLES (array): A 1xn array of integer-value stimulus orientations.
 %
 %   Example:
 %       ANGLES = CALCSTIMANGLES(4); % Generates 4 balanced stimulus angles
 %
-%   [RR, 25/04/09]
+%   RR 25.04.09
 
 arguments
     n (1,1) double {mustBeInteger, mustBePositive} = 2; % Number of trials in the run

@@ -3,7 +3,7 @@ function initialiseTask
 
 % Load in helper packages from folders
 addpath('Local_Functions')
-addpath('helpers')
+addpath(genpath('helpers'))
 
 beep off  % turn off annoying MATLAB error noise
 % clear;
