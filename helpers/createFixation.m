@@ -11,7 +11,7 @@ ringBounds = (0:nR) * 1/nR * outerRadius;
 
 % Generate (diam x diam) meshgrid with coordinate values centred around (0,0)
 % Then we can use the distance in each coord to calculate its eccentricity
-[X, Y] = genCentredCoords(2*outerRadius);
+[X, Y] = genCenteredCoords(2*outerRadius);
 eccenMap = hypot(X, Y);
 
 % Initialise image array and iteratively fill pixels, starting from inside
