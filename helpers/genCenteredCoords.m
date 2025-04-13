@@ -21,7 +21,7 @@ function [X, Y] = genCenteredCoords(w, h, nPoints)
 arguments
     w (1,1) double {mustBeNumeric};             % Width of the rectangle in pixels
     h (1,1) double {mustBeNumeric} = w;         % Height of the rectangle in pixels
-    nPoints (1,1) double {mustBeInteger} = 2*w; % Number of points in the meshgrid
+    nPoints (1,1) double {mustBeInteger} = w; % Number of points in the meshgrid
 end
 
 if mod(w, 2) ~= 0 || mod(h, 2) ~= 0; error('Width and height must be even integers.'); end
