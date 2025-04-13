@@ -72,6 +72,7 @@ c.s.fixRad = 0.75/2;  % Fixation bull's eye radius (degrees)
 c.s.respContrast = 0.4;  % Contrast (0-1)
 c.s.respLineRadius = 1.4;  % Line radius (degrees)
 c.s.respLineWidth = 0.08;  % Line width (degrees)
+c.s.respInnerRadius = NaN; % Inner radius of the response line (degrees, automated)
 
 % Confidence wedge stimulus parameters
 c.s.confRad = 1.4;  % Radius of confidence wedge (degrees)
@@ -101,6 +102,10 @@ if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 c.d.pixTextSize = round(c.d.degTextSize * c.d.pixPerDeg);
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
+
+% respInnerRadius set to diagonal of fixation bounding box from 0
+fixDiam = c.s.fixRad*2;
+c.s.respInnerRadius = hypot(fixDiam, fixDiam) / 2;
 
 % Timing variables
 c.t.onsetResp = c.t.durStim + c.t.durFix;  % Onset of match response window (seconds)

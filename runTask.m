@@ -46,9 +46,8 @@ confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= d.bgColor) * 255;
 confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
 % Response line stimulus
-innerRadius = (sqrt((s.fixRad*2)^2+(s.fixRad*2)^2) / 2);
 lineContrast = calcContrastValue(s.respContrast, d.bgColor);
-[respBB, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, innerRadius, d.pixPerDeg, lineContrast);
+[respBB, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
 
 
 %% Define trialInfo table which will be used to store data
