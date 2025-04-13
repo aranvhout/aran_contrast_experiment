@@ -18,15 +18,10 @@ flipmisscount = 0;
 
 
 %% Generate stimulus images to use
-
-
 % Fixation cross stimulus
 % (Make everything that's background colour transparent)
-fixCoords = CenterRect([0 0 2*fixRad 2*fixRad], windowRect);
+[fixBb, fixTexture] = createFixation(windowID, fixRad, 3, d.bgColor, s.fixTexScaling);
 
-fixImage = createFixation(s.fixTexScaling * fixRad, 3, d.bgColor);
-fixImage(:,:,2) = (fixImage(:,:,1) ~= d.bgColor) * 255;
-fixTexture = Screen('MakeTexture', windowID, fixImage);
 
 % Gabor stimulus
 % Also generate the relative times of each frame of the stimulus display (used when generating textures)
@@ -108,7 +103,7 @@ if false
             
             msg = 'Generating video overlay image...';
             DrawFormattedText(windowID, msg, sx, sy, 255);
-            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+            Screen('DrawTexture', windowID, fixTexture, [], fixBb);
             Screen('Flip', windowID);
             
             %Generate a target image to send to the Eyelink host pc for
@@ -121,7 +116,7 @@ if false
             oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
             et_stim_tex = Screen('MakeTexture', windowID, et_stim);
             Screen('DrawTexture', oswptr, et_stim_tex)
-            Screen('DrawTexture', oswptr, fixTexture, [], fixCoords);
+            Screen('DrawTexture', oswptr, fixTexture, [], fixBb);
             etimg = Screen('GetImage', oswptr);
             Screen('Close', [et_stim_tex, oswptr]);
             imwrite(etimg, 'etimg.bmp', 'bmp');
@@ -159,7 +154,7 @@ if ~g.skipInitialPress
         msg = 'Waiting for scanner...';
         sx = 50;
         sy = 50;
-        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     else
         msg = 'Press any key to begin';
         sx = 'center';
@@ -174,7 +169,7 @@ end
 
 % Flip the initial fixation screen (displays once per run)
 if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
-Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID); % Display fixation screen
 
 
@@ -214,7 +209,7 @@ for tIdx = 1 : t.nTrials
 
     %% Present pre-stimulus fixation cue
     % Flip once at the onset of the pre-stimulus cue
-    Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, trialOnset + t.onsetCue);
 
     
@@ -223,7 +218,7 @@ for tIdx = 1 : t.nTrials
     for frameIdx = 1: nStimFrames
         handleQuit(k.escKeyCode);
         Screen('DrawTexture', windowID, stimTextures(frameIdx));
-        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         if firstFlip
             stimOnsetTime = Screen('Flip', windowID, trialOnset);
@@ -239,7 +234,7 @@ for tIdx = 1 : t.nTrials
     
     %% Fixation
     % Prepare fixation dot
-    Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
@@ -255,7 +250,7 @@ for tIdx = 1 : t.nTrials
     %% Orientation response 
     % Draw initial response bar and flip to make it appear
     Screen('DrawTexture', windowID, respTexture, [], respBB, initialResponseVal)
-    Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, responseOnset);
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
 
@@ -287,7 +282,7 @@ for tIdx = 1 : t.nTrials
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - responseDimOnset)) / (responseOffset - responseDimOnset));
         Screen('DrawTexture', windowID, respTexture, [], respBB, matchOrientation, [], contrast);
-        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
         tPreviousFlip = Screen('Flip', windowID);
@@ -322,7 +317,7 @@ for tIdx = 1 : t.nTrials
         end
 
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tInfo.confOrientation(tIdx));
-        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         
         tPreviousFlip = Screen('Flip', windowID, confOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_ON']); end
@@ -365,7 +360,7 @@ for tIdx = 1 : t.nTrials
                 end
             end
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tInfo.confOrientation(tIdx), [], contrast);
-            Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+            Screen('DrawTexture', windowID, fixTexture, [], fixBb);
             
             tPreviousFlip = Screen('Flip', windowID);
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
@@ -375,7 +370,7 @@ for tIdx = 1 : t.nTrials
         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
         
-        Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
         
         % Take final response values
