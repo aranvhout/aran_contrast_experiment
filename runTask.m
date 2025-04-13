@@ -53,7 +53,7 @@ lineContrast = calcContrastValue(s.respContrast, d.bgColor);
 tInfo = table();
 
 % Stimulus variables
-tInfo.stimOrientation = calcStimAngles(t.nTrials);  % Gabor orientations (0-180 degrees)
+tInfo.stimOrientation = calcStimAngles(t.nTrials);  % Gabor orientations (0-2pi radians)
 tInfo.stimPhase = 2*pi * rand(t.nTrials, 1);  % Gabor phases
 
 % Response variables
@@ -106,7 +106,7 @@ if g.inScanner && g.eyetracking
     Screen('Flip', windowID);
 
     %Generate a target image to send to the Eyelink host pc for fixation overlay. This has to be done before we start recording because image transfer during recording is not supported
-    gabor = createGaborImage(stimOuterRad, stimSpatialFrequency, -pi/180 * tInfo.stimOrientation(1), tInfo.stimPhase(1), opacityMask);
+    gabor = createGaborImage(stimOuterRad, stimSpatialFrequency, tInfo.stimOrientation(1), tInfo.stimPhase(1), opacityMask);
 
     et_stim = gabor*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
     oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
@@ -155,9 +155,11 @@ Screen('Flip', windowID); % Display fixation screen
 % Have to transpose it so it fits into the table as a column vector
 % Can also assign the response and confidence onset times
 tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:t.nTrials) - 1)*t.durTrial)';
+
 tInfo.responseOnset = tInfo.trialOnset + t.onsetResp;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetDim;
+
 tInfo.confOnset = tInfo.trialOnset + t.onsetConf;
 tInfo.confOffset = tInfo.confOnset + t.durConf;
 tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
@@ -165,12 +167,13 @@ tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
 
 %% Start trial
 for tIdx = 1 : t.nTrials
+    tr = tInfo(tIdx, :); % Get the current trial info;
     % Initialise variables for this trial for easier access
     [stimOrientation, stimPhase, initialResponseVal, confOrientation, confDirection, initialConfVal, trialOnset, responseOnset, responseOffset, responseDimOnset, confOnset, confOffset, confDimOnset] = deal(tInfo.stimOrientation(tIdx), tInfo.stimPhase(tIdx), tInfo.initialResponseVal(tIdx), tInfo.confOrientation(tIdx), tInfo.confDirection(tIdx), tInfo.initialConfVal(tIdx), tInfo.trialOnset(tIdx), tInfo.responseOnset(tIdx), tInfo.responseOffset(tIdx), tInfo.responseDimOnset(tIdx), tInfo.confOnset(tIdx), tInfo.confOffset(tIdx), tInfo.confDimOnset(tIdx));
 
     % During the inter-trial interval, we should use the time to prepare the stimuli that will be needed in the current trial
     % First we generate the stimulus images
-    tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, -pi/180 * stimOrientation, stimPhase, opacityMask);
+    tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, stimOrientation, stimPhase, opacityMask);
     stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
 
     % Ensure eyetracker is connected at start of each trial

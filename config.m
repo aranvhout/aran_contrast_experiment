@@ -13,7 +13,7 @@ c.g.feedbackSavepath = "feedback";  % Path for the debug save files to be stored
 
 % Options when running
 c.g.skipDialogue = true;  % Whether to open the initial dialogue
-c.g.skipInitialPress = false;
+c.g.skipInitialPress = true;
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
