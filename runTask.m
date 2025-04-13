@@ -7,9 +7,7 @@ function runTask(windowID, p, configs)
 
 % Convert everything that we need to pixels explicitly
 % Makes sure all pixel values are EVEN (so they can be perfectly symmetrical on the screen)
-degValues = num2cell(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimContrastDecreaseRange, s.respLineRadius, s.respLineWidth, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
-
-[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, respLineRadius, respLineWidth, confRad, confMinWidth, confMaxWidth, confDotRad] = deal(degValues{:});
+[fixRad, stimOuterRad, stimInnerRad, stimContrastDecreaseRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimContrastDecreaseRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 % sinSpatialFrequency = 1 / (d.pixPerDeg / s.stimSpatialFrequency);  % Ignore because not used?
 
 % Get the window rectangle dimensions
@@ -48,20 +46,9 @@ confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= d.bgColor) * 255;
 confDotTexture = Screen('MakeTexture', windowID, confDotImg);
 
 % Response line stimulus
-% Why is this 2* length???
-% At this point the LineImg is still an inverse, i.e. member pixels are 1
-respRect = CenterRect([0 0 respLineRadius respLineWidth], windowRect);
-respImg = makeResponseLine(2*respLineRadius, 2*respLineRadius, 2*respLineWidth, 2*round(sqrt((fixRad*2)^2+(fixRad*2)^2) / 2)); 
-%Alpha layer with member pixels opaque, revealing a uniform luminance layer with brightness defined by response contrast parameter
-respImg = cat(3, ones(size(respImg))*d.bgColor*(1-s.respContrast), respImg*255);
-respTexture = Screen('MakeTexture', windowID, respImg);
-
-
-% Test the line
-% Generate line stimulus
-Screen('DrawTexture', windowID, respTexture, [], respRect, 0);
-Screen('Flip', windowID);  % Flip the screen to show the texture
-return
+innerRadius = (sqrt((s.fixRad*2)^2+(s.fixRad*2)^2) / 2);
+lineContrast = calcContrastValue(s.respContrast, d.bgColor);
+[respBB, respTexture] = RespLine2(windowID, s.respLineRadius, s.respLineWidth*2, innerRadius, d.pixPerDeg, lineContrast);
 
 
 %% Define trialInfo table which will be used to store data
@@ -266,7 +253,7 @@ for tIdx = 1 : t.nTrials
 
     %% Orientation response 
     % Draw initial response bar and flip to make it appear
-    Screen('DrawTexture', windowID, respTexture, [], respRect, initialResponseVal);
+    Screen('DrawTexture', windowID, respTexture, [], respBB, initialResponseVal)
     Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
     tPreviousFlip = Screen('Flip', windowID, responseOnset);
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
@@ -298,7 +285,7 @@ for tIdx = 1 : t.nTrials
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - responseDimOnset)) / (responseOffset - responseDimOnset));
-        Screen('DrawTexture', windowID, respTexture, [], respRect, matchOrientation, [], contrast);
+        Screen('DrawTexture', windowID, respTexture, [], respBB, matchOrientation, [], contrast);
         Screen('DrawTexture', windowID, fixTexture, [], fixCoords);
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)

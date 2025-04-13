@@ -1,4 +1,22 @@
-function pix = deg2pix(deg, pixPerDeg)
-    % Divide by 2 before rounding off and then mulitplying by two again to make sure we end up with an even number
-    % This is needed to position the line exactly in the center of the screen (which also has an even number of pixels)
-    pix = 2 * round((deg * pixPerDeg) / 2);
+function pix = deg2pix(deg, pixPerDeg, roundEven)
+%DEG2PIX Convert visual angle in degrees to pixels.
+%   PIX = DEG2PIX(DEG, PIXPERDEG) converts from dva to pixels, using the provided 
+%   ratio PIXPERDEG. Rounds to the nearest even integer, ensuring stimuli can be
+%   positioned at the center of the screen (which also has an even number of pixels).
+%
+%   PIX = DEG2PIX(DEG, PIXPERDEG, ROUNDEVEN) allows you to specify whether to round to
+%   an even number of pixels (true) or to the nearest integer (false).
+%
+%   Default value for ROUNDEVEN is true.
+%
+%   RR 25.04.13
+
+arguments
+    deg (1, :) {mustBeNumeric}  % Degrees to convert
+    pixPerDeg (1, 1) {mustBeNumeric}  % Pixels per degree of visual angle
+    roundEven (1, 1) logical = true  % Whether to round to even number of pixels
+end
+if roundEven; pix = round(deg * pixPerDeg / 2) * 2;
+else; pix = round(deg * pixPerDeg); end
+
+end

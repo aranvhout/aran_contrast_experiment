@@ -42,4 +42,4 @@ function evenresult = roundEven(input)
     % Divide by 2, round, multiply by 2. Vectorized.
     evenresult = round(input / 2) * 2;
 end
-
+    

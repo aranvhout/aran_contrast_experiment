@@ -70,8 +70,8 @@ c.s.fixRad = 0.75/2;  % Fixation bull's eye radius (degrees)
 
 % Response line stimulus parameters
 c.s.respContrast = 0.4;  % Contrast (0-1)
-c.s.respLineRadius = 2.8;  % Line length (degrees)
-c.s.respLineWidth = 0.1;  % Line width (degrees)
+c.s.respLineRadius = 1.4;  % Line radius (degrees)
+c.s.respLineWidth = 0.08;  % Line width (degrees)
 
 % Confidence wedge stimulus parameters
 c.s.confRad = 1.4;  % Radius of confidence wedge (degrees)
