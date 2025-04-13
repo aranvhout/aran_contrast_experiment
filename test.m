@@ -1,3 +1,3 @@
-
-a = zeros(1, 10);
-ones(size(a))
+outerRadius = 4; nR = 2; bgColor = 255;
+createFixation(outerRadius, nR, bgColor)
+        

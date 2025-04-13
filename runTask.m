@@ -18,11 +18,13 @@ flipmisscount = 0;
 
 
 %% Generate stimulus images to use
+
+
 % Fixation cross stimulus
 % (Make everything that's background colour transparent)
-m = 2;  % Scale image resolution for anti-aliasing purposes
 fixCoords = CenterRect([0 0 2*fixRad 2*fixRad], windowRect);
-fixImage = MakeFixation(0, 255, d.bgColor, m*(1/3)*fixRad, m*(2/3)*fixRad, m*fixRad);
+
+fixImage = createFixation(s.fixTexScaling * fixRad, 3, d.bgColor);
 fixImage(:,:,2) = (fixImage(:,:,1) ~= d.bgColor) * 255;
 fixTexture = Screen('MakeTexture', windowID, fixImage);
 

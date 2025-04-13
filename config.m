@@ -67,6 +67,7 @@ c.s.stimContrastModulation = 2;  % Temporal frequency of the contrast modulation
 
 % Fixation stimulus parameters
 c.s.fixRad = 0.75/2;  % Fixation bull's eye radius (degrees)
+c.s.fixTexScaling = 2^1;  % Graphical scaling factor for the fixation texture
 
 % Response line stimulus parameters
 c.s.respContrast = 0.4;  % Contrast (0-1)
@@ -97,7 +98,6 @@ c.k.rightKeyCode = 39;  % Key for 'rotate right' - J on most keyboards
 c.g.computerName = getenv('COMPUTERNAME');
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
-
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 c.d.pixTextSize = round(c.d.degTextSize * c.d.pixPerDeg);

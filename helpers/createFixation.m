@@ -1,0 +1,26 @@
+function [img] = createFixation(outerRadius, nR, bgColor, colors)
+arguments
+    outerRadius (1,1) double {mustBeNumeric};  % Outer px radius of the fixation dot
+    nR      (1,1) double {mustBeInteger, mustBePositive};  % Number of rings
+    bgColor (1,1) double {mustBeNumeric};  % Background color (0-255)
+    colors  (1,2) double {mustBeNumeric} = [0, 255];  % Ring colors (0-255)
+end
+
+% Calculate radii of rings
+ringBounds = (0:nR) * 1/nR * outerRadius;
+[X, Y] = genCentredCoords(outerRadius);
+
+eccenMap = hypot(X, Y);  % Calculate eccentricity map
+
+img = ones(size(eccenMap))* bgColor;
+
+for n = 1:nR
+    % Calculate current ring color (subtract then add 1 to put in range [1-2])
+    color = colors(1 + mod(n-1, 2));
+
+    circle = (eccenMap >= ringBounds(n)) & (eccenMap < ringBounds(n+1));	
+    img = img + (circle * (color - bgColor));
+end
+
+end
+    
