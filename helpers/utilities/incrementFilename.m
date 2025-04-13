@@ -17,14 +17,13 @@ arguments
     savepath (1,:) char
 end
 
-rootFilename = ['d', datestr(now,'yy.mm.dd'), '-', subjectID, '-', num2str(runNumber,'%03d')];
+rootFilename = [datestr(now,'yy.mm.dd'), '-sub', subjectID, '-run', num2str(runNumber,'%03d')];
 
 % Increment until file does not exist
 filenameIdx = 2;
 filename = rootFilename;
-while exist(fullfile(savepath, strjoin([filename, '.mat'], '')), 'file')
+while exist(fullfile(savepath, filename + ".mat"), 'file')
     filename = [rootFilename, '-', str(filenameIdx)];
 end
-filename = strjoin(filename, '');
 
 end
