@@ -1,4 +1,4 @@
-function [lineRect, lineTexture] = RespLine2(windowID, lineRadius, lineWidth, innerRadius, pixPerDeg, contrastVal)    
+function [lineRect, lineTexture] = createResponseLine(windowID, lineRadius, lineWidth, innerRadius, pixPerDeg, contrastVal)    
 arguments
     windowID    (1, 1) {mustBeNumeric}  % Window ID for the screen to draw on
     lineRadius  (1, 1) {mustBeNumeric, mustBePositive}
