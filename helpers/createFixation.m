@@ -8,12 +8,14 @@ end
 
 % Calculate radii of rings
 ringBounds = (0:nR) * 1/nR * outerRadius;
-[X, Y] = genCentredCoords(outerRadius);
 
-eccenMap = hypot(X, Y);  % Calculate eccentricity map
+% Generate (diam x diam) meshgrid with coordinate values centred around (0,0)
+% Then we can use the distance in each coord to calculate its eccentricity
+[X, Y] = genCentredCoords(2*outerRadius);
+eccenMap = hypot(X, Y);
 
+% Initialise image array and iteratively fill pixels, starting from inside
 img = ones(size(eccenMap))* bgColor;
-
 for n = 1:nR
     % Calculate current ring color (subtract then add 1 to put in range [1-2])
     color = colors(1 + mod(n-1, 2));
