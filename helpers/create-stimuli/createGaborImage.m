@@ -14,7 +14,7 @@ function [image] = createGaborImage(radius, frequency, angle, phase, mask, mean,
 arguments
     radius (1, 1) {mustBeNumeric}       % Gabor radius (pixels)
     frequency (1, 1) {mustBeNumeric}    % Grating frequency (cycles/pixel)
-    angle (1, 1) {mustBeNumeric}        % Angle of grating in radians
+    angle (1, 1) {mustBeNumeric}        % Angle of grating in degrees, from positive vertical
     phase (1, 1) {mustBeNumeric}        % Phase of the sine wave
     mask (:, :) {mustBeNumeric} = []    % Mask to apply to the Gabor (optional)
     mean (1, 1) {mustBeNumeric} = 0     % Mean intensity level of Gabor
@@ -32,6 +32,7 @@ end
     [X,Y] = meshgrid(0:(width-1), 0:(width-1));
 
     % Calculate orientation of each point
+    angle = angle * (-pi/180);  % convert to radians, anticlockwise
     orientation = X*sin(angle) + Y*cos(angle);
 
     % Freq and orientation are both in cycles/pixel (or pixels), so convert to radians before inputting to sin

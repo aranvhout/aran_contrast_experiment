@@ -1,15 +1,15 @@
 function angles = calcStimAngles(n)
-%CALCSTIMANGLES Calculates a set of n 'balanced' integer-value stimulus orientations.
+%CALCSTIMANGLES Calculates a set of n 'balanced' integer-value stimulus orientations in degrees.
 %
 %   ANGLES = CALCSTIMANGLES(N) calculates a set of n stimulus orientations
 %   that are evenly distributed across the range of possible orientations
-%   (1 to 2pi radians). The function divides the full range of orientations
+%   (1 to 180 degrees). The function divides the full range of orientations
 %   into n equal-width bins and selects one integer value randomly from
 %   within each bin.
 %
 %   Outputs:
-%       ANGLES (array): A 1xn array of integer-value stimulus orientations. Angles are in RADIANS, 
-%       calculated COUNTERCLOCKWISE from the POSITIVE HORIZONTAL.
+%       ANGLES (array): A 1xn array of integer-value stimulus orientations. Angles are in DEGREES, 
+%       calculated CLOCKWISE from the POSITIVE VERTICAL.
 %
 %   Example:
 %       ANGLES = CALCSTIMANGLES(4); % Generates 4 balanced stimulus angles
@@ -32,9 +32,5 @@ lBounds = cumsum(repmat(binWidth, n, 1)) - binWidth;  % Get start of each bin
 % Then shuffle to randomise the order
 angles = arrayfun(@(x) randi(binWidth) + x - 1, lBounds);
 angles = Shuffle(angles);
-
-% Convert to radians
-% Why is it minus?
-angles = angles * (-pi/180);
 
 end
