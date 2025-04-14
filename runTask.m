@@ -180,10 +180,6 @@ end
 for tIdx = 1 : t.nTrials
     % Get reference to current trial info, for easy accessing during this loop iteration
     tr = tInfo(tIdx, :);
-
-    % Determines which fixation texture to draw, based on the selected confidence mapping (?) and random direction
-    % Selects the first texture if they are different, and the second if they are the same
-    confWedgeTexture = confWedgeTextures{(p.useConfMapA == tr.confDirection) + 1};
     
     % Ensure eyetracker is connected at start of each trial
     if g.eyetracking
@@ -292,6 +288,10 @@ for tIdx = 1 : t.nTrials
 
     %% Confidence response window
     if g.reportConfidence
+
+        % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
+        % Selects the first texture if they are different, and the second if they are the same
+        confWedgeTexture = confWedgeTextures{(p.useConfMapA == tr.confDirection) + 1};
 
         % Set the position of the dot wrt the wedge
         if tr.confDirection; confDotOrientation = tr.initialConfVal;
