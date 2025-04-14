@@ -16,7 +16,7 @@ c.g.skipDialogue = true;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
-c.g.reportConfidence = true;
+c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
 
 
@@ -34,12 +34,12 @@ c.d.degTextSize = 0.75;
 
 
 % --- TRIAL VARIABLES ---
+c.t.nTrials = 2; %20;  % Number of trials per run
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
-c.t.nTrials = 5; %20;  % Number of trials per run
 
 % Timing variables
 c.t.durTrial = NaN;     % Duration of the trial (seconds, calculated later)
-c.t.durPreFix = 1.5;
+c.t.durPreFix = 0;    % 1.5 Duration of pre-fixation, once per experiment (seconds)
 c.t.durPostFix = 0;
 c.t.durITI = 0.5;       % 1.5 Duration of inter-trial interval (seconds)
 

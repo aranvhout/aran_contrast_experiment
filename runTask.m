@@ -337,13 +337,18 @@ for tIdx = 1 : t.nTrials
         end
         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
-        
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
+
+        % Read from KeyInfo class to take response values, and write to table:
         
         % Take final response values
+        % TODO figure out why 360 - x; what does confidence mapping actually do
         if tr.confDirection; tInfo.confResponseVal(tIdx) = mod(confDotOrientation, 360);
         else; tInfo.confResponseVal(tIdx) = 360 - mod(confDotOrientation, 360); end
+        
+        % TODO this code won't work because we are overriding keyInfo in the code.
+        % Should work once we implement the new architecture.
         if ismember(keyInfo.state, [1, 2]), tInfo.RespEnd(tIdx) = inf; end
     end
 
@@ -362,8 +367,6 @@ if g.computerName == "blab2"
 else
     h = figure('Position', windowRect); set(h,'Visible','off') %Open the figure (full-screen)
 end
-
-
 
 %%%%% THIS RUN: %%%%%
 % Behavioral errors
