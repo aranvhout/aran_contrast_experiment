@@ -31,21 +31,23 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 absStimFrametimes = nan(1, nStimFrames); 
 
-% Confidence wedge stimulus
-confRect = CenterRect([0 0 2*confRad 2*confRad], windowRect);
-confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
-confWedgeTexture0 = Screen('MakeTexture', windowID, confWedgeImage);
-confWedgeTexture1 = Screen('MakeTexture', windowID, flipud(confWedgeImage));
-
-% Confidence dot stimulus
-% (Make everything that's background colour transparent)
-confDotImg = makeDecDot(2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum, d.bgColor);
-confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= d.bgColor) * 255;
-confDotTexture = Screen('MakeTexture', windowID, confDotImg);
-
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, d.bgColor);
 [respBB, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
+
+if g.reportConfidence
+    % Confidence wedge stimulus
+    confRect = CenterRect([0 0 2*confRad 2*confRad], windowRect);
+    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
+    confWedgeTexture0 = Screen('MakeTexture', windowID, confWedgeImage);
+    confWedgeTexture1 = Screen('MakeTexture', windowID, flipud(confWedgeImage));
+
+    % Confidence dot stimulus
+    % (Make everything that's background colour transparent)
+    confDotImg = makeDecDot(2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum, d.bgColor);
+    confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= d.bgColor) * 255;
+    confDotTexture = Screen('MakeTexture', windowID, confDotImg);
+end
 
 
 %% Define trialInfo table which will be used to store data

@@ -36,7 +36,7 @@ c.d.degTextSize = 0.75;
 
 % --- TRIAL VARIABLES ---
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
-c.t.nTrials = 1; %20;  % Number of trials per run
+c.t.nTrials = 5; %20;  % Number of trials per run
 
 % Timing variables
 c.t.durPreFix = 1.5;
@@ -46,7 +46,7 @@ c.t.durITI = 1.5;  % Duration of inter-trial interval (seconds)
 
 c.t.durCue = 0.1;  % Duration of stimulus cue
 c.t.durStim = 1.5;  % Duration of stimulus presentation (seconds)
-c.t.durResp = 10.5; %4.5;  % Duration of match response window (seconds)
+c.t.durResp = 3;  % 4.5 % Duration of match response window (seconds)
 c.t.durConf = 4.5;  % Duration of the confidence response window (seconds)
 
 c.t.onsetCue = -0.5;  % Onset of stimulus cue (seconds before trial onset)
@@ -55,7 +55,7 @@ c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf.
 
 
 % --- STIMULUS VARIABLES ---
-% Sinusoidal grating stimulus parameters
+% Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
 c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
