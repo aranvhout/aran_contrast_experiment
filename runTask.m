@@ -60,22 +60,24 @@ tInfo.stimPhase = 2*pi * rand(t.nTrials, 1);  % Gabor phases
 % Response variables
 tInfo.initialResponseVal = 180 * rand(t.nTrials,1);  % initial orientation of the response line
 
-% Confidence variables
-tInfo.confOrientation = 360 * rand(t.nTrials, 1);  % starting orientation of the confidence wedge
-tInfo.confDirection = round(rand(t.nTrials, 1));  % 0 = clockwise, 1 = counterclockwise
-tInfo.initialConfVal = 360 * rand(t.nTrials, 1);  % starting confidence value
-
 % Assigned later
 tInfo.stimImage = repmat({[]}, t.nTrials, 1);  % stimulus images, (must be indexed with {})
 tInfo.tLastResponse = NaN(t.nTrials, 1);  % last keypress time (wrt trial onset)
 tInfo.tFirstResponse = NaN(t.nTrials, 1);  % first keypress time (wrt trial onset)
 tInfo.respOrientation = NaN(t.nTrials, 1);  % final orientation of the response line (wrt trial onset)
-tInfo.tStartConfResponse = NaN(t.nTrials, 1);  % first keypress time (wrt trial onset)
-tInfo.tLastConfResponse = NaN(t.nTrials, 1);  % last keypress time (wrt trial onset)
-tInfo.confResponseVal = NaN(t.nTrials, 1);  % final confidence value (wrt trial onset)
 tInfo.stimOnsetErrors = NaN(t.nTrials,1);
 tInfo.stimOffsetErrors = NaN(t.nTrials,1);
 tInfo.trueStimPresentationTime = NaN(t.nTrials,1);
+
+% Confidence variables (including those assigned later)
+if g.reportConfidence
+    tInfo.confOrientation = 360 * rand(t.nTrials, 1);  % starting orientation of the confidence wedge
+    tInfo.confDirection = round(rand(t.nTrials, 1));  % 0 = clockwise, 1 = counterclockwise
+    tInfo.initialConfVal = 360 * rand(t.nTrials, 1);  % starting confidence value
+    tInfo.tStartConfResponse = NaN(t.nTrials, 1);  % first keypress time (wrt trial onset)
+    tInfo.tLastConfResponse = NaN(t.nTrials, 1);  % last keypress time (wrt trial onset)
+    tInfo.confResponseVal = NaN(t.nTrials, 1);  % final confidence value (wrt trial onset)
+end
 
 
 %% Prepare eyetracker, if in scanner
@@ -168,9 +170,11 @@ tInfo.responseOnset = tInfo.trialOnset + t.onsetResp;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetDim;
 
-tInfo.confOnset = tInfo.trialOnset + t.onsetConf;
-tInfo.confOffset = tInfo.confOnset + t.durConf;
-tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
+if g.reportConfidence
+    tInfo.confOnset = tInfo.trialOnset + t.onsetConf;
+    tInfo.confOffset = tInfo.confOnset + t.durConf;
+    tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
+end
 
 
 %% Start trial
@@ -295,14 +299,14 @@ for tIdx = 1 : t.nTrials
         % Determine which something?? Maybe which side is max confidence
         % This block surely can be neatened
         if strcmp(p.confidenceMap,'a')
-            if tInfo.confDirection(tIdx); Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation);
+            if confDirection; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation);
             else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, confOrientation); end
         else
-            if tInfo.confDirection(tIdx); Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tInfo.confOrientation(tIdx));
+            if confDirection; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, confOrientation);
             else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation); end
         end
 
-        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tInfo.confOrientation(tIdx));
+        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + confOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         
         tPreviousFlip = Screen('Flip', windowID, confOnset);
@@ -330,6 +334,7 @@ for tIdx = 1 : t.nTrials
                 confDotOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
             end
 
+            % Adjust contrast dimming of stimulus
             contrast = 1 - min(1, max(0,tNextFlip - confDimOnset)/(confOffset - confDimOnset));
             
             if strcmp(p.confidenceMap,'a')
