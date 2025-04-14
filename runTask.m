@@ -291,17 +291,17 @@ for tIdx = 1 : t.nTrials
     if g.reportConfidence
 
         % Set the position of the dot wrt the wedge
-        if confDirection; confDotOrientation = initialConfVal;
-        else; confDotOrientation = 360 - initialConfVal; end
+        if tr.confDirection; confDotOrientation = tr.initialConfVal;
+        else; confDotOrientation = 360 - tr.initialConfVal; end
     
         % Determine which something?? Maybe which side is max confidence
         % This block surely can be neatened
         if strcmp(p.confidenceMap,'a')
-            if confDirection; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation);
-            else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, confOrientation); end
+            if tr.confDirection; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation);
+            else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation); end
         else
-            if confDirection; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, confOrientation);
-            else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation); end
+            if tr.confDirection; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation);
+            else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation); end
         end
 
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation);
