@@ -12,7 +12,6 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 
 % Get the window rectangle dimensions
 windowRect = Screen('Rect', windowID);
-screenCenter = [windowRect(3)/2, windowRect(4)/2];
 
 % Initialise the number of missed screen flips
 flipmisscount = 0;
@@ -130,21 +129,28 @@ end
 
 
 %% Display initial experiment screen
-% Handle the intiial keypress and record session start time
+% Handle the intiial keypress
+% TODO clean up
 if ~g.skipInitialPress
-    if g.inScanner; msg = 'Waiting for scanner...';
-    else ; msg = 'Press any key to begin'; end
-    DrawFormattedText(windowID, msg, 'center', screenCenter(2) + deg2pix(2, d.pixPerDeg), 255);
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        
+    if g.inScanner
+        msg = 'Waiting for scanner...';
+        sx = 50;
+        sy = 50;
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    else
+        msg = 'Press any key to begin';
+        sx = 'center';
+        sy = 'center';
+    end
+    DrawFormattedText(windowID, msg, sx, sy, 255);
     Screen('Flip', windowID); % Display text
-    sessionStart = waitTrigger(g.inScanner, k.escKeyCode); % Wait for keypress or scanner trigger signal
+    sessionStart = waitTrigger(g.inScanner); % Wait for keypress or scanner trigger signal
 else
     sessionStart = GetSecs; % Start time of the session
 end
 
 % Flip the initial fixation screen (displays once per run)
-if g.eyetracking; Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
+if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID); % Display fixation screen
 
