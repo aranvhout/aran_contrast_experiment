@@ -16,8 +16,7 @@ c.g.skipDialogue = true;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
-c.g.trainingMode = true;
-c.g.reportConfidence = false;
+c.g.reportConfidence = true;
 c.g.skipInitialPress = true;
 
 
@@ -39,19 +38,22 @@ c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
 c.t.nTrials = 5; %20;  % Number of trials per run
 
 % Timing variables
+c.t.durTrial = NaN;     % Duration of the trial (seconds, calculated later)
 c.t.durPreFix = 1.5;
-c.t.durFix = 6;  % Duration of fixation/decoding window (seconds)
 c.t.durPostFix = 0;
-c.t.durITI = 1.5;  % Duration of inter-trial interval (seconds)
+c.t.durITI = 0.5;       % 1.5 Duration of inter-trial interval (seconds)
 
-c.t.durCue = 0.1;  % Duration of stimulus cue
-c.t.durStim = 1.5;  % Duration of stimulus presentation (seconds)
-c.t.durResp = 3;  % 4.5 % Duration of match response window (seconds)
-c.t.durConf = 4.5;  % Duration of the confidence response window (seconds)
+c.t.durCue = 0.1;       % Duration of stimulus cue
+c.t.durStim = 1;        % 4.5? Duration of stimulus presentation (seconds)
+c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
+c.t.durResp = 1.5;      % 4.5 % Duration of match response window (seconds)
+c.t.durConf = 1.5;      % 4.5 % Duration of the confidence response window (seconds)
 
-c.t.onsetCue = -0.5;  % Onset of stimulus cue (seconds before trial onset)
-c.t.onsetDim = -1;  % Onset of resp stimulus dimming (wrt end of response)
+c.t.onsetCue = -0.5;    % Onset of stimulus cue (seconds before trial onset)
+c.t.onsetDim = -1;      % Onset of resp stimulus dimming (wrt end of response)
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf. response)
+c.t.onsetResp = NaN;
+c.t.onsetConf = NaN;
 
 
 % --- STIMULUS VARIABLES ---
@@ -111,16 +113,9 @@ c.s.respInnerRadius = hypot(fixDiam, fixDiam) / 2;
 c.t.onsetResp = c.t.durStim + c.t.durFix;  % Onset of match response window (seconds)
 c.t.onsetConf = c.t.durStim + c.t.durFix + c.t.durResp;  % Onset of the confidence response window (seconds)
 
-% Handle settings that change based on the configuration
-if c.g.trainingMode
-    c.t.durFix = 1.5; % Duration of fixation/decoding window (seconds)
-end
-
-% Add confidence time to trial duration
+% Generate trial duration
 c.t.durTrial = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
-if c.g.reportConfidence
-    c.t.durTrial = (c.t.durTrial + c.t.durConf);
-end
+if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
 
 % Finally we set RNG
 rng('shuffle');
@@ -136,14 +131,10 @@ function machineConfigs = genMachineConfigs()
     rh.g.skipSync = 2;
     rh.d.framerate = 120;
     rh.d.screenNumber = 2;
-    rh.t.durFix = 2;
-    rh.t.durPreFix = 0.5;
 
     % DCCN Laptop (DCCNLPT185)
     dccn.g.eyetracking = false;
     dccn.g.skipSync = 2;
-    dccn.t.durFix = 2;
-    dccn.t.durPreFix = 0.5;
 
     % Prisma test machine (NOT SURE ABOUT NAME)
     prisma.k.leftKeyCode = 35;
