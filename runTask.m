@@ -36,11 +36,10 @@ lineContrast = calcContrastValue(s.respContrast, d.bgColor);
 [respBB, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
 
 if g.reportConfidence
-    % Confidence wedge stimulus
+    % Confidence wedge stimulus, including normal and flipped textures
     confRect = CenterRect([0 0 2*confRad 2*confRad], windowRect);
     confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
-    confWedgeTexture0 = Screen('MakeTexture', windowID, confWedgeImage);
-    confWedgeTexture1 = Screen('MakeTexture', windowID, flipud(confWedgeImage));
+    confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
     % Confidence dot stimulus
     % (Make everything that's background colour transparent)
@@ -181,6 +180,10 @@ end
 for tIdx = 1 : t.nTrials
     % Get reference to current trial info, for easy accessing during this loop iteration
     tr = tInfo(tIdx, :);
+
+    % Determines which fixation texture to draw, based on the selected confidence mapping (?) and random direction
+    % Selects the first texture if they are different, and the second if they are the same
+    confWedgeTexture = confWedgeTextures{(p.useConfMapA == tr.confDirection) + 1};
     
     % Ensure eyetracker is connected at start of each trial
     if g.eyetracking
@@ -293,17 +296,9 @@ for tIdx = 1 : t.nTrials
         % Set the position of the dot wrt the wedge
         if tr.confDirection; confDotOrientation = tr.initialConfVal;
         else; confDotOrientation = 360 - tr.initialConfVal; end
-    
-        % Determine which something?? Maybe which side is max confidence
-        % This block surely can be neatened
-        if strcmp(p.confidenceMap,'a')
-            if tr.confDirection; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation);
-            else; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation); end
-        else
-            if tr.confDirection; Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation);
-            else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation); end
-        end
 
+        % Draw correct texture
+        Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation)
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         
@@ -332,22 +327,9 @@ for tIdx = 1 : t.nTrials
                 confDotOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
             end
 
-            % Adjust contrast dimming of stimulus
+            % Adjust contrast dimming of stimulus and draw textures
             contrast = 1 - min(1, max(0,tNextFlip - tr.confDimOnset)/(tr.confOffset - tr.confDimOnset));
-            
-            if strcmp(p.confidenceMap,'a')
-                if tr.confDirection
-                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation, [], contrast);
-                else
-                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation, [], contrast);
-                end
-            else
-                if tr.confDirection
-                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation, [], contrast);
-                else
-                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation, [], contrast);
-                end
-            end
+            Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation, [], contrast);
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixBb);
             
