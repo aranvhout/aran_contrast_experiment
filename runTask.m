@@ -179,15 +179,9 @@ end
 
 %% Start trial
 for tIdx = 1 : t.nTrials
-    tr = tInfo(tIdx, :); % Get the current trial info;
-    % Initialise variables for this trial for easier access
-    [stimOrientation, stimPhase, initialResponseVal, confOrientation, confDirection, initialConfVal, trialOnset, responseOnset, responseOffset, responseDimOnset, confOnset, confOffset, confDimOnset] = deal(tInfo.stimOrientation(tIdx), tInfo.stimPhase(tIdx), tInfo.initialResponseVal(tIdx), tInfo.confOrientation(tIdx), tInfo.confDirection(tIdx), tInfo.initialConfVal(tIdx), tInfo.trialOnset(tIdx), tInfo.responseOnset(tIdx), tInfo.responseOffset(tIdx), tInfo.responseDimOnset(tIdx), tInfo.confOnset(tIdx), tInfo.confOffset(tIdx), tInfo.confDimOnset(tIdx));
-
-    % During the inter-trial interval, we should use the time to prepare the stimuli that will be needed in the current trial
-    % First we generate the stimulus images
-    tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, stimOrientation, stimPhase, opacityMask);
-    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
-
+    % Get reference to current trial info, for easy accessing during this loop iteration
+    tr = tInfo(tIdx, :);
+    
     % Ensure eyetracker is connected at start of each trial
     if g.eyetracking
         if ~Eyelink('IsConnected'); error('Eyetracker disconnected.');
@@ -196,12 +190,16 @@ for tIdx = 1 : t.nTrials
         % Doesn't get into the recording afaik, just shows an informative message on the host pc
         Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(p.runNumber), ', TRIAL: ', num2str(tIdx), '"']); 
     end
+
+    % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
+    tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, opacityMask);
+    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
     
 
     %% Present pre-stimulus fixation cue
     % Flip once at the onset of the pre-stimulus cue
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID, trialOnset + t.onsetCue);
+    Screen('Flip', windowID, tr.trialOnset + t.onsetCue);
 
     
     %% Present stimulus
@@ -212,7 +210,7 @@ for tIdx = 1 : t.nTrials
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         if firstFlip
-            stimOnsetTime = Screen('Flip', windowID, trialOnset);
+            stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
             absStimFrametimes = stimOnsetTime + relStimFrametimes;
             if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.STIMULUS_ON']); end
             firstFlip = false;
@@ -222,6 +220,7 @@ for tIdx = 1 : t.nTrials
     end
     Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
     
+    
     %% Fixation
     % Prepare fixation dot
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
@@ -229,28 +228,27 @@ for tIdx = 1 : t.nTrials
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.STIMULUS_OFF']); end
-            
-    % Compute actual stimulus length
-    % TODO This can probably be done at end!!
-    tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - trialOnset;
+
+    % Compute actual stimulus length and stimulus errors
+    tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
     tInfo.stimOffsetErrors(tIdx) = stimOffsetTime - absStimFrametimes(end);
     tInfo.trueStimPresentationTime(tIdx) = stimOffsetTime - stimOnsetTime;
 
 
     %% Orientation response 
     % Draw initial response bar and flip to make it appear
-    Screen('DrawTexture', windowID, respTexture, [], respBB, initialResponseVal)
+    Screen('DrawTexture', windowID, respTexture, [], respBB, tr.initialResponseVal)
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    tPreviousFlip = Screen('Flip', windowID, responseOnset);
+    tPreviousFlip = Screen('Flip', windowID, tr.responseOnset);
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
 
     % Initialise variables for the while loop
     tNextFlip = tPreviousFlip + 1/d.framerate;
     currTime = tPreviousFlip;
-    matchOrientation = initialResponseVal;
+    matchOrientation = tr.initialResponseVal;
     keyInfo = struct;
     
-    while tNextFlip < responseOffset
+    while tNextFlip < tr.responseOffset
         handleQuit(k.escKeyCode); % Check for quit key
 
         % HANDLE KEYPRESSES
@@ -258,11 +256,11 @@ for tIdx = 1 : t.nTrials
         keyInfo = returnKeyInfo(k, keyInfo);
         % If just pressed, assign to trialInfo if first time
         if keyInfo.state == 1
-            if isnan(tInfo.tFirstResponse(tIdx)); tInfo.tFirstResponse(tIdx) = currTime - responseOnset; end
+            if isnan(tInfo.tFirstResponse(tIdx)); tInfo.tFirstResponse(tIdx) = currTime - tr.responseOnset; end
             startingOrientation = matchOrientation;
         % If just released, record end of response time (can be overwritten within a trial)
         elseif keyInfo.state == 3
-            tInfo.tLastResponse(tIdx) = currTime - responseOnset;
+            tInfo.tLastResponse(tIdx) = currTime - tr.responseOnset;
         % If still pressed, calculate orienation
         elseif keyInfo.state == 2
             % TODO PROBLEM WITH MATCHORIENTATION
@@ -270,7 +268,7 @@ for tIdx = 1 : t.nTrials
         end
 
         % Calculate contrast and draw texture
-        contrast = max(0, 1 - max(0,(tNextFlip - responseDimOnset)) / (responseOffset - responseDimOnset));
+        contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
         Screen('DrawTexture', windowID, respTexture, [], respBB, matchOrientation, [], contrast);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -290,7 +288,7 @@ for tIdx = 1 : t.nTrials
 
 
     %% Confidence response window
-    if tIdx > 0 && g.reportConfidence
+    if g.reportConfidence
 
         % Set the position of the dot wrt the wedge
         if confDirection; confDotOrientation = initialConfVal;
@@ -306,17 +304,17 @@ for tIdx = 1 : t.nTrials
             else; Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation); end
         end
 
-        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + confOrientation);
+        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         
-        tPreviousFlip = Screen('Flip', windowID, confOnset);
+        tPreviousFlip = Screen('Flip', windowID, tr.confOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_ON']); end
         
         tNextFlip = tPreviousFlip + 1/d.framerate;
         currTime = tPreviousFlip;
         keyInfo = struct;
 
-        while tNextFlip < confOffset % Continue until end of response/confidence window
+        while tNextFlip < tr.confOffset % Continue until end of response/confidence window
             handleQuit(k.escKeyCode);
             [keyIsDown, currTime, keyCode] = KbCheck(-3);
             keyInfo = returnKeyInfo(k, keyInfo);
@@ -324,33 +322,33 @@ for tIdx = 1 : t.nTrials
             % If just pressed
             % Assign to trialInfo if first time
             if keyInfo.state == 1
-                if isnan(tInfo.tStartConfResponse(tIdx)); tInfo.tStartConfResponse(tIdx) = currTime - confOnset; end
+                if isnan(tInfo.tStartConfResponse(tIdx)); tInfo.tStartConfResponse(tIdx) = currTime - tr.confOnset; end
                 startingOrientation = confDotOrientation;
             % If just released, record end of response time (can be overwritten within a trial)
             elseif keyInfo.state == 3
-                tInfo.tLastConfResponse(tIdx) = currTime - confOnset;
+                tInfo.tLastConfResponse(tIdx) = currTime - tr.confOnset;
             % If still pressed, calculate current orientation
             elseif keyInfo.state == 2
                 confDotOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
             end
 
             % Adjust contrast dimming of stimulus
-            contrast = 1 - min(1, max(0,tNextFlip - confDimOnset)/(confOffset - confDimOnset));
+            contrast = 1 - min(1, max(0,tNextFlip - tr.confDimOnset)/(tr.confOffset - tr.confDimOnset));
             
             if strcmp(p.confidenceMap,'a')
-                if tInfo.confDirection(tIdx)
-                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation, [], contrast);
+                if tr.confDirection
+                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation, [], contrast);
                 else
-                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, confOrientation, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation, [], contrast);
                 end
             else
-                if tInfo.confDirection(tIdx)
-                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, confOrientation, [], contrast);
+                if tr.confDirection
+                    Screen('DrawTexture', windowID, confWedgeTexture0, [], confRect, tr.confOrientation, [], contrast);
                 else
-                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, confOrientation, [], contrast);
+                    Screen('DrawTexture', windowID, confWedgeTexture1, [], confRect, tr.confOrientation, [], contrast);
                 end
             end
-            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tInfo.confOrientation(tIdx), [], contrast);
+            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixBb);
             
             tPreviousFlip = Screen('Flip', windowID);
@@ -365,11 +363,11 @@ for tIdx = 1 : t.nTrials
         Screen('Flip', windowID);
         
         % Take final response values
-        if confDirection; tInfo.confResponseVal(tIdx) = mod(confDotOrientation, 360);
+        if tr.confDirection; tInfo.confResponseVal(tIdx) = mod(confDotOrientation, 360);
         else; tInfo.confResponseVal(tIdx) = 360 - mod(confDotOrientation, 360); end
         if ismember(keyInfo.state, [1, 2]), tInfo.RespEnd(tIdx) = inf; end
-
     end
+
 
 end
 
