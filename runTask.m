@@ -288,23 +288,20 @@ for tIdx = 1 : t.nTrials
 
     %% Confidence response window
     if g.reportConfidence
-
         % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
         % Selects the first texture if they are different, and the second if they are the same
         confWedgeTexture = confWedgeTextures{(p.useConfMapA == tr.confDirection) + 1};
 
-        % Set the position of the dot wrt the wedge
+        % Set the position of the dot wrt the wedge (dependent on confDirection)
         if tr.confDirection; confDotOrientation = tr.initialConfVal;
         else; confDotOrientation = 360 - tr.initialConfVal; end
 
-        % Draw correct texture
-        Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation)
+        % Initial flip to get timing, then initialise variables and while loop
+        Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation);
         Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        
         tPreviousFlip = Screen('Flip', windowID, tr.confOnset);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_ON']); end
-        
         tNextFlip = tPreviousFlip + 1/d.framerate;
         currTime = tPreviousFlip;
         keyInfo = struct;
@@ -333,10 +330,10 @@ for tIdx = 1 : t.nTrials
             Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixBb);
             
+            % Flip screen, check for missed flips and update the tNextFlip predicted value
             tPreviousFlip = Screen('Flip', windowID);
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
             tNextFlip = tPreviousFlip + 1/d.framerate;
-
         end
         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
