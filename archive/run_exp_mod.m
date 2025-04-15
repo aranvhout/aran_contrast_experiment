@@ -171,11 +171,11 @@ if ~isstruct(p)
     s.stimSpatialFrequency = 1; % Spatial frequency of the sinusoidal grating stimulus in cycles per degree
     s.stimOuterRad = 7.5; % Outer radius in degrees
     s.stimInnerRad = 1.5; % Inner radius in degrees
-    s.t.stimFadeRange = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
+    s.stimFadeRange = 0.5; % Range over which stimulus contrast should decrease linearly (in degrees)
     
     p.SineOuterRadPix = round(s.stimOuterRad * p.ScrPixPerDeg); % Outer radius (of full contrast component) in pixels
     p.SineInnerRadPix = round(s.stimInnerRad * p.ScrPixPerDeg); % Inner radius (of full contrast component) in pixels
-    p.SineConDecRangePix = round(s.t.stimFadeRange * p.ScrPixPerDeg); % Range over which to decrease stimulus contrast, in pixels
+    p.SineConDecRangePix = round(s.stimFadeRange * p.ScrPixPerDeg); % Range over which to decrease stimulus contrast, in pixels
     
     p.SineSpatFreqPix = 1 / (p.ScrPixPerDeg / s.stimSpatialFrequency); % Spatial frequency in cycles per pixel
     

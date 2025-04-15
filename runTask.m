@@ -7,11 +7,8 @@ function runTask(windowID, p, configs)
 
 % Convert everything that we need to pixels explicitly
 % Makes sure all pixel values are EVEN (so they can be perfectly symmetrical on the screen)
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.t.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
-
-% Get the window rectangle dimensions
-windowRect = Screen('Rect', windowID);
 
 % Initialise variables
 % Initialise the number of missed screen flips
@@ -48,7 +45,7 @@ lineContrast = calcContrastValue(s.respContrast, d.bgColor);
 
 if g.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
-    confRect = CenterRect([0 0 2*confRad 2*confRad], windowRect);
+    confRect = CenterRect([0 0 2*confRad 2*confRad], d.windowRect);
     confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
@@ -120,7 +117,7 @@ if g.inScanner && g.eyetracking
     gabor = createGaborImage(stimOuterRad, stimSpatialFrequency, tInfo.stimOrientation(1), tInfo.stimPhase(1), opacityMask);
 
     et_stim = gabor*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
-    oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, windowRect);
+    oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, d.windowRect);
     et_stim_tex = Screen('MakeTexture', windowID, et_stim);
     Screen('DrawTexture', oswptr, et_stim_tex)
     Screen('DrawTexture', oswptr, fixTexture, [], fixBb);
@@ -174,12 +171,12 @@ Screen('Flip', windowID); % Display fixation screen
 % Can also assign the response and confidence onset times
 tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:t.nTrials) - 1)*t.durTrial)';
 
-tInfo.responseOnset = tInfo.trialOnset + t.onsetResp;
+tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durFix;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetDim;
 
 if g.reportConfidence
-    tInfo.confOnset = tInfo.trialOnset + t.onsetConf;
+    tInfo.confOnset = tInfo.responseOffset;
     tInfo.confOffset = tInfo.confOnset + t.durConf;
     tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
 end
@@ -291,8 +288,8 @@ for tIdx = 1 : t.nTrials
         else; orientation = 360 - tr.initialConfVal; end
             
         % Flip frame BEFORE confidence response to get timing
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        tPreviousFlip = Screen('Flip', windowID, tr.confOnset - 1/d.framerate);
+        % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
+        % This means the eyelink message will be one frame out, but that's fine
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_ON']); end
 
         % Main while loop to get confidence response
@@ -338,6 +335,9 @@ for tIdx = 1 : t.nTrials
 
 end
 
+%% Save data at end of run
+% save(filename_mat, 'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo')
+
 
 %% Generate feedback at end of run
 %Compute the difference between the stimulus and response as the acute
@@ -348,7 +348,7 @@ end
 if g.computerName == "blab2"
     h = figure('Position',[273 90 773 599]); set(h,'Visible','off') % Open the figure
 else
-    h = figure('Position', windowRect); set(h,'Visible','off') %Open the figure (full-screen)
+    h = figure('Position', d.windowRect); set(h,'Visible','off') %Open the figure (full-screen)
 end
 
 %%%%% THIS RUN: %%%%%

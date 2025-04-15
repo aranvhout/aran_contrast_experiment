@@ -46,14 +46,12 @@ c.t.durITI = 0.5;       % 1.5 Duration of inter-trial interval (seconds)
 c.t.durCue = 0.1;       % Duration of stimulus cue
 c.t.durStim = 1;        % 4.5? Duration of stimulus presentation (seconds)
 c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
-c.t.durResp = 3;        % 4.5 % Duration of match response window (seconds)
+c.t.durResp = 0;        % 4.5 % Duration of match response window (seconds)
 c.t.durConf = 1.5;      % 4.5 % Duration of the confidence response window (seconds)
 
 c.t.onsetCue = -0.5;    % Onset of stimulus cue (seconds before trial onset)
 c.t.onsetDim = -1;      % Onset of resp stimulus dimming (wrt end of response)
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf. response)
-c.t.onsetResp = NaN;
-c.t.onsetConf = NaN;
 
 
 % --- STIMULUS VARIABLES ---
@@ -61,7 +59,7 @@ c.t.onsetConf = NaN;
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
 c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
-c.s.t.stimFadeRange = 0.5;  % Range over which stimulus contrast decreases linearly (degrees)
+c.s.stimFadeRange = 0.5;  % Range over which stimulus contrast decreases linearly (degrees)
 c.s.stimContrast = 0.1;  % Stimulus contrast (0-1)
 c.s.stimMeanBrightness = c.d.bgColor;  % Mean stimulus brightness (0-255)
 c.s.stimAmplitude = c.s.stimMeanBrightness * c.s.stimContrast;  % Max change in brightness from min to max (0-255)
@@ -109,17 +107,13 @@ if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 fixDiam = c.s.fixRad*2;
 c.s.respInnerRadius = hypot(fixDiam, fixDiam) / 2;
 
-% Timing variables
-c.t.onsetResp = c.t.durStim + c.t.durFix;  % Onset of match response window (seconds)
-c.t.onsetConf = c.t.durStim + c.t.durFix + c.t.durResp;  % Onset of the confidence response window (seconds)
-
 % Generate trial duration
 c.t.durTrial = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
 if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
 
 % Finally we set RNG
 rng('shuffle');
-c.g.RandSeed = rng;
+c.g.RandSeed = rng(1).Seed;
 end
 
 
