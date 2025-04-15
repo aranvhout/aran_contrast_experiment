@@ -60,7 +60,4 @@ for i = 1:n
         p.(fieldNames{i}) = responseStr;
     end
 end
-
-    % Return the parameters
-    disp('Parameter update complete.');
 end

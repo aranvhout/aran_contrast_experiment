@@ -40,10 +40,6 @@ if exist(p.filename, 'file') && g.showDialogue
     return;
 end
 
-% Test if it all saves correctly
-saveInFolder("", p.filename);
-return
-
 
 %% Open Screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems

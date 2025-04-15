@@ -1,6 +1,6 @@
 % Helper function to generate the full path for the filename
 function path = generateBIDSPath(projectName, subjectN, sessionN, runN)
-    folderpathTemplate = '/%s/sub-%02d/ses-%02d/beh';
+    folderpathTemplate = '%s/sub-%02d/ses-%02d/beh';
     filepathTemplate = 'sub-%02d_ses-%02d_task-%s_run-%02d_beh.mat';
     folderpath = sprintf(folderpathTemplate, projectName, subjectN, sessionN);
     filename = sprintf(filepathTemplate, subjectN, sessionN, projectName, runN);
