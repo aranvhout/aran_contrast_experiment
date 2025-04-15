@@ -199,9 +199,10 @@ for tIdx = 1 : t.nTrials
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tr.responseOnset, tr.initialResponseVal);
-    confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
-    if g.reportConfidence; cHandler = cHandler.startResponse(tr.confOnset, confOri); end
-    
+    if g.reportConfidence
+        confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
+        cHandler = cHandler.startResponse(tr.confOnset, confOri);
+    end
 
     %% Present pre-stimulus fixation cue
     % Flip once at the onset of the pre-stimulus cue
@@ -319,9 +320,11 @@ for tIdx = 1 : t.nTrials
         if ismember(cHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.confRespTimeout(tIdx) = inf; end
 
     end
-    
-    % TODO Read from ResponseHandler class to take response values, and write to table!
-    % Will happen at end of trial so no need to worry about timing
+
+    %% Use ITI time to process response data as a table
+    [rHandler, responseTable] = rHandler.endTrial(); % Get the response data from the handler object
+    disp(responseTable); % Display the response data in the command window
+
 end
 
 

@@ -7,27 +7,27 @@ classdef ResponseHandler
     % Also have a single table that you add rows to inbetween trials, with a custom function. 
     % That way you only need to define one KeyInfo object per run.
     % Remember to take this table 
-    properties
-        k;                  % Key codes for keys to be used
+properties
+    k;                  % Key codes for keys to be used
 
-        % Current information
-        currentKey;         % Key code of the current / most recent key pressed
-        currentState;       % State of the key (see class docstring for list)
-        currentOrientation; % Orientation of the response
-        currentStartT;      % Time when the current KEY PRESS started
+    % Current information
+    currentKey = NaN;               % Key code of the current / most recent key pressed
+    currentState = States.invalid;  % State of the key (see class docstring for list)
+    currentOrientation = NaN;       % Orientation of the response
+    currentStartT = NaN;            % Time when the current KEY PRESS started
 
-        % Response information (updated once per response period)
-        tOnset;             % Time when the response period started
-        startOrientation;   % Starting orientation of the response
+    % Response information (updated once per response period)
+    tOnset;             % Time when the response period started
+    startOrientation;   % Starting orientation of the response
 
-        % Column headers = {'eventTime', 'responseOrientation', 'pressState' (0/1)};
-        keyInfo;
-        currentRow = 1;     % Current row in the keyInfo array
-        isConfidence;       % Flag to indicate if this is a confidence response handler
-    end
+    % Column headers = {'eventTime', 'responseOrientation', 'pressState' (0/1)};
+    keyInfo;
+    currentRow = 1;     % Current row in the keyInfo array
+    isConfidence;       % Flag to indicate if this is a confidence response handler
+end
 
-    % Define class methods
-    methods
+% Define class methods
+methods
     % Define the constructor
     function obj = ResponseHandler(nRows, k, isConfidence)
         arguments
@@ -51,8 +51,6 @@ classdef ResponseHandler
 
     % Define a function to start a response
     function obj = startResponse(obj, tOnset, startOrientation)
-        obj = obj.resetCurrent();
-
         % Assign values
         obj.tOnset = tOnset;
         obj.startOrientation = startOrientation;
@@ -120,6 +118,21 @@ classdef ResponseHandler
         end
         
     end
+
+    % Handle end of trial
+    function [obj, keyInfoTable] = endTrial(obj)
+        % Reset current values for next trial
+        obj = obj.resetCurrent();
+
+        % Convert keyInfo into a table to return data
+        % Only need to send non-NaN rows to the table so we filter first
+        data = obj.keyInfo(~isnan(obj.keyInfo(:, 1)), :);
+        keyInfoTable = array2table(data, 'VariableNames', {'eventTime', 'responseOrientation', 'pressState'});
+
+        % Clear keyInfo and reset the current row for the next trial
+        obj.keyInfo = nan(size(obj.keyInfo));  % Clear keyInfo array
+        obj.currentRow = 1;
     end
+end
 end
 
