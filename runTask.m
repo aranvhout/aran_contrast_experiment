@@ -13,10 +13,14 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 % Get the window rectangle dimensions
 windowRect = Screen('Rect', windowID);
 
+% Initialise variables
 % Initialise the number of missed screen flips
 flipmisscount = 0;
-
 [sx, sy] = deal(50);
+
+% Initialise ResponseHandler object which will store information about responses
+% TODO add nRows (first input) to settings
+rHandler = ResponseHandler(100, k); % Preallocate the response handler object
 
 
 %% Generate stimulus images to use
@@ -235,40 +239,24 @@ for tIdx = 1 : t.nTrials
 
 
     %% Orientation response 
+    % Use fix time to initialise variables ahead of the the while loop
+    rHandler = rHandler.startResponse(tr.responseOnset, tr.initialResponseVal);
+    
     % Draw initial response bar and flip to make it appear
     Screen('DrawTexture', windowID, respTexture, [], respBB, tr.initialResponseVal)
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, tr.responseOnset);
-    if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
-
-    % Initialise variables for the while loop
     tNextFlip = tPreviousFlip + 1/d.framerate;
-    currTime = tPreviousFlip;
-    matchOrientation = tr.initialResponseVal;
-    keyInfo = struct;
+    if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
     
+    % Main while loop (once per frame) to get responses
     while tNextFlip < tr.responseOffset
         handleQuit(k.escKeyCode); % Check for quit key
-
-        % HANDLE KEYPRESSES
-        [keyIsDown, currTime, key] = getKey();
-        keyInfo = returnKeyInfo(k, keyInfo);
-        % If just pressed, assign to trialInfo if first time
-        if keyInfo.state == 1
-            if isnan(tInfo.tFirstResponse(tIdx)); tInfo.tFirstResponse(tIdx) = currTime - tr.responseOnset; end
-            startingOrientation = matchOrientation;
-        % If just released, record end of response time (can be overwritten within a trial)
-        elseif keyInfo.state == 3
-            tInfo.tLastResponse(tIdx) = currTime - tr.responseOnset;
-        % If still pressed, calculate orienation
-        elseif keyInfo.state == 2
-            % TODO PROBLEM WITH MATCHORIENTATION
-            matchOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
-        end
+        [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
-        Screen('DrawTexture', windowID, respTexture, [], respBB, matchOrientation, [], contrast);
+        Screen('DrawTexture', windowID, respTexture, [], respBB, orientation, [], contrast);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
@@ -276,14 +264,14 @@ for tIdx = 1 : t.nTrials
         if (tPreviousFlip - tNextFlip) >= 1/d.framerate; flipmisscount = flipmisscount + 1; end
         tNextFlip = tPreviousFlip + 1/d.framerate;
     end
-
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_OFF']); end
-    % Response orientation is the modulus of the initial match ori + the rotation angle (which are both in degrees) and 180
-    % (so 185 deg. becomes 5 deg.)
-    tInfo.respOrientation(tIdx) = mod(matchOrientation, 180); 
-    
+        
+    % Final orientation needs to be converted into 180 degree space (from 360)
+    tInfo.respOrientation(tIdx) = mod(orientation, 180); 
+        
     % If key was still pressed down, the subject wasn't done; so record a response of infinity.
-    if ismember(keyInfo.state, [2, 3]), tInfo.tLastResponse(tIdx) = inf; end
+    % TODO GET FIRST AND LAST RESPONSE AT END OF RESPONSE PERIOD
+    if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.tLastResponse(tIdx) = inf; end
 
 
     %% Confidence response window
@@ -551,13 +539,3 @@ end
 end
 
 
-function [orientation] = calcOrientation(t, key, startingOrientation, k)
-    if (t < 0); t = 0; end  % prevent clock inaccuracies from affecting
-
-    % Comprised of constant scaling of exponential speed increase... really weird...
-    dtAngle = 218 * t^(2.13);
-
-    % Adjust orientation based on time of held down key
-    if key == k.leftKeyCode; orientation = startingOrientation - dtAngle;
-    else; orientation = startingOrientation + dtAngle; end
-end

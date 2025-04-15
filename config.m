@@ -22,7 +22,7 @@ c.g.skipInitialPress = true;
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
-c.d.screenNumber = 1;
+c.d.screenNumber = 2;
 c.d.framerate = 60;
 c.d.screenWidthCm = 60;
 c.d.screenHeightCm = 40;
@@ -46,7 +46,7 @@ c.t.durITI = 0.5;       % 1.5 Duration of inter-trial interval (seconds)
 c.t.durCue = 0.1;       % Duration of stimulus cue
 c.t.durStim = 1;        % 4.5? Duration of stimulus presentation (seconds)
 c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
-c.t.durResp = 1.5;      % 4.5 % Duration of match response window (seconds)
+c.t.durResp = 6;      % 4.5 % Duration of match response window (seconds)
 c.t.durConf = 1.5;      % 4.5 % Duration of the confidence response window (seconds)
 
 c.t.onsetCue = -0.5;    % Onset of stimulus cue (seconds before trial onset)
