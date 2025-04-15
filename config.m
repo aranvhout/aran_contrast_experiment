@@ -16,7 +16,7 @@ c.g.skipDialogue = true;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
-c.g.reportConfidence = false;
+c.g.reportConfidence = true;
 c.g.skipInitialPress = true;
 
 

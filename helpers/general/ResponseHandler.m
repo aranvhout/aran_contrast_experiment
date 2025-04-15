@@ -23,21 +23,35 @@ classdef ResponseHandler
         % Column headers = {'eventTime', 'responseOrientation', 'pressState' (0/1)};
         keyInfo;
         currentRow = 1;     % Current row in the keyInfo array
+        isConfidence;       % Flag to indicate if this is a confidence response handler
     end
 
     % Define class methods
     methods
     % Define the constructor
-    function obj = ResponseHandler(nRows, k)
-        obj.keyInfo = nan(nRows, 3);  % Preallocate keyInfo array
-        obj.k = k;                    % Store key codes
+    function obj = ResponseHandler(nRows, k, isConfidence)
+        arguments
+            nRows (1,1) double {mustBePositive};  % Number of rows to preallocate for keyInfo
+            k (1,1) struct;  % Key codes for left and right keys
+            isConfidence (1,1) logical = false;  % Flag to indicate if this is a confidence response handler
+        end
+
+        obj.keyInfo = nan(nRows, 3);        % Preallocate keyInfo array
+        obj.k = k;                          % Store key codes
+        obj.isConfidence = isConfidence;    % Store confidence flag
+    end
+
+    % Reset current values
+    function obj = resetCurrent(obj)
+        obj.currentKey = NaN;
+        obj.currentState = States.invalid;
+        obj.currentOrientation = NaN;
+        obj.currentStartT = NaN;
     end
 
     % Define a function to start a response
     function obj = startResponse(obj, tOnset, startOrientation)
-        % Reset values
-        obj.currentKey = NaN;
-        obj.currentState = States.invalid;
+        obj = obj.resetCurrent();
 
         % Assign values
         obj.tOnset = tOnset;
@@ -55,12 +69,14 @@ classdef ResponseHandler
     function [orientation] = calcOrientation(obj, currTime, key)
         relTime = currTime - obj.currentStartT;  % Calculate relative time since response started
         if (relTime < 0); relTime = 0; end  % prevent clock inaccuracies from affecting
-        leftMod = 2*(key == obj.k.rightKeyCode) -1;  % Left key = -1, right key = +1
+        
+        % Calculate modifiers
+        isRight = 2*(key == obj.k.rightKeyCode) -1;  % Left key = -1, right key = +1
+        modValue = (obj.isConfidence + 1) * 180;  % 180 degrres for response, 360 degrees for confidence
     
         % Comprised of constant scaling of exponential speed increase... really weird...
-        % Always put into range of [0-180) degrees
         dtAngle = 218 * relTime^(2.13);
-        orientation = mod(obj.startOrientation + leftMod*dtAngle, 180);
+        orientation = mod(obj.startOrientation + isRight*dtAngle, modValue);
     end
 
     % Function to update the repsonse
@@ -99,11 +115,8 @@ classdef ResponseHandler
             [orientation, obj.startOrientation] = deal(obj.calcOrientation(currTime, obj.currentKey));
             obj = obj.updateKeyInfo(currTime, orientation, 0);  % 0 = key released
 
-            % Reset the key information
-            obj.currentKey = NaN;
-            obj.currentState = States.invalid;
-            obj.currentStartT = NaN;
-            obj.currentOrientation = NaN;
+            % Reset the current information
+            obj = obj.resetCurrent();
         end
         
     end

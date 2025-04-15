@@ -21,6 +21,7 @@ flipmisscount = 0;
 % Initialise ResponseHandler object which will store information about responses
 % TODO add nRows (first input) to settings
 rHandler = ResponseHandler(100, k); % Preallocate the response handler object
+if g.reportConfidence; cHandler = ResponseHandler(100, k, true); end % Preallocate the confidence handler object
 
 
 %% Generate stimulus images to use
@@ -57,28 +58,27 @@ end
 tInfo = table();
 
 % Stimulus variables
-tInfo.stimOrientation = calcStimAngles(t.nTrials);  % Gabor orientations (0-2pi radians)
-tInfo.stimPhase = 2*pi * rand(t.nTrials, 1);  % Gabor phases
+tInfo.stimOrientation = calcStimAngles(t.nTrials);      % Gabor orientations (0-2pi radians)
+tInfo.stimPhase = 2*pi * rand(t.nTrials, 1);            % Gabor phases
 
 % Response variables
-tInfo.initialResponseVal = 180 * rand(t.nTrials,1);  % initial orientation of the response line
+tInfo.initialResponseVal = 180 * rand(t.nTrials,1);     % initial orientation of the response line
 
 % Assigned later
-tInfo.stimImage = repmat({[]}, t.nTrials, 1);   % stimulus images, (must be indexed with {})
-tInfo.respTimeout = false(t.nTrials, 1);    % timeout if key held at end of response time
-tInfo.respOrientation = NaN(t.nTrials, 1);      % final orientation of the response line (wrt trial onset)
+tInfo.stimImage = repmat({[]}, t.nTrials, 1);           % stimulus images, (cells; indexed with {})
+tInfo.respOrientation = NaN(t.nTrials, 1);              % final orientation of response line
+tInfo.respTimeout = false(t.nTrials, 1);                % timeout if key held at end of response time
 tInfo.stimOnsetErrors = NaN(t.nTrials,1);
 tInfo.stimOffsetErrors = NaN(t.nTrials,1);
-tInfo.truePresentationT = NaN(t.nTrials,1);     % actual stimulus presentation time (wrt trial onset)
+tInfo.truePresentationT = NaN(t.nTrials,1);             % actual stimulus presentation time
 
-% Confidence variables (including those assigned later)
+% Confidence variables (including assigned later)
 if g.reportConfidence
-    tInfo.confOrientation = 360 * rand(t.nTrials, 1);  % starting orientation of the confidence wedge
-    tInfo.confDirection = round(rand(t.nTrials, 1));  % 0 = clockwise, 1 = counterclockwise
-    tInfo.initialConfVal = 360 * rand(t.nTrials, 1);  % starting confidence value
-    tInfo.tStartConfResponse = NaN(t.nTrials, 1);  % first keypress time (wrt trial onset)
-    tInfo.tLastConfResponse = NaN(t.nTrials, 1);  % last keypress time (wrt trial onset)
-    tInfo.confResponseVal = NaN(t.nTrials, 1);  % final confidence value (wrt trial onset)
+    tInfo.confOrientation = 360 * rand(t.nTrials, 1);   % starting orientation of the confidence wedge
+    tInfo.confDirection = round(rand(t.nTrials, 1));    % 0 = clockwise, 1 = counterclockwise
+    tInfo.initialConfVal = 360 * rand(t.nTrials, 1);    % starting confidence value
+    tInfo.confResponseVal = NaN(t.nTrials, 1);          % final confidence value
+    tInfo.confRespTimeout = false(t.nTrials, 1);        % timeout if key held at end of response time
 end
 
 
@@ -196,6 +196,11 @@ for tIdx = 1 : t.nTrials
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, opacityMask);
     stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
+
+    % Initialise response handlers
+    rHandler = rHandler.startResponse(tr.responseOnset, tr.initialResponseVal);
+    confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
+    if g.reportConfidence; cHandler = cHandler.startResponse(tr.confOnset, confOri); end
     
 
     %% Present pre-stimulus fixation cue
@@ -238,18 +243,16 @@ for tIdx = 1 : t.nTrials
 
 
     %% Orientation response 
-    % Use fix time to initialise variables ahead of the the while loop
-    orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
-    rHandler = rHandler.startResponse(tr.responseOnset, orientation);
-    
     % Initial flip one frame before response onset to record timing
+    orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
-        handleQuit(k.escKeyCode); % Check for quit key
+        handleQuit(k.escKeyCode);
+        tNextFlip = tPreviousFlip + 1/d.framerate;
         [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object
 
         % Calculate contrast and draw texture
@@ -270,53 +273,36 @@ for tIdx = 1 : t.nTrials
 
 
     %% Confidence response window
+    % TODO figure out how confidence angles are reported - I think that the values might be wrong in the ResponseHandler right now
     if g.reportConfidence
         % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
         % Selects the first texture if they are different, and the second if they are the same
         confWedgeTexture = confWedgeTextures{(p.useConfMapA == tr.confDirection) + 1};
-
+        
         % Set the position of the dot wrt the wedge (dependent on confDirection)
-        if tr.confDirection; confDotOrientation = tr.initialConfVal;
-        else; confDotOrientation = 360 - tr.initialConfVal; end
-
-        % Initial flip to get timing, then initialise variables and while loop
-        Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation);
-        Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation);
+        if tr.confDirection; orientation = tr.initialConfVal;
+        else; orientation = 360 - tr.initialConfVal; end
+            
+        % Flip frame BEFORE confidence response to get timing
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        tPreviousFlip = Screen('Flip', windowID, tr.confOnset);
+        tPreviousFlip = Screen('Flip', windowID, tr.confOnset - 1/d.framerate);
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_ON']); end
-        tNextFlip = tPreviousFlip + 1/d.framerate;
-        currTime = tPreviousFlip;
-        keyInfo = struct;
 
-        while tNextFlip < tr.confOffset % Continue until end of response/confidence window
+        % Main while loop to get confidence response
+        while (tPreviousFlip + 1/d.framerate) < tr.confOffset
             handleQuit(k.escKeyCode);
-            [keyIsDown, currTime, keyCode] = KbCheck(-3);
-            keyInfo = returnKeyInfo(k, keyInfo);
+            tNextFlip = tPreviousFlip + 1/d.framerate;
+            [cHandler, orientation] = cHandler.updateResponse();
 
-            % If just pressed
-            % Assign to trialInfo if first time
-            if keyInfo.state == 1
-                if isnan(tInfo.tStartConfResponse(tIdx)); tInfo.tStartConfResponse(tIdx) = currTime - tr.confOnset; end
-                startingOrientation = confDotOrientation;
-            % If just released, record end of response time (can be overwritten within a trial)
-            elseif keyInfo.state == 3
-                tInfo.tLastConfResponse(tIdx) = currTime - tr.confOnset;
-            % If still pressed, calculate current orientation
-            elseif keyInfo.state == 2
-                confDotOrientation = calcOrientation(currTime - keyInfo.tStart, keyInfo.key, startingOrientation, k);
-            end
-
-            % Adjust contrast dimming of stimulus and draw textures
-            contrast = 1 - min(1, max(0,tNextFlip - tr.confDimOnset)/(tr.confOffset - tr.confDimOnset));
+            % Calculate contrast and draw textures
+            contrast = 1 - min(1, max(0,tNextFlip - tr.confDimOnset) / (tr.confOffset - tr.confDimOnset));
             Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation, [], contrast);
-            Screen('DrawTexture', windowID, confDotTexture, [], confRect, confDotOrientation + tr.confOrientation, [], contrast);
+            Screen('DrawTexture', windowID, confDotTexture, [], confRect, tr.confOrientation + orientation, [], contrast);
             Screen('DrawTexture', windowID, fixTexture, [], fixBb);
             
             % Flip screen, check for missed flips and update the tNextFlip predicted value
             tPreviousFlip = Screen('Flip', windowID);
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
-            tNextFlip = tPreviousFlip + 1/d.framerate;
         end
         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
@@ -325,15 +311,15 @@ for tIdx = 1 : t.nTrials
         
         % Take final response values
         % TODO figure out why 360 - x; what does confidence mapping actually do
-        if tr.confDirection; tInfo.confResponseVal(tIdx) = mod(confDotOrientation, 360);
-        else; tInfo.confResponseVal(tIdx) = 360 - mod(confDotOrientation, 360); end
+        if tr.confDirection; tInfo.confResponseVal(tIdx) = orientation;
+        else; tInfo.confResponseVal(tIdx) = 360 - orientation; end
         
         % TODO this code won't work because we are overriding keyInfo in the code.
         % Should work once we implement the new architecture.
-        if ismember(keyInfo.state, [1, 2]), tInfo.RespEnd(tIdx) = inf; end
-    end
+        if ismember(cHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.confRespTimeout(tIdx) = inf; end
 
-    disp([tInfo.respOrientation(tIdx), tInfo.respTimeout(tIdx)]);
+    end
+    
     % TODO Read from ResponseHandler class to take response values, and write to table!
     % Will happen at end of trial so no need to worry about timing
 end
