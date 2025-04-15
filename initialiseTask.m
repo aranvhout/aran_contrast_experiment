@@ -103,7 +103,7 @@ catch error
     ShowCursor;
     Screen('Close');
     Screen('CloseAll');
-    if g.saveDebug; saveInFolder("", fullfile(p.foldername, '!debug.mat')); end
+    if g.saveDebug; saveInFolder(fullfile(p.foldername, '!debug.mat')); end
     ListenChar;
     ListenChar(0);
     rethrow(error);
