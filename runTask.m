@@ -358,7 +358,7 @@ h = [];
 
 % Wait for the end of the last trial before closing the screen
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
-while currTime < LastTrialEnd; WaitSecs(0.001); currTime = GetSecs; end
+while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 
 % Now it's time to wrap things up and save our data
 % This closes all textures (should be done before CloseAll to prevent PTB whining)
