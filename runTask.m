@@ -24,7 +24,10 @@ flipmisscount = 0;
 rHandler = ResponseHandler(100, k); % Preallocate the response handler object
 responseTable = table(); % Preallocate the response table
 
-if g.reportConfidence; cHandler = ResponseHandler(100, k, true); end % Preallocate the confidence handler object
+if g.reportConfidence;
+    cHandler = ResponseHandler(100, k, true);
+    confResponseTable = table(); % Preallocate the confidence response table
+end % Preallocate the confidence handler object
 
 
 %% Generate stimulus images to use
@@ -201,10 +204,10 @@ for tIdx = 1 : t.nTrials
     stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
 
     % Initialise response handlers
-    rHandler = rHandler.startResponse(tr.responseOnset, tr.initialResponseVal);
+    rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
     if g.reportConfidence
         confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
-        cHandler = cHandler.startResponse(tr.confOnset, confOri);
+        cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
     end
 
     %% Present pre-stimulus fixation cue
@@ -327,6 +330,11 @@ for tIdx = 1 : t.nTrials
     %% Use ITI time to process response data as a table
     [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
     responseTable = [responseTable; currResponseTable];  % Append the new data to the table
+
+    if g.reportConfidence
+        [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
+        confResponseTable = [responseTable; currResponseTable];  % Append the new data to the table
+    end
 
 end
 
