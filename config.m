@@ -16,9 +16,10 @@ c.g.showDialogue = true;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
-c.g.reportConfidence = false;
+c.g.reportConfidence = true;
 c.g.skipInitialPress = true;
-c.g.randSeed = true;  % random seed for the experiment. if true, randomly generated each time.
+c.g.randSeed = 1;  % random seed for the experiment. if true, randomly generated each time.
+c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
 
 
 % --- DISPLAY VARIABLES ---
@@ -35,7 +36,7 @@ c.d.degTextSize = 0.75;
 
 
 % --- TRIAL VARIABLES ---
-c.t.nTrials = 2; %20;  % Number of trials per run
+c.t.nTrials = 10; %20;  % Number of trials per run
 c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
 
 % Timing variables
@@ -48,7 +49,7 @@ c.t.durCue = 0.1;       % Duration of stimulus cue
 c.t.durStim = 1;        % 4.5? Duration of stimulus presentation (seconds)
 c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
 c.t.durResp = 0;        % 4.5 % Duration of match response window (seconds)
-c.t.durConf = 1.5;      % 4.5 % Duration of the confidence response window (seconds)
+c.t.durConf = 3;      % 4.5 % Duration of the confidence response window (seconds)
 
 c.t.onsetCue = -0.5;    % Onset of stimulus cue (seconds before trial onset)
 c.t.onsetDim = -1;      % Onset of resp stimulus dimming (wrt end of response)

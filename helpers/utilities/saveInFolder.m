@@ -4,7 +4,7 @@ function saveInFolder(data, path, filename)
     %   SAVETOFILE(DATA, FOLDERPATH, FILENAME) saves in the folder provided, with the given filename.
     %
     % Inputs:
-    %   data - The directory where the file should be saved.
+    %   data - The directory where the file should be saved. Pass ("") to save all variables.
     %   path - The full path of the file, or the folderpath (if filename given).
     %   filename - The desired filename of the file, if path is folderpath.
     %
@@ -31,5 +31,7 @@ function saveInFolder(data, path, filename)
     end
 
     % Save the data to the file
-    save(path, 'data');
+    % If no data passed, evaluate the caller's workspace to save all data
+    if data == ""; evalin('caller', "save('" + path + "')");
+    else; save(path, 'data'); end
 end

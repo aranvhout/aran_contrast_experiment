@@ -281,7 +281,7 @@ for tIdx = 1 : t.nTrials
     if g.reportConfidence
         % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
         % Selects the first texture if they are different, and the second if they are the same
-        confWedgeTexture = confWedgeTextures{(p.useConfMapA == tr.confDirection) + 1};
+        confWedgeTexture = confWedgeTextures{(g.useConfMapA == tr.confDirection) + 1};
         
         % Set the position of the dot wrt the wedge (dependent on confDirection)
         if tr.confDirection; orientation = tr.initialConfVal;
@@ -337,7 +337,7 @@ end
 
 %% Save data at end of run
 % Figure out the filename to save the data to, and how best to organise these
-% save(filename_mat, 'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo')
+% save(filename_mat, 'g', 's', 't', 'd', 'k', 'p', 'responseTable', 'tInfo')
 
 
 %% Generate feedback at end of run
