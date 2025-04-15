@@ -336,6 +336,7 @@ for tIdx = 1 : t.nTrials
 end
 
 %% Save data at end of run
+% Figure out the filename to save the data to, and how best to organise these
 % save(filename_mat, 'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo')
 
 
@@ -344,18 +345,15 @@ end
 %angle between the two. This is done most simply by using exponential
 %notation.
 
-% Do something differently if we are in the behavioural lab
-if g.computerName == "blab2"
-    h = figure('Position',[273 90 773 599]); set(h,'Visible','off') % Open the figure
-else
-    h = figure('Position', d.windowRect); set(h,'Visible','off') %Open the figure (full-screen)
-end
+% Initialise the figure
+h = figure('Position', d.windowRect);
+set(h,'Visible','off')
 
-%%%%% THIS RUN: %%%%%
-% Behavioral errors
+% Calculate the behavioural error
+% Change how this works - circular toolbox function instead of custom function? Circular dist?
 % TODO FIX BUG WHEN HOLDING IT DOWN FOR EVERY TRIAL IN RUN -
 % BECAUSE REPSONSE IS NOT FINISHED, CAN'T CALCULATE BEHAVIOURAL ERROR.
-beherr = degangle([tInfo.stimOrientation; tInfo.respOrientation]');
+beherr = degangle([tInfo.stimOrientation, tInfo.respOrientation]);
 
 hist_x_b = -22.5:9:22.5;
 tick_x_b = -27:9:27;
@@ -411,16 +409,17 @@ BEs = [];
 Confs = [];
 tmpfilename = ['tmp', datestr(now, 'ddmmyy'), p.subjectID];
 % filesep doesn't exist?
-if exist(['tmp', filesep, tmpfilename, '.mat'], 'file')
-    load(['tmp', filesep, tmpfilename], 'BEs','Confs');
-end
+% UNCOMMENT WHEN YOU KNOW WHAT IT DOES
+% if exist(['tmp', filesep, tmpfilename, '.mat'], 'file')
+%     load(['tmp', filesep, tmpfilename], 'BEs','Confs');
+% end
 
 BEs = [BEs, beherr];
 if g.reportConfidence
     Confs = [Confs, conf];
 else; Confs = [Confs, nan(size(beherr))];
 end
-save(['tmp', filesep, tmpfilename], 'BEs','Confs');
+% save(['tmp', filesep, tmpfilename], 'BEs','Confs');  % uncomment later
 
 while size(BEs,2) > 3
     BEs(:,1) = []; %We'll assume here that the sizes of these variables are locked together
@@ -484,14 +483,12 @@ fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen ret
     '\nresponse windows. Stimulus on- and offsets were missed a total of ', num2str(StimOnsetMisses), ' and ', num2str(StimOffsetMisses), ' times, respectively.', ...
     '\nOn average, the time actually spent on screen by the stimulus was ', num2str(AvgStimLength, '%2.2f'), ' ms. The average error was ', num2str(StimLengthErr, '%3.2f'), ' ms.\n\n']);
 
-save(fullfile(p.savepath, p.filename)); %save *everything*
 
-
-LastTrialEnd = tInfo.trialOnsets(end) + (t.durTrial + t.durITI);
-while currTime < LastTrialEnd + t.durPostFix
-    WaitSecs(0.001);
-    currTime = GetSecs;
-end
+% LastTrialEnd = tInfo.trialOnset(end) + (t.durTrial + t.durITI);
+% while currTime < LastTrialEnd + t.durPostFix
+%     WaitSecs(0.001);
+%     currTime = GetSecs;
+% end
 
 if g.eyetracking
     Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ENDED']);
@@ -500,7 +497,7 @@ if g.eyetracking
     Eyelink('Command', 'clear_screen 0');
 end
 
-if ~isempty(p.CalibFile)
+if d.calibrationFilepath ~= ""
     Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT);
 end
 
@@ -510,7 +507,7 @@ ListenChar(0);
     
 if ~isempty(h)
     set(h,'PaperPosition',[0 0 20 12.5]);
-    saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later
+    % saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later
     figure(h); %Put feedback window on screen
 end
 
