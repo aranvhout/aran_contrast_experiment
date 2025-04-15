@@ -19,8 +19,11 @@ flipmisscount = 0;
 [sx, sy] = deal(50);
 
 % Initialise ResponseHandler object which will store information about responses
+% Also initialise the tables that will be used to store response data
 % TODO add nRows (first input) to settings
 rHandler = ResponseHandler(100, k); % Preallocate the response handler object
+responseTable = table(); % Preallocate the response table
+
 if g.reportConfidence; cHandler = ResponseHandler(100, k, true); end % Preallocate the confidence handler object
 
 
@@ -322,8 +325,8 @@ for tIdx = 1 : t.nTrials
     end
 
     %% Use ITI time to process response data as a table
-    [rHandler, responseTable] = rHandler.endTrial(); % Get the response data from the handler object
-    disp(responseTable); % Display the response data in the command window
+    [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
+    responseTable = [responseTable; currResponseTable];  % Append the new data to the table
 
 end
 
