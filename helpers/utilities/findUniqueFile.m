@@ -1,4 +1,4 @@
-function [savepath, subjectN, sessionN, runN] = findUniqueFile(projectName, nSessions, nRuns)
+function [savepath, subjectN, sessionN, runN] = findUniqueFile(rootFolder, projectName, nSessions, nRuns)
     %TODO update this
 % INCREMENTFILENAME Uses the BIDS standard to find the first available filename (used as default settings).
 %
@@ -13,6 +13,7 @@ function [savepath, subjectN, sessionN, runN] = findUniqueFile(projectName, nSes
 %   RR 25.04.13
 
 arguments
+    rootFolder (1,1) string
     projectName (1,1) string
     nSessions (1,1) double {mustBeInteger, mustBePositive}
     nRuns (1,1) double {mustBeInteger, mustBePositive}
@@ -22,7 +23,7 @@ end
 [subjectN, sessionN, runN] = deal(1);
 
 % Iterate through possible files until a unique one is found
-while exist(generateBIDSPath(projectName, subjectN, sessionN, runN), 'file')
+while exist(generateBIDSPath(rootFolder, projectName, subjectN, sessionN, runN), 'file')
     if runN < nRuns; runN = runN + 1;
     elseif sessionN < nSessions; runN = 1; sessionN = sessionN + 1;
     else; runN = 1; sessionN = 1; subjectN = subjectN + 1;
@@ -30,5 +31,5 @@ while exist(generateBIDSPath(projectName, subjectN, sessionN, runN), 'file')
 end
 
 % Generate final path to return
-savepath = generateBIDSPath(projectName, subjectN, sessionN, runN);
+savepath = generateBIDSPath(rootFolder, projectName, subjectN, sessionN, runN);
 end

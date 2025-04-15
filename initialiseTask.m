@@ -23,7 +23,7 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-[~, subjectNum, sessionNum, runNum] = findUniqueFile(g.projectNameDefault, g.nSessions, g.nRuns);
+[~, subjectNum, sessionNum, runNum] = findUniqueFile(g.savepath, g.projectNameDefault, g.nSessions, g.nRuns);
 
 % Show dialogue, allow user to override default values
 p = displayDialogue( ...
@@ -34,7 +34,7 @@ p = displayDialogue( ...
     g.showDialogue ...  % Skip actually displaying and use defaults if true
 );
 
-[p.filename, p.foldername] = generateBIDSPath(p.projectName, p.subjectNumber, p.sessionNumber, p.runNumber);  % Generate the filename for saving data
+[p.filename, p.foldername] = generateBIDSPath(g.savepath, p.projectName, p.subjectNumber, p.sessionNumber, p.runNumber);  % Generate the filename for saving data
 if exist(p.filename, 'file') && g.showDialogue
     errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;

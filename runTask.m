@@ -336,141 +336,6 @@ for tIdx = 1 : g.nTrials
 end
 
 %% Save data at end of run
-saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo'})
-
-
-%% Generate feedback at end of run
-%Compute the difference between the stimulus and response as the acute
-%angle between the two. This is done most simply by using exponential
-%notation.
-
-% Initialise the figure
-h = figure('Position', d.windowRect);
-set(h,'Visible','off')
-
-% Calculate the behavioural error
-% Change how this works - circular toolbox function instead of custom function? Circular dist?
-% TODO FIX BUG WHEN HOLDING IT DOWN FOR EVERY TRIAL IN RUN -
-% BECAUSE REPSONSE IS NOT FINISHED, CAN'T CALCULATE BEHAVIOURAL ERROR.
-beherr = degangle([tInfo.stimOrientation, tInfo.respOrientation]);
-
-hist_x_b = -22.5:9:22.5;
-tick_x_b = -27:9:27;
-beherrHist = hist(beherr, hist_x_b);
-
-subplot(2,2,1);
-bar(hist_x_b, beherrHist);
-set(gca, 'XTick', tick_x_b, 'Box', 'Off');
-axis([min(tick_x_b) max(tick_x_b) 0 max(beherrHist)+2]);
-xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
-ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-% title(['Your score that round: ', num2str(Score)], 'FontSize', 18, 'FontWeight', 'b', 'Color', [0 0.5 0]);
-if g.computerName == "blab2"
-    title(['This run, MeanAbsErr = ' num2str(mean(abs(beherr)), '%.2f') ', SD = ' num2str(std(beherr), '%.3g'), ], 'FontSize', 14, 'FontWeight', 'b');
-else
-    title(['This run, MeanAbsErr = ' num2str(mean(abs(beherr)), '%.2f') ', SD = ' num2str(std(beherr), '%.3g'), ], 'FontSize', 20, 'FontWeight', 'b');
-end
-
-% Confidence
-if g.reportConfidence
-    conf = [tInfo.confResponseVal]';
-    hist_x_c = 30:60:330;
-    tick_x_c = 0:60:360;
-    confHist = hist(conf,hist_x_c);
-    
-    conf_bin_edge = quantile(conf,2);
-    [~,conf_bins] = histc(conf,[0 conf_bin_edge 360]);
-    behvar_conf = [circ_std_deg(beherr(conf_bins==1)) ; circ_std_deg(beherr(conf_bins==2)) ; circ_std_deg(beherr(conf_bins==3))];
-    means_conf = [mean(conf(conf_bins==1)) ; mean(conf(conf_bins==2)) ; mean(conf(conf_bins==3))];
-    confcorr = corr([means_conf,behvar_conf],'type','Spearman');
-    
-    subplot(2,2,3);
-    bar(hist_x_c,confHist);
-    set(gca, 'XTick', tick_x_c, 'Box', 'Off');
-    axis([min(tick_x_c) max(tick_x_c) 0 max(confHist)+2]);
-    xlabel('Confidence level', 'FontSize', 14, 'FontWeight', 'b');
-    ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-    % title(['Your score that round: ', num2str(Score)], 'FontSize', 18, 'FontWeight', 'b', 'Color', [0 0.5 0]);
-    if g.computerName == "blab2"
-        title(['This run - Confidence, rho = ' num2str(confcorr(1,2), '%.2f')], 'FontSize', 14, 'FontWeight', 'b');
-    else
-        title(['This run - Confidence, rho = ' num2str(confcorr(1,2), '%.2f')], 'FontSize', 20, 'FontWeight', 'b');
-    end
-end
-
-%%%%% RUNNING AVERAGE OF PREVIOUS RUNS: %%%%%
-
-%Load the BEs & Confs from previous runs, if they exist. Append the data
-%from the current run, and remove any runs that exceed the N back that we
-%want to go with our running average.
-
-BEs = [];
-Confs = [];
-tmpfilename = ['tmp', datestr(now, 'ddmmyy'), p.subjectID];
-% filesep doesn't exist?
-% UNCOMMENT WHEN YOU KNOW WHAT IT DOES
-% if exist(['tmp', filesep, tmpfilename, '.mat'], 'file')
-%     load(['tmp', filesep, tmpfilename], 'BEs','Confs');
-% end
-
-BEs = [BEs, beherr];
-if g.reportConfidence
-    Confs = [Confs, conf];
-else; Confs = [Confs, nan(size(beherr))];
-end
-% save(['tmp', filesep, tmpfilename], 'BEs','Confs');  % uncomment later
-
-while size(BEs,2) > 3
-    BEs(:,1) = []; %We'll assume here that the sizes of these variables are locked together
-end
-while size(Confs,2) > 3
-    Confs(:,1) = []; %We'll assume here that the sizes of these variables are locked together
-end
-nruns_be = size(BEs, 2);
-nruns_conf = size(Confs, 2);
-
-% Behavioral errors
-BEs = reshape(BEs, numel(BEs), 1);
-beherrHist = hist(BEs, hist_x_b);
-
-subplot(2,2,2);
-bar(hist_x_b, beherrHist);
-set(gca, 'XTick', tick_x_b, 'Box', 'Off');
-axis([min(tick_x_b) max(tick_x_b) 0 max(beherrHist)+2]);
-xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
-ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-if g.computerName == "blab2"
-    title(['Last ', num2str(nruns_be), ' runs, MeanAbsErr = ' num2str(mean(abs(BEs)), '%.2f') ', SD = ', num2str(std(BEs), '%.3g')], 'FontSize', 14, 'FontWeight', 'b');
-else
-    title(['Last ', num2str(nruns_be), ' runs, MeanAbsErr = ' num2str(mean(abs(BEs)), '%.2f') ', SD = ', num2str(std(BEs), '%.3g')], 'FontSize', 20, 'FontWeight', 'b');
-end
-
-% Confidence
-if g.reportConfidence
-    Confs = reshape(Confs, numel(Confs), 1);
-    confHist = hist(Confs, hist_x_c);
-    
-    conf_bin_edge = quantile(Confs,2);
-    [~,conf_bins] = histc(Confs,[0 conf_bin_edge 360]);
-    behvar_conf = [circ_std_deg(BEs(conf_bins==1)) ; circ_std_deg(BEs(conf_bins==2)) ; circ_std_deg(BEs(conf_bins==3))];
-    means_conf = [mean(Confs(conf_bins==1)) ; mean(Confs(conf_bins==2)) ; mean(Confs(conf_bins==3))];
-    confcorr = corr([means_conf , real(behvar_conf)],'type','Spearman');
-    
-    subplot(2,2,4);
-    bar(hist_x_c, confHist);
-    set(gca, 'XTick', tick_x_c, 'Box', 'Off');
-    axis([min(tick_x_c) max(tick_x_c) 0 max(confHist)+2]);
-    xlabel('Confidence', 'FontSize', 14, 'FontWeight', 'b');
-    ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-    if g.computerName == "blab2"
-        title(['Last ', num2str(nruns_conf), ' runs - Confidence, rho = ' num2str(confcorr(1,2), '%.2f')], 'FontSize', 14, 'FontWeight', 'b');
-    else
-        title(['Last ', num2str(nruns_conf), ' runs - Confidence, rho = ' num2str(confcorr(1,2), '%.2f')], 'FontSize', 20, 'FontWeight', 'b');
-    end
-end
-
-% Now it's time to wrap things up and save our data
-Screen('Close');    %This closes all textures (should be done before CloseAll to prevent PTB whining)
 
 % Calculate
 StimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
@@ -478,17 +343,28 @@ StimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate);
 AvgStimLength = mean(tInfo.truePresentationT(:))*1000; %Converted to ms
 StimLengthErr = mean(abs(tInfo.truePresentationT(:)-t.durStim))*1000; %Wrsp to requested stimulus length
 
+saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo'})
+
 fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(flipmisscount), ' times during the ' , ...
     '\nresponse windows. Stimulus on- and offsets were missed a total of ', num2str(StimOnsetMisses), ' and ', num2str(StimOffsetMisses), ' times, respectively.', ...
     '\nOn average, the time actually spent on screen by the stimulus was ', num2str(AvgStimLength, '%2.2f'), ' ms. The average error was ', num2str(StimLengthErr, '%3.2f'), ' ms.\n\n']);
 
 
-% LastTrialEnd = tInfo.trialOnset(end) + (t.durTrial + t.durITI);
-% while currTime < LastTrialEnd + t.durPostFix
-%     WaitSecs(0.001);
-%     currTime = GetSecs;
-% end
+%% Generate feedback at end of run
+% Compute the difference between the stimulus and response as the acute angle between the two. This is done most simply by using exponential notation.
 
+h = [];
+% h = generateFeedback();
+
+% Wait for the end of the last trial before closing the screen
+LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
+while currTime < LastTrialEnd; WaitSecs(0.001); currTime = GetSecs; end
+
+% Now it's time to wrap things up and save our data
+% This closes all textures (should be done before CloseAll to prevent PTB whining)
+  
+
+% Handle eyetracking
 if g.eyetracking
     Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ENDED']);
     Eyelink('StopRecording');
@@ -496,22 +372,26 @@ if g.eyetracking
     Eyelink('Command', 'clear_screen 0');
 end
 
+% Unload the calibration
 if d.calibrationFilepath ~= ""
     Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT);
 end
 
-Screen('CloseAll');
+% Close everything
 ShowCursor;
+Screen('Close');  
+Screen('CloseAll');
+ListenChar;
 ListenChar(0);
     
 if ~isempty(h)
-    set(h,'PaperPosition',[0 0 20 12.5]);
+    % set(h,'PaperPosition',[0 0 20 12.5]);
     % saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later
     figure(h); %Put feedback window on screen
 end
 
 if g.eyetracking            
-    fprintf('\nRetrieving eyetracker data file from host pg...');
+    fprintf('\nRetrieving eyetracker data file from host pc...');
     s = Eyelink('ReceiveFile', p.eyetrackerfile, [p.savepath, p.filename, '.edf']);
     if s < 0
         fprintf(['\nWARNING: Transfer of file ', p.eyetrackerfile, ' from host pc to ', p.savepath, p.filename, '.edf failed!', ...
@@ -519,13 +399,10 @@ if g.eyetracking
     else
         fprintf('done.\n\n');
     end
-%     fprintf(['\n\nATTENTION: Do not forget to transfer the eyetracker data file from the host pc!!', ...
-%         '\nSuggested command: Eyelink(''ReceiveFile'', ''', Parameters.eyetrackerfile, ''', ''', Parameters.savepath, 'd', datestr(now,'ddmmyy'), subj_id, '.edf'')\n\n']);
 end
 
-if ~isempty(h)
-    uiwait(h); %Wait for operator to close feedback figure before finishing (everything's already saved at this point so no risk involved).
-end
+% Wait for the operator to close the feedback figure before finishing
+if ~isempty(h); uiwait(h); end
 
 end
 
