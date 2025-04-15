@@ -13,8 +13,8 @@ function saveInFolder(data, path, filename)
 
     arguments
         data
-        path {mustBeText}
-        filename {mustBeText} = ""
+        path (1,1) string {mustBeText}
+        filename (1,1) string {mustBeText} = ""
     end
 
     % Split if path given as one variable
@@ -33,5 +33,5 @@ function saveInFolder(data, path, filename)
     % Save the data to the file
     % If no data passed, evaluate the caller's workspace to save all data
     if data == ""; evalin('caller', "save('" + path + "')");
-    else; save(path, 'data'); end
+    else; save(path, data{:}); end
 end

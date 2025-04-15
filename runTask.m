@@ -336,8 +336,7 @@ for tIdx = 1 : g.nTrials
 end
 
 %% Save data at end of run
-% Figure out the filename to save the data to, and how best to organise these
-% save(filename_mat, 'g', 's', 't', 'd', 'k', 'p', 'responseTable', 'tInfo')
+saveInFolder({g, s, t, d, k, responseTable, tInfo}, p.filename)
 
 
 %% Generate feedback at end of run

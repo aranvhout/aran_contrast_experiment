@@ -34,7 +34,7 @@ p = displayDialogue( ...
     g.showDialogue ...  % Skip actually displaying and use defaults if true
 );
 
-p.filename = generateBIDSPath(p.projectName, p.subjectNumber, p.sessionNumber, p.runNumber);  % Generate the filename for saving data
+[p.filename, p.foldername] = generateBIDSPath(p.projectName, p.subjectNumber, p.sessionNumber, p.runNumber);  % Generate the filename for saving data
 if exist(p.filename, 'file') && g.showDialogue
     errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;
@@ -102,9 +102,8 @@ catch error
     % Reset settings
     ShowCursor;
     Screen('Close');
-    Screen('CloseAll')
-    % TODO readd functionality to save in folder
-    % saveInFolder("", fullfile(g.debugSavepath, 'debugSaveFile.mat'));
+    Screen('CloseAll');
+    if g.saveDebug; saveInFolder("", fullfile(p.foldername, '!debug.mat')); end
     ListenChar;
     ListenChar(0);
     rethrow(error);

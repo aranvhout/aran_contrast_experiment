@@ -7,7 +7,6 @@ addpath('helpers')
 % --- GENERAL VARIABLES ---
 % Path variables
 c.g.savepath = "data";  % Root save folder for data (BIDS for children)
-c.g.debugFilename = "debugFile";  % Path for the debug save files to be stored
 c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 
 % Options when running
@@ -20,6 +19,7 @@ c.g.skipInitialPress = true;
 c.g.randSeed = 1;  % random seed for the experiment. if true, randomly generated each time.
 c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
 c.g.scanFrequency = 1.5;  % How often in seconds the scanner pulses
+c.g.saveDebug = false;  % Whether to save all data on force quit
 
 % Trial numbers
 c.g.nSessions = 1;          % Number of sessions per participant
