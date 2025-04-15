@@ -12,7 +12,7 @@ c.g.tmpSavepath = "tmp-data";  % Path to save temporary participant data (relati
 c.g.feedbackSavepath = "feedback";  % Path for the debug save files to be stored (relative to pp folder)
 
 % Options when running
-c.g.skipDialogue = true;  % Whether to open the initial dialogue
+c.g.showDialogue = true;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;

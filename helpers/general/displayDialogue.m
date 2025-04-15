@@ -1,10 +1,10 @@
-function p = showDialogue(dialogueName, fieldNames, prompts, defaults, skipDialogue)
+function p = displayDialogue(dialogueName, fieldNames, prompts, defaults, showDialogue)
     arguments
         dialogueName (1, :) {mustBeText}
         fieldNames (1,:) cell
         prompts (1,:) cell
         defaults (1,:) cell
-        skipDialogue (1,1) logical = false
+        showDialogue (1,1) logical
     end
     
 % Check that all arguments are the same size
@@ -14,7 +14,7 @@ if n ~= numel(prompts) || n ~= numel(defaults); error('fieldNames, prompts, and 
 % Initialise struct with default values; return struct if skip is set to true
 p = struct();
 for i = 1:n; p.(fieldNames{i}) = defaults{i}; end
-if skipDialogue == true; return; end
+if showDialogue == false; return; end
 
 % Iterate through each element (column) of paramConfig and assign types
 [types, defaultDisplays] = deal(cell(1, n));
