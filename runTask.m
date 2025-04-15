@@ -333,7 +333,7 @@ for tIdx = 1 : t.nTrials
 
     if g.reportConfidence
         [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
-        confResponseTable = [responseTable; currResponseTable];  % Append the new data to the table
+        confResponseTable = [confResponseTable; currResponseTable];  % Append the new data to the table
     end
 
 end
