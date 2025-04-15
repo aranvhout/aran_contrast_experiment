@@ -2,44 +2,47 @@
 function initialiseTask
 
 % Load in helper packages from folders
-% addpath('Local_Functions')
 addpath(genpath('helpers'))
-
 beep off  % turn off annoying MATLAB error noise
-% clear;
 
-
-%% LOAD VARIABLES
 % Load initial variables from config file
-c = config();
-
 % g = general settings
 % d = display settings
-% t = trial settings
+% t = trial timing settings
 % s = stimulus settings
 % k = keycode settings
+c = config();
 [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
-% Show the initial dialogue
-% This should ONLY be for BIDS-related data ideally.
-% So experiment, session, run, participant
-% Everything else should be worked out by run.
+% Check if trial duration is valid
+if mod(t.durTrial, g.scanFrequency)
+    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
+    return;
+end
+
+
+%% Generate BIDS-compatible filename (automatically, with manual override)
+% Initialise the filename templates according to the BIDS standard.
+[~, subjectNum, sessionNum, runNum] = findUniqueFile(g.projectNameDefault, g.nSessions, g.nRuns);
+
+% Show dialogue, allow user to override default values
 p = displayDialogue( ...
-    "Run info", ...
-    {"runNumber", "subjectID"}, ...
-    {"Run number:", "Subject ID:"}, ...
-    {1, "1"},  ...
+    "Experiment info", ...
+    {"projectName", "subjectNumber", "sessionNumber", "runNumber"}, ...
+    {"Project name:", "Subject number:", "Session number:", "Run number:"}, ...
+    {g.projectNameDefault, subjectNum, sessionNum, runNum},  ...
     g.showDialogue ...  % Skip actually displaying and use defaults if true
 );
 
-% Save the data filename
-p.filename = incrementFilename(p.runNumber, p.subjectID, g.savepath);
-
-% Check if trial duration is valid
-if mod(t.durTrial, t.scanFrequency)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, t.scanFrequency), 'Timing Error')
+p.filename = generateBIDSPath(p.projectName, p.subjectNumber, p.sessionNumber, p.runNumber);  % Generate the filename for saving data
+if exist(p.filename, 'file') && g.showDialogue
+    errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;
 end
+
+% Test if it all saves correctly
+saveInFolder("", p.filename);
+return
 
 
 %% Open Screen
@@ -104,7 +107,8 @@ catch error
     ShowCursor;
     Screen('Close');
     Screen('CloseAll')
-    saveInFolder("", fullfile(g.debugSavepath, 'debugSaveFile.mat'));
+    % TODO readd functionality to save in folder
+    % saveInFolder("", fullfile(g.debugSavepath, 'debugSaveFile.mat'));
     ListenChar;
     ListenChar(0);
     rethrow(error);

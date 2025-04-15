@@ -1,1 +1,7 @@
-circ_dist(tInfo.stimOrientation, tInfo.respOrientation)
+function test()
+    a = 2
+    subtest()
+    function subtest()
+        disp(a)
+    end
+end

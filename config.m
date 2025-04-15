@@ -6,10 +6,9 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.debugSavepath = "data/debug-files";  % Path for the debug save files to be stored
-c.g.savepath = "data/test";  % Parent save folder for data
-c.g.tmpSavepath = "tmp-data";  % Path to save temporary participant data (relative to pp folder)
-c.g.feedbackSavepath = "feedback";  % Path for the debug save files to be stored (relative to pp folder)
+c.g.savepath = "data";  % Root save folder for data (BIDS for children)
+c.g.debugFilename = "debugFile";  % Path for the debug save files to be stored
+c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 
 % Options when running
 c.g.showDialogue = true;  % Whether to open the initial dialogue
@@ -20,7 +19,12 @@ c.g.reportConfidence = true;
 c.g.skipInitialPress = true;
 c.g.randSeed = 1;  % random seed for the experiment. if true, randomly generated each time.
 c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
+c.g.scanFrequency = 1.5;  % How often in seconds the scanner pulses
 
+% Trial numbers
+c.g.nSessions = 1;          % Number of sessions per participant
+c.g.nRuns = 2;              % Number of runs per session
+c.g.nTrials = 10;           %20;  % Number of trials per run
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
@@ -35,11 +39,7 @@ c.d.font = 'Verdana';
 c.d.degTextSize = 0.75;
 
 
-% --- TRIAL VARIABLES ---
-c.t.nTrials = 10; %20;  % Number of trials per run
-c.t.scanFrequency = 1.5;  % How often in seconds the scanner pulses
-
-% Timing variables
+% --- TIMING VARIABLES ---
 c.t.durTrial = NaN;     % Duration of the trial (seconds, calculated later)
 c.t.durPreFix = 0;    % 1.5 Duration of pre-fixation, once per experiment (seconds)
 c.t.durPostFix = 0;

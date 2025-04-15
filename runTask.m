@@ -61,27 +61,27 @@ end
 tInfo = table();
 
 % Stimulus variables
-tInfo.stimOrientation = calcStimAngles(t.nTrials);      % Gabor orientations (0-2pi radians)
-tInfo.stimPhase = 2*pi * rand(t.nTrials, 1);            % Gabor phases
+tInfo.stimOrientation = calcStimAngles(g.nTrials);      % Gabor orientations (0-2pi radians)
+tInfo.stimPhase = 2*pi * rand(g.nTrials, 1);            % Gabor phases
 
 % Response variables
-tInfo.initialResponseVal = 180 * rand(t.nTrials,1);     % initial orientation of the response line
+tInfo.initialResponseVal = 180 * rand(g.nTrials,1);     % initial orientation of the response line
 
 % Assigned later
-tInfo.stimImage = repmat({[]}, t.nTrials, 1);           % stimulus images, (cells; indexed with {})
-tInfo.respOrientation = NaN(t.nTrials, 1);              % final orientation of response line
-tInfo.respTimeout = false(t.nTrials, 1);                % timeout if key held at end of response time
-tInfo.stimOnsetErrors = NaN(t.nTrials,1);
-tInfo.stimOffsetErrors = NaN(t.nTrials,1);
-tInfo.truePresentationT = NaN(t.nTrials,1);             % actual stimulus presentation time
+tInfo.stimImage = repmat({[]}, g.nTrials, 1);           % stimulus images, (cells; indexed with {})
+tInfo.respOrientation = NaN(g.nTrials, 1);              % final orientation of response line
+tInfo.respTimeout = false(g.nTrials, 1);                % timeout if key held at end of response time
+tInfo.stimOnsetErrors = NaN(g.nTrials,1);
+tInfo.stimOffsetErrors = NaN(g.nTrials,1);
+tInfo.truePresentationT = NaN(g.nTrials,1);             % actual stimulus presentation time
 
 % Confidence variables (including assigned later)
 if g.reportConfidence
-    tInfo.confOrientation = 360 * rand(t.nTrials, 1);   % starting orientation of the confidence wedge
-    tInfo.confDirection = round(rand(t.nTrials, 1));    % 0 = clockwise, 1 = counterclockwise
-    tInfo.initialConfVal = 360 * rand(t.nTrials, 1);    % starting confidence value
-    tInfo.confResponseVal = NaN(t.nTrials, 1);          % final confidence value
-    tInfo.confRespTimeout = false(t.nTrials, 1);        % timeout if key held at end of response time
+    tInfo.confOrientation = 360 * rand(g.nTrials, 1);   % starting orientation of the confidence wedge
+    tInfo.confDirection = round(rand(g.nTrials, 1));    % 0 = clockwise, 1 = counterclockwise
+    tInfo.initialConfVal = 360 * rand(g.nTrials, 1);    % starting confidence value
+    tInfo.confResponseVal = NaN(g.nTrials, 1);          % final confidence value
+    tInfo.confRespTimeout = false(g.nTrials, 1);        % timeout if key held at end of response time
 end
 
 
@@ -169,7 +169,7 @@ Screen('Flip', windowID); % Display fixation screen
 % t.durPreFix is the (one-time) duration of the fixation screen before the first trial
 % Have to transpose it so it fits into the table as a column vector
 % Can also assign the response and confidence onset times
-tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:t.nTrials) - 1)*t.durTrial)';
+tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:g.nTrials) - 1)*t.durTrial)';
 
 tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durFix;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
@@ -183,7 +183,7 @@ end
 
 
 %% Start trial
-for tIdx = 1 : t.nTrials
+for tIdx = 1 : g.nTrials
     % Get reference to current trial info, for easy accessing during this loop iteration
     tr = tInfo(tIdx, :);
     

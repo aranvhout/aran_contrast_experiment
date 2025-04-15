@@ -132,7 +132,7 @@ if ~isstruct(p)
     % Task parameters
     p.TRlength = 1.5; % TR length in seconds
     
-    t.nTrials = 20; % Number of trials per run
+    g.nTrials = 20; % Number of trials per run
     if strcmp(p.Situation,'Prisma')
         t.durPreFix = 4.5; % Duration of fixation window at the start of the run (seconds)
         t.durPostFix = 15; % Duration of fixation window at the end of the run (seconds)
