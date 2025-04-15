@@ -1,7 +1,2 @@
-function test()
-    a = 2
-    subtest()
-    function subtest()
-        disp(a)
-    end
-end
+a = 2;
+saveInFolder('data/test.mat');

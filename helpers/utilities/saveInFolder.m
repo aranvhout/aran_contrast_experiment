@@ -15,13 +15,13 @@ arguments
 end
 
 % Check if the folder exists, and create it if it doesn't
-if ~exist(folderpath, 'dir'); mkdir(folderpath); end
+folderpath = fileparts(fullpath);
+if ~exist(fullfile(pwd, folderpath), 'dir'); mkdir(folderpath); end
 
 % Save the data to the file
 % If no data passed, evaluate the caller's workspace to save all data
-if isempty(data); evalin('caller', "save('" + fullpath + "')");
-else; save(fullpath, data{:}); end
-
+command = sprintf("save('%s', '%s')", fullpath, strjoin(data, "', '"));
+evalin('caller', command);
 end
 
 % Custom validation function

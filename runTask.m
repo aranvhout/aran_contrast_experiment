@@ -336,7 +336,7 @@ for tIdx = 1 : g.nTrials
 end
 
 %% Save data at end of run
-saveInFolder(p.filename, {g, s, t, d, k, responseTable, tInfo})
+saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo'})
 
 
 %% Generate feedback at end of run
