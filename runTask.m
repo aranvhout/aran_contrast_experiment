@@ -239,17 +239,16 @@ for tIdx = 1 : t.nTrials
 
     %% Orientation response 
     % Use fix time to initialise variables ahead of the the while loop
-    rHandler = rHandler.startResponse(tr.responseOnset, tr.initialResponseVal);
+    orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
+    rHandler = rHandler.startResponse(tr.responseOnset, orientation);
     
-    % Draw initial response bar and flip to make it appear
-    Screen('DrawTexture', windowID, respTexture, [], respBB, tr.initialResponseVal)
+    % Initial flip one frame before response onset to record timing
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    tPreviousFlip = Screen('Flip', windowID, tr.responseOnset);
-    tNextFlip = tPreviousFlip + 1/d.framerate;
+    tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
     
     % Main while loop (once per frame) to get responses
-    while tNextFlip < tr.responseOffset
+    while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
         handleQuit(k.escKeyCode); % Check for quit key
         [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object
 
@@ -261,7 +260,6 @@ for tIdx = 1 : t.nTrials
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
         tPreviousFlip = Screen('Flip', windowID);
         if (tPreviousFlip - tNextFlip) >= 1/d.framerate; flipmisscount = flipmisscount + 1; end
-        tNextFlip = tPreviousFlip + 1/d.framerate;
     end
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_OFF']); end
         
