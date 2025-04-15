@@ -18,6 +18,7 @@ c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
+c.g.randSeed = true;  % random seed for the experiment. if true, randomly generated each time.
 
 
 % --- DISPLAY VARIABLES ---
@@ -111,11 +112,10 @@ c.s.respInnerRadius = hypot(fixDiam, fixDiam) / 2;
 c.t.durTrial = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
 if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
 
-% Finally we set RNG
-rng('shuffle');
-c.g.RandSeed = rng(1).Seed;
+% Finally we set RNG (and reassign seed if random) using twister algorithm
+if c.g.randSeed == true; rng('shuffle', 'twister'); c.g.RandSeed = rng(1).Seed;
+else; rng(c.g.randSeed, 'twister'); end
 end
-
 
 
 function machineConfigs = genMachineConfigs()
