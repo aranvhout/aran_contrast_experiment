@@ -64,13 +64,12 @@ tInfo.stimPhase = 2*pi * rand(t.nTrials, 1);  % Gabor phases
 tInfo.initialResponseVal = 180 * rand(t.nTrials,1);  % initial orientation of the response line
 
 % Assigned later
-tInfo.stimImage = repmat({[]}, t.nTrials, 1);  % stimulus images, (must be indexed with {})
-tInfo.tLastResponse = NaN(t.nTrials, 1);  % last keypress time (wrt trial onset)
-tInfo.tFirstResponse = NaN(t.nTrials, 1);  % first keypress time (wrt trial onset)
-tInfo.respOrientation = NaN(t.nTrials, 1);  % final orientation of the response line (wrt trial onset)
+tInfo.stimImage = repmat({[]}, t.nTrials, 1);   % stimulus images, (must be indexed with {})
+tInfo.respTimeout = false(t.nTrials, 1);    % timeout if key held at end of response time
+tInfo.respOrientation = NaN(t.nTrials, 1);      % final orientation of the response line (wrt trial onset)
 tInfo.stimOnsetErrors = NaN(t.nTrials,1);
 tInfo.stimOffsetErrors = NaN(t.nTrials,1);
-tInfo.trueStimPresentationTime = NaN(t.nTrials,1);
+tInfo.truePresentationT = NaN(t.nTrials,1);     % actual stimulus presentation time (wrt trial onset)
 
 % Confidence variables (including those assigned later)
 if g.reportConfidence
@@ -235,7 +234,7 @@ for tIdx = 1 : t.nTrials
     % Compute actual stimulus length and stimulus errors
     tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
     tInfo.stimOffsetErrors(tIdx) = stimOffsetTime - absStimFrametimes(end);
-    tInfo.trueStimPresentationTime(tIdx) = stimOffsetTime - stimOnsetTime;
+    tInfo.truePresentationT(tIdx) = stimOffsetTime - stimOnsetTime;
 
 
     %% Orientation response 
@@ -266,12 +265,10 @@ for tIdx = 1 : t.nTrials
     end
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_OFF']); end
         
-    % Final orientation needs to be converted into 180 degree space (from 360)
-    tInfo.respOrientation(tIdx) = mod(orientation, 180); 
-        
-    % If key was still pressed down, the subject wasn't done; so record a response of infinity.
-    % TODO GET FIRST AND LAST RESPONSE AT END OF RESPONSE PERIOD
-    if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.tLastResponse(tIdx) = inf; end
+    % Record the final response
+    % If key was still pressed down, record response timeout
+    tInfo.respOrientation(tIdx) = orientation;
+    if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.respTimeout(tIdx) = true; end
 
 
     %% Confidence response window
@@ -327,8 +324,6 @@ for tIdx = 1 : t.nTrials
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
-
-        % Read from KeyInfo class to take response values, and write to table:
         
         % Take final response values
         % TODO figure out why 360 - x; what does confidence mapping actually do
@@ -340,7 +335,9 @@ for tIdx = 1 : t.nTrials
         if ismember(keyInfo.state, [1, 2]), tInfo.RespEnd(tIdx) = inf; end
     end
 
-
+    disp([tInfo.respOrientation(tIdx), tInfo.respTimeout(tIdx)]);
+    % TODO Read from ResponseHandler class to take response values, and write to table!
+    % Will happen at end of trial so no need to worry about timing
 end
 
 
@@ -482,8 +479,8 @@ Screen('Close');    %This closes all textures (should be done before CloseAll to
 % Calculate
 StimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
 StimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate);
-AvgStimLength = mean(tInfo.trueStimPresentationTime(:))*1000; %Converted to ms
-StimLengthErr = mean(abs(tInfo.trueStimPresentationTime(:)-t.durStim))*1000; %Wrsp to requested stimulus length
+AvgStimLength = mean(tInfo.truePresentationT(:))*1000; %Converted to ms
+StimLengthErr = mean(abs(tInfo.truePresentationT(:)-t.durStim))*1000; %Wrsp to requested stimulus length
 
 fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(flipmisscount), ' times during the ' , ...
     '\nresponse windows. Stimulus on- and offsets were missed a total of ', num2str(StimOnsetMisses), ' and ', num2str(StimOffsetMisses), ' times, respectively.', ...

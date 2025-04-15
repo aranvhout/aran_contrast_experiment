@@ -55,13 +55,12 @@ classdef ResponseHandler
     function [orientation] = calcOrientation(obj, currTime, key)
         relTime = currTime - obj.currentStartT;  % Calculate relative time since response started
         if (relTime < 0); relTime = 0; end  % prevent clock inaccuracies from affecting
+        leftMod = 2*(key == obj.k.rightKeyCode) -1;  % Left key = -1, right key = +1
     
         % Comprised of constant scaling of exponential speed increase... really weird...
+        % Always put into range of [0-180) degrees
         dtAngle = 218 * relTime^(2.13);
-    
-        % Adjust orientation based on time of held down key
-        if key == obj.k.leftKeyCode; orientation = obj.startOrientation - dtAngle;
-        elseif key == obj.k.rightKeyCode; orientation = obj.startOrientation + dtAngle; end
+        orientation = mod(obj.startOrientation + leftMod*dtAngle, 180);
     end
 
     % Function to update the repsonse
@@ -81,7 +80,7 @@ classdef ResponseHandler
             obj.currentStartT = currTime;
 
             % Add press information to keyInfo
-            obj.updateKeyInfo(currTime, orientation, 1);  % 1 = key pressed
+            obj = obj.updateKeyInfo(currTime, orientation, 1);  % 1 = key pressed
         
 
         % If same key is still pressed down...
@@ -98,7 +97,7 @@ classdef ResponseHandler
             
             % Calculate final orientation value of movement, assign to new startOrientation, and update info
             [orientation, obj.startOrientation] = deal(obj.calcOrientation(currTime, obj.currentKey));
-            obj.updateKeyInfo(currTime, orientation, 0);  % 0 = key released
+            obj = obj.updateKeyInfo(currTime, orientation, 0);  % 0 = key released
 
             % Reset the key information
             obj.currentKey = NaN;
