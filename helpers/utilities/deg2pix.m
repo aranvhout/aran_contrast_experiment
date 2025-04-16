@@ -1,5 +1,6 @@
 function pix = deg2pix(deg, pixPerDeg, roundEven)
 %DEG2PIX Convert visual angle in degrees to pixels.
+%
 %   PIX = DEG2PIX(DEG, PIXPERDEG) converts from dva to pixels, using the provided 
 %   ratio PIXPERDEG. Rounds to the nearest even integer, ensuring stimuli can be
 %   positioned at the center of the screen (which also has an even number of pixels).

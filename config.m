@@ -18,13 +18,13 @@ c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
 c.g.randSeed = true;  % random seed for the experiment. if true, randomly generated each time.
 c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
-c.g.scanFrequency = 1.5;  % How often in seconds the scanner pulses
+c.g.scanFrequency = 0.1;  % 1.5 How often in seconds the scanner pulses
 c.g.saveDebug = false;  % Whether to save all data on force quit
 
 % Trial numbers
 c.g.nSessions = 1;          % Number of sessions per participant
 c.g.nRuns = 20;              % Number of runs per session
-c.g.nTrials = 1;            %20;  % Number of trials per run
+c.g.nTrials = 2;            %20;  % Number of trials per run
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
@@ -43,10 +43,10 @@ c.d.degTextSize = 0.75;
 c.t.durTrial = NaN;     % Duration of the trial (seconds, calculated later)
 c.t.durPreFix = 0;    % 1.5 Duration of pre-fixation, once per experiment (seconds)
 c.t.durPostFix = 0;
-c.t.durITI = 0.5;       % 1.5 Duration of inter-trial interval (seconds)
+c.t.durITI = 0;       % 1.5 Duration of inter-trial interval (seconds)
 
 c.t.durCue = 0.1;       % Duration of stimulus cue
-c.t.durStim = 1;        % 4.5? Duration of stimulus presentation (seconds)
+c.t.durStim = 0.1;        % 4.5? Duration of stimulus presentation (seconds)
 c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
 c.t.durResp = 0;        % 4.5 % Duration of match response window (seconds)
 c.t.durConf = 3;      % 4.5 % Duration of the confidence response window (seconds)

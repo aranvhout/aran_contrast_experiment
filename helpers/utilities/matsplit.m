@@ -1,5 +1,6 @@
 function varargout = matsplit(A,dim)
 %MATSPLIT Split matrix elements into separate variables.
+%
 %   VARARGOUT = MATSPLIT(A) returns each element of the array A in a
 %   separate variable defined by VARARGOUT.
 %

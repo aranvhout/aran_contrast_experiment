@@ -304,9 +304,6 @@ saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'er
 %% Generate feedback at end of run
 % Compute the difference between the stimulus and response as the acute angle between the two. This is done most simply by using exponential notation.
 
-h = [];
-% h = generateFeedback();
-
 % Wait for the end of the last trial before closing the screen
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
@@ -326,7 +323,9 @@ Screen('Close');
 Screen('CloseAll');
 ListenChar;
 ListenChar(0);
-    
+
+%% Generate feedback?
+h = generateFeedback(tInfo, d, g);
 if ~isempty(h)
     % set(h,'PaperPosition',[0 0 20 12.5]);
     % saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later

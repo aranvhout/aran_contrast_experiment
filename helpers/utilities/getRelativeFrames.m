@@ -1,5 +1,5 @@
 function [relativeFrames, nFrames] = getRelativeFrames(eventLength, framerate)
-% GETRELATIVEFRAMES calculates the relative frames for a given event length and framerate.
+%GETRELATIVEFRAMES calculates the relative frames for a given event length and framerate.
 %
 %   RELATIVEFRAMES = GETRELATIVEFRAMES(EVENTLENGTH, FRAMERATE) returns a vector of 
 %   frametimes relative to the start of the event, as well as the number of frames.
@@ -9,7 +9,7 @@ function [relativeFrames, nFrames] = getRelativeFrames(eventLength, framerate)
 %   RR 25.04.13
 
 arguments
-    eventLength (1,1) double {mustBeNumeric, mustBePositive}  % Length of the event in seconds
+    eventLength (1,1) double {mustBeNumeric, mustBeNonnegative}  % Length of the event in seconds
     framerate (1,1) double {mustBeNumeric, mustBePositive}  % Framerate in Hz
 end
 

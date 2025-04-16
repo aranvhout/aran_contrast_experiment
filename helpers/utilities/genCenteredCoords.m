@@ -1,5 +1,6 @@
 function [X, Y] = genCenteredCoords(w, h, nPoints)
-% GENCENTREDCOORDS Generate coordinate matrices centered around origin
+%GENCENTREDCOORDS Generate coordinate matrices centered around origin
+%
 %   [X, Y] = GENCENTREDCOORDS(W) generates two matrices X and Y, containing x- and 
 %   y-coordinates of point (i, j) in a square grid of size (WxW), and centered 
 %   around the origin (0,0). Each pixel is treated as a 1x1 unit with  its center at

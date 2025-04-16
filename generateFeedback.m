@@ -1,15 +1,18 @@
-function feedback = generateFeedback(d, tInfo)
+function feedback = generateFeedback(tInfo, d, g)
 
-% Initialise the figure
-h = figure('Position', d.windowRect);
-set(h,'Visible','off')
+% Initialise the figure (displaying fullscreen on experimental screen)
+screens = get(0, 'MonitorPositions');
+h = figure('Position', screens(d.screenNumber, :));
+% set(h,'Visible','off')
 
 % Calculate the behavioural error
 % Change how this works - circular toolbox function instead of custom function? Circular dist?
 % TODO FIX BUG WHEN HOLDING IT DOWN FOR EVERY TRIAL IN RUN -
 % BECAUSE REPSONSE IS NOT FINISHED, CAN'T CALCULATE BEHAVIOURAL ERROR.
-beherr = degangle([tInfo.stimOrientation, tInfo.respOrientation]);
+beherr = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
 
+% Generate the histogram
+% TODO convert to histogram call when you understand the code better
 hist_x_b = -22.5:9:22.5;
 tick_x_b = -27:9:27;
 beherrHist = hist(beherr, hist_x_b);
@@ -20,12 +23,9 @@ set(gca, 'XTick', tick_x_b, 'Box', 'Off');
 axis([min(tick_x_b) max(tick_x_b) 0 max(beherrHist)+2]);
 xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
 ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-% title(['Your score that round: ', num2str(Score)], 'FontSize', 18, 'FontWeight', 'b', 'Color', [0 0.5 0]);
-if g.computerName == "blab2"
-    title(['This run, MeanAbsErr = ' num2str(mean(abs(beherr)), '%.2f') ', SD = ' num2str(std(beherr), '%.3g'), ], 'FontSize', 14, 'FontWeight', 'b');
-else
-    title(['This run, MeanAbsErr = ' num2str(mean(abs(beherr)), '%.2f') ', SD = ' num2str(std(beherr), '%.3g'), ], 'FontSize', 20, 'FontWeight', 'b');
-end
+
+msg = sprintf('This run, MeanAbsErr = %.2f, SD = %.3g', mean(abs(beherr)), std(beherr));
+title(msg, 'FontSize', d.pixTextSize, 'FontWeight', 'b');
 
 % Confidence
 if g.reportConfidence
@@ -53,6 +53,8 @@ if g.reportConfidence
         title(['This run - Confidence, rho = ' num2str(confcorr(1,2), '%.2f')], 'FontSize', 20, 'FontWeight', 'b');
     end
 end
+
+% Get a running average of previous runs, using the BIDS functions to find data
 
 %%%%% RUNNING AVERAGE OF PREVIOUS RUNS: %%%%%
 

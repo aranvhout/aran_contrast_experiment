@@ -1,17 +1,14 @@
 function saveInFolder(fullpath, data)
-% SAVETOFILE Saves data to a file, creating the folder if it does not exist.
-%   SAVETOFILE(DATA, FULLPATH) saves at the path provided, using the final segment as the filename.
+%SAVEINFOLDER Saves data to a file, creating the folder if it does not exist.
 %
-% Inputs:
-%   data - The directory where the file should be saved. Pass ({}) to save all variables.
-%   fullpath - The full path of the file.
+%   SAVETOFILE(FULLPATH, DATA) saves data in the path provided.
 %
-% Example:
-%   saveToFile({var1, var2}, 'output/data/datafile.mat');
+%   Example:
+%   saveInFolder('output/data/datafile.mat', {var1, var2});
 
 arguments
-    fullpath (1,1) string {mustBeText}
-    data {mustBeCellArray} = {}
+    fullpath (1,1) string {mustBeText}  % Full path to save the file, including filename and extension
+    data {mustBeCellArray} = {}         % Variables to save. If empty, all variables are saved.
 end
 
 % Check if the folder exists, and create it if it doesn't
