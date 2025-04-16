@@ -1,29 +1,24 @@
 function runTask(windowID, p, configs, eyetracker, fileHandler)
-% This function runs the confidence task (method-of-adjustment design with
-% circular confidence scale) as implemented for testing 2017/08/04 - LG
 
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % Unpack parameters
 
-% Convert everything that we need to pixels explicitly
-% Makes sure all pixel values are EVEN (so they can be perfectly symmetrical on the screen)
+% Convert everything that we need to pixels explicitly (also ensures pixel values are even)
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
-% Initialise variables
-% Initialise the number of missed screen flips
+% Initialise misc variables
 errors.flipMissCount = 0;
 p.sx = 'center'; p.sy = d.windowRect(4)/1.85;
 
-% Initialise ResponseHandler object which will store information about responses
-% Also initialise the tables that will be used to store response data
-rHandler = ResponseHandler(g.nResponseRows, k); % Preallocate the response handler object
-responseTable = table(); % Preallocate the response table
+% Initialise ResponseHandlers and tables to store response information efficiently across trials
+rHandler = ResponseHandler(g.nResponseRows, k);
+responseTable = table();
 
 if g.reportConfidence
     cHandler = ResponseHandler(g.nResponseRows, k, true);
-    confResponseTable = table(); % Preallocate the confidence response table
-end % Preallocate the confidence handler object
+    confResponseTable = table();
+end
 
 
 %% Generate stimulus images to use
@@ -57,25 +52,24 @@ end
 
 
 %% Define trialInfo table which will be used to store data
+% Variables with empty values (NaN, {}) will be assigned during the experiment
 tInfo = table();
 
 % Stimulus variables
+tInfo.stimImage = repmat({[]}, g.nTrials, 1);           % stimulus images, (cells; indexed with {})
 tInfo.stimOrientation = calcStimAngles(g.nTrials);      % Gabor orientations (0-2pi radians)
 tInfo.stimPhase = 2*pi * rand(g.nTrials, 1);            % Gabor phases
-
-% Response variables
-tInfo.initialResponseVal = 180 * rand(g.nTrials,1);     % initial orientation of the response line
-
-% Assigned later
-tInfo.stimImage = repmat({[]}, g.nTrials, 1);           % stimulus images, (cells; indexed with {})
-tInfo.respOrientation = NaN(g.nTrials, 1);              % final orientation of response line
-tInfo.respTimeout = false(g.nTrials, 1);                % timeout if key held at end of response time
 tInfo.stimOnsetErrors = NaN(g.nTrials,1);
 tInfo.stimOffsetErrors = NaN(g.nTrials,1);
 tInfo.truePresentationT = NaN(g.nTrials,1);             % actual stimulus presentation time
+
+% Response variables
+tInfo.initialResponseVal = 180 * rand(g.nTrials,1);     % initial orientation of the response line
+tInfo.respOrientation = NaN(g.nTrials, 1);              % final orientation of response line
+tInfo.respTimeout = false(g.nTrials, 1);                % timeout if key held at end of response time
 tInfo.behavioralError = NaN(g.nTrials,1);               % diff between stimulus and response (degrees)
 
-% Confidence variables (including assigned later)
+% Confidence variables
 if g.reportConfidence
     tInfo.confOrientation = 360*rand(g.nTrials, 1);     % starting orientation of the confidence wedge
     tInfo.confDirection = round(rand(g.nTrials, 1));    % 0 = clockwise, 1 = counterclockwise
@@ -123,8 +117,7 @@ Screen('Flip', windowID);
 %% Assign trialOnset variables
 % Now that we have sessionStart time, calculate the exact trial onset times
 % t.durPreFix is the (one-time) duration of the fixation screen before the first trial
-% Have to transpose it so it fits into the table as a column vector
-% Can also assign the response and confidence onset times
+% We also transpose trialOnset it so it fits into the table as a column vector
 tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:g.nTrials) - 1)*t.durTrial)';
 
 tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durFix;
