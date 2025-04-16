@@ -17,7 +17,7 @@ c.g.inScanner = false;
 c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
 % TODO randseed not setting?
-c.g.randSeed = true;  % random seed for the experiment. if true, randomly generated each time.
+c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
 c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
 c.g.scanFrequency = 0.1;  % 1.5 How often in seconds the scanner pulses
 c.g.saveDebug = true;  % Whether to save all data on force quit
@@ -93,31 +93,32 @@ c.s.confLum = calcLum(c.s.confContrast, c.s.confBrightness, c.d.bgColor);  % Lum
 c.s.confDotRad = 0.1/2;  % Radius of the confidence dot (degrees)
 c.s.confDotLum = calcLum(c.s.confContrast, c.s.confDotBrightness, c.d.bgColor);  % Luminance of the confidence dot (0-255)
 
+
 % --- KEYCODE VARIABLES ---
 c.k.escKeyCode = 27;  % Key to quit the experiment
 c.k.leftKeyCode = 37;  % Key for 'rotate left' - F on most keyboards
 c.k.rightKeyCode = 39;  % Key for 'rotate right' - J on most keyboards
 
+
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
 c.g.computerName = getenv('COMPUTERNAME');
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
+    
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 c.d.pixTextSize = round(c.d.degTextSize * c.d.pixPerDeg);
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 
 % respInnerRadius set to diagonal of fixation bounding box from 0
-fixDiam = c.s.fixRad*2;
-c.s.respInnerRadius = hypot(fixDiam, fixDiam) / 2;
+c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration
 c.t.durTrial = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
 if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
-if c.g.randSeed == true; rng('shuffle', 'twister'); c.g.RandSeed = rng(1).Seed;
-else; rng(c.g.randSeed, 'twister'); end
+rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 end
 
 
