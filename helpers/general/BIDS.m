@@ -1,1 +1,0 @@
-% Function or class to handle BIDS file system syntax
