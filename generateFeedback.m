@@ -9,10 +9,10 @@ h = figure('Position', screens(d.screenNumber, :));
 % Change how this works - circular toolbox function instead of custom function? Circular dist?
 % TODO FIX BUG WHEN HOLDING IT DOWN FOR EVERY TRIAL IN RUN -
 % BECAUSE REPSONSE IS NOT FINISHED, CAN'T CALCULATE BEHAVIOURAL ERROR.
-beherr = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
 
 % Generate the histogram
 % TODO convert to histogram call when you understand the code better
+beherr = tInfo.behavioralError;
 hist_x_b = -22.5:9:22.5;
 tick_x_b = -27:9:27;
 beherrHist = hist(beherr, hist_x_b);

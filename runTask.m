@@ -74,12 +74,13 @@ tInfo.respTimeout = false(g.nTrials, 1);                % timeout if key held at
 tInfo.stimOnsetErrors = NaN(g.nTrials,1);
 tInfo.stimOffsetErrors = NaN(g.nTrials,1);
 tInfo.truePresentationT = NaN(g.nTrials,1);             % actual stimulus presentation time
+tInfo.behavioralError = NaN(g.nTrials,1);               % diff between stimulus and response (degrees)
 
 % Confidence variables (including assigned later)
 if g.reportConfidence
-    tInfo.confOrientation = 360 * rand(g.nTrials, 1);   % starting orientation of the confidence wedge
+    tInfo.confOrientation = 360*rand(g.nTrials, 1);     % starting orientation of the confidence wedge
     tInfo.confDirection = round(rand(g.nTrials, 1));    % 0 = clockwise, 1 = counterclockwise
-    tInfo.initialConfVal = 360 * rand(g.nTrials, 1);    % starting confidence value
+    tInfo.initialConfVal = 360*rand(g.nTrials, 1);      % starting confidence value
     tInfo.confResponseVal = NaN(g.nTrials, 1);          % final confidence value
     tInfo.confRespTimeout = false(g.nTrials, 1);        % timeout if key held at end of response time
 end
@@ -325,7 +326,10 @@ ListenChar;
 ListenChar(0);
 
 %% Generate feedback?
-h = generateFeedback(tInfo, d, g);
+tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
+
+% h = generateFeedback(tInfo, d, g);
+h = [];
 if ~isempty(h)
     % set(h,'PaperPosition',[0 0 20 12.5]);
     % saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later

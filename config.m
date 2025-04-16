@@ -6,20 +6,21 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.savepath = "data";  % Root save folder for data (BIDS for children)
+c.g.rootSavepath = "data";  % Root save folder for data (BIDS for children)
 c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 
 % Options when running
-c.g.showDialogue = false;  % Whether to open the initial dialogue
+c.g.showDialogue = true;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
+% TODO randseed not setting?
 c.g.randSeed = true;  % random seed for the experiment. if true, randomly generated each time.
 c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
 c.g.scanFrequency = 0.1;  % 1.5 How often in seconds the scanner pulses
-c.g.saveDebug = false;  % Whether to save all data on force quit
+c.g.saveDebug = true;  % Whether to save all data on force quit
 
 % Trial numbers
 c.g.nSessions = 1;          % Number of sessions per participant

@@ -23,18 +23,19 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-[~, subjectNum, sessionNum, runNum] = findUniqueFile(g.savepath, g.projectNameDefault, g.nSessions, g.nRuns);
+fileHandler = FileHandler(g.rootSavepath, g.projectNameDefault, g.nSessions, g.nRuns);
 
 % Show dialogue, allow user to override default values
 p = displayDialogue( ...
     "Experiment info", ...
     {"projectName", "subjectNumber", "sessionNumber", "runNumber"}, ...
     {"Project name:", "Subject number:", "Session number:", "Run number:"}, ...
-    {g.projectNameDefault, subjectNum, sessionNum, runNum},  ...
+    {g.projectNameDefault, fileHandler.subjectN, fileHandler.sessionN, fileHandler.runN},  ...
     g.showDialogue ...  % Skip actually displaying and use defaults if true
 );
 
-[p.filename, p.foldername] = generateBIDSPath(g.savepath, p.projectName, p.subjectNumber, p.sessionNumber, p.runNumber);  % Generate the filename for saving data
+% Generate the filename for saving data
+p.filename = fileHandler.genPath();  
 if exist(p.filename, 'file') && g.showDialogue
     errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;
@@ -97,7 +98,7 @@ catch error
     ShowCursor;
     Screen('Close');
     Screen('CloseAll');
-    if g.saveDebug; saveInFolder(fullfile(p.foldername, '!debug.mat')); end
+    if g.saveDebug; saveInFolder(fileHandler.genPath(fileHandler.debugPathTemplate)); end
     ListenChar;
     ListenChar(0);
     rethrow(error);
