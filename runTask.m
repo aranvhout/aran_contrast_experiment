@@ -17,12 +17,11 @@ p.sx = 'center'; p.sy = d.windowRect(4)/1.85;
 
 % Initialise ResponseHandler object which will store information about responses
 % Also initialise the tables that will be used to store response data
-% TODO add nRows (first input) to settings
-rHandler = ResponseHandler(100, k); % Preallocate the response handler object
+rHandler = ResponseHandler(g.nResponseRows, k); % Preallocate the response handler object
 responseTable = table(); % Preallocate the response table
 
 if g.reportConfidence
-    cHandler = ResponseHandler(100, k, true);
+    cHandler = ResponseHandler(g.nResponseRows, k, true);
     confResponseTable = table(); % Preallocate the confidence response table
 end % Preallocate the confidence handler object
 
@@ -99,7 +98,6 @@ end
 
 %% Display initial experiment screen
 % Handle the intiial keypress
-% TODO clean up
 if g.skipInitialPress; sessionStart = GetSecs;
 else
     msg = ["Press any key to begin", "Waiting for scanner..."];
@@ -270,10 +268,8 @@ for tIdx = 1 : g.nTrials
         if tr.confDirection; tInfo.confResponseVal(tIdx) = orientation;
         else; tInfo.confResponseVal(tIdx) = 360 - orientation; end
         
-        % TODO this code won't work because we are overriding keyInfo in the code.
         % Should work once we implement the new architecture.
         if ismember(cHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.confRespTimeout(tIdx) = inf; end
-
     end
 
     %% Use ITI time to process response data as a table
@@ -321,8 +317,8 @@ Screen('CloseAll');
 ListenChar;
 ListenChar(0);
 
-% Get the eyetracker data
-eyetracker.transfer()
+% Get the eyetracker data and save it to the eyetracker filepath
+eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
 
 
 %% Finally, generate feedback

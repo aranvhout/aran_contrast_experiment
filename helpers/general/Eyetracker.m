@@ -71,17 +71,17 @@ function endSession(obj)
     Eyelink('Command', 'clear_screen 0');
 end
 
-function transfer(obj)
+function transfer(obj, filepath)
     %TODO this shouldn't rely on savepath! we need new BIDS arguments for eyetracker file
     if ~obj.eyetracking; return; end
     
     % Retrieve, exit if worked correctly
     fprintf('\nRetrieving eyetracker data file from host pc...');
-    s = Eyelink('ReceiveFile', obj.p.eyetrackerfile, [obj.p.savepath, obj.p.filename, '.edf']);
+    s = Eyelink('ReceiveFile', obj.p.eyetrackerfile, filepath);
     if s >= 0; fprintf('done.\n'); return; end
     
     % Log failure
-    fprintf(['\nWARNING: Transfer of eyetracker file from host pc to ', obj.p.savepath, obj.p.filename, '.edf failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n']);
+    fprintf('\nWARNING: Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath);
 end
 
 end
