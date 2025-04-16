@@ -305,41 +305,28 @@ tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation
 saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'})
 
 
-%% Generate feedback at end of run
-% Compute the difference between the stimulus and response as the acute angle between the two. This is done most simply by using exponential notation.
-
+%% Finalise and close
 % Wait for the end of the last trial before closing the screen
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 eyetracker.endSession();
 
-% Now it's time to wrap things up and save our data
-% This closes all textures (should be done before CloseAll to prevent PTB whining)
-
 % Unload the calibration
-if d.calibrationFilepath ~= ""
-    Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT);
-end
+if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
 
 % Close everything
 ShowCursor;
-Screen('Close');  
+Screen('Close');  % close textures before closing screen
 Screen('CloseAll');
 ListenChar;
 ListenChar(0);
 
-%% Generate feedback?
-fig = generateFeedback(tInfo, fileHandler, d, g);
-if ~isempty(fig)
-    % set(h,'PaperPosition',[0 0 20 12.5]);
-    % saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later
-    figure(fig); %Put feedback window on screen
-end
-
+% Get the eyetracker data
 eyetracker.transfer()
 
-% Wait for the operator to close the feedback figure before finishing
-% if ~isempty(fig); uiwait(fig); end
+
+%% Finally, generate feedback
+fig = generateFeedback(fileHandler, g.nTrials, d);
 
 end
 
