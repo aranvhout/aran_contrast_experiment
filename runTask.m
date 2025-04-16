@@ -326,7 +326,7 @@ eyetracker.transfer()
 
 
 %% Finally, generate feedback
-fig = generateFeedback(fileHandler, g.nTrials, d);
+generateFeedback(fileHandler, g.nTrials, d);
 
 end
 

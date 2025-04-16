@@ -57,7 +57,8 @@ Screen('TextSize', window, d.pixTextSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
 if ~(strtrim(d.calibrationFilepath) == "")
-    load(d.calibrationFilepath, 'gamInverse', 'dacsize');
+    % load(d.calibrationFilepath, 'gamInverse', 'dacsize');
+    load(d.calibrationFilepath, 'gamInverse');
     p.amp = 0.5 * 1;  % Mean luminance of 0.5, contrast range of 1 (full range). Proobably don't need to change these
     ncolors = 255;
     mpcmaplist = zeros(256,3);

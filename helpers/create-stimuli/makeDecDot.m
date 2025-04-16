@@ -15,7 +15,7 @@ range_y = linspace(-im_r, im_r, im_r);
 
 [x,y] = meshgrid(range_x, range_y);
 
-[th,r] = cart2pol(x,y); 
+[~,r] = cart2pol(x,y); 
 
 dot = r <= dot_r;
 
