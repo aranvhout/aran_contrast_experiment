@@ -1,4 +1,4 @@
-function runTask(windowID, p, configs)
+function runTask(windowID, p, configs, eyetracker)
 % This function runs the confidence task (method-of-adjustment design with
 % circular confidence scale) as implemented for testing 2017/08/04 - LG
 
@@ -93,7 +93,7 @@ if g.eyetracking
     % TODO find out why we pass brightness as the mean, and brightness*0.5 as the amp
     gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness, s.stimMeanBrightness*0.5);
 
-    Eyetracker.sendOverlay(windowID, gabor, fixTexture)
+    eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
 
 %% Display initial experiment screen
@@ -145,7 +145,7 @@ for tIdx = 1 : g.nTrials
     tr = tInfo(tIdx, :);
     
     % Ensure eyetracker is connected at start of each trial
-    Eyetracker.checkConnection(tIdx);
+    eyetracker.checkConnection(tIdx);
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
@@ -202,7 +202,7 @@ for tIdx = 1 : g.nTrials
     orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
-    Eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
+    eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
@@ -219,7 +219,7 @@ for tIdx = 1 : g.nTrials
         tPreviousFlip = Screen('Flip', windowID);
         if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
     end
-    Eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
+    eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
         
     % Record the final response
     % If key was still pressed down, record response timeout
@@ -241,7 +241,7 @@ for tIdx = 1 : g.nTrials
         % Flip frame BEFORE confidence response to get timing
         % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
         % This means the eyelink message will be one frame out, but that's fine
-        Eyetracker.message(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
+        eyetracker.message(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
 
         % Main while loop to get confidence response
         while (tPreviousFlip + 1/d.framerate) < tr.confOffset
@@ -260,7 +260,7 @@ for tIdx = 1 : g.nTrials
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
         end
         
-        Eyetracker.message(tIdx, 'CONFIDENCE_OFF');
+        eyetracker.message(tIdx, 'CONFIDENCE_OFF');
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
         
@@ -310,7 +310,7 @@ h = [];
 % Wait for the end of the last trial before closing the screen
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
-Eyetracker.endSession();
+eyetracker.endSession();
 
 % Now it's time to wrap things up and save our data
 % This closes all textures (should be done before CloseAll to prevent PTB whining)
@@ -333,7 +333,7 @@ if ~isempty(h)
     figure(h); %Put feedback window on screen
 end
 
-Eyetracker.transfer()
+eyetracker.transfer()
 
 % Wait for the operator to close the feedback figure before finishing
 if ~isempty(h); uiwait(h); end
