@@ -4,6 +4,7 @@ function initialiseTask
 % Load in helper packages from folders
 addpath(genpath('helpers'))
 beep off  % turn off annoying MATLAB error noise
+close all
 
 % Load initial variables from config file
 % g = general settings
