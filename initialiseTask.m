@@ -6,11 +6,14 @@ addpath(genpath('helpers'))
 beep off  % turn off annoying MATLAB error noise
 
 % Load initial variables from config file
+% SETTINGS VARIABLES ARE GLOBAL, but it's worth being able to access them from subfunctions etc. I tried passing them individually to every function for a while, but it makes the code messy and harder to read.
+
 % g = general settings
 % d = display settings
 % t = trial timing settings
 % s = stimulus settings
 % k = keycode settings
+global g d t s k p
 c = config();
 [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
@@ -89,15 +92,8 @@ catch error
     % Unload the lookup table
     if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, d.HardwareCLUT); end
 
-    % Abort eyetracking session
-    if g.eyetracking
-        Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ABORTED']);
-        if Eyelink('CheckRecording')==0
-            Eyelink('StopRecording');
-        end
-        Eyelink('CloseFile');
-        Eyelink('Command', 'clear_screen 0');
-    end
+    % Abort eyetracking session if running
+    Eyetracker.abort();
 
     % Reset settings
     ShowCursor;

@@ -13,7 +13,7 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 % Initialise variables
 % Initialise the number of missed screen flips
 errors.flipMissCount = 0;
-sx = 'center'; sy = d.windowRect(4)/1.85;
+p.sx = 'center'; p.sy = d.windowRect(4)/1.85;
 
 % Initialise ResponseHandler object which will store information about responses
 % Also initialise the tables that will be used to store response data
@@ -85,53 +85,16 @@ if g.reportConfidence
 end
 
 
-%% Prepare eyetracker
-% TODO Originally set to only call if g.inScanner... figure out if you still need this
+%% Send eyetracker overlay image
 if g.eyetracking
-    if ~Eyelink('IsConnected'); error('Eyetracker disconnected.'); end
-    
-    % Initialise eyetracker file name
-    % This file has a different name from the data files because Eyelink does not allow more than 9 characters
-    % TODO Should probably move this to config? 
-    p.eyetrackerfile = ['CN', p.SubjectID, sprintf('%03d', p.runNumber)];
-    el = EyelinkInitDefaults(windowID);
-    el.callback = [];
-
-    %         msg = 'Eyetracker detected. Press ''D'' to perform Drift Correction, or any other key to skip this step.';
-    %         DrawFormattedText(wptr, msg, sx, sy, 255, wa);
-    %         if Parameters.Situation==1, Screen('DrawTexture', wptr, fixTexture, [], fixRect); end
-    %         Screen('Flip', wptr);
-    %         [s, keyCode] = KbWait(-1, 2); %-1 ensures only keyboard responses are listened to
-    %         if any(strcmp(KbName(keyCode), 'd'))
-    %             Screen('DrawTexture', wptr, fixTexture, [], fixRect);
-    %             Screen('Flip', wptr);
-    %             [fixX, fixY] = RectCenter(fixRect);
-    %             EyelinkDoDriftCorrection(el, fixX, fixY, 0); %draw = 0 i.e. we're drawing our own target
-    %         end
-
-    msg = 'Generating video overlay image...';
-    DrawFormattedText(windowID, msg, sx, sy, 255);
+    DrawFormattedText(windowID, 'Generating video overlay image...', p.sx, p.sy, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
-
-    % Generate target image to send to Eyelink PC for fixation overlay (use still image of first Gabor)
-    % Must be done now because image transfer during recording is not supported
     % TODO find out why we pass brightness as the mean, and brightness*0.5 as the amp
-    gabor = createGaborImage(stimSpatialFrequency, tInfo.stimOrientation(1), tInfo.stimPhase(1), 0, opacityMask, s.stimMeanBrightness, s.stimMeanBrightness*0.5);
-    
-    % Create the texture and draw to offscreen window
-    tmpWindowID = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, d.windowRect);
-    gaborTexture = Screen('MakeTexture', tmpWindowID, gabor);  % TODO Originally used windowID as id, might need to change back? 
-    Screen('DrawTexture', tmpWindowID, gaborTexture);
-    Screen('DrawTexture', tmpWindowID, fixTexture, [], fixBb);
+    gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness, s.stimMeanBrightness*0.5);
 
-    eyetrackerOverlay = Screen('GetImage', tmpWindowID);
-    Screen('Close', [et_stim_tex, tmpWindowID]);
-    imwrite(eyetrackerOverlay, 'etimg.bmp', 'bmp');
-    status = Eyelink('ImageTransfer', './etimg.bmp', [], [], [], [], [], [], 16); %For some reason this only works if we put the ./
-    if status ~= 0, fprintf('\nWARNING: Failed to transfer target image to Eyelink display Pg.\n'); end %This is not serious enough to crash the program
+    Eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
-
 
 %% Display initial experiment screen
 % Handle the intiial keypress
@@ -139,7 +102,7 @@ end
 if g.skipInitialPress; sessionStart = GetSecs;
 else
     msg = ["Press any key to begin", "Waiting for scanner..."];
-    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), sx, sy, 255);
+    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), p.sx, p.sy, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
@@ -153,7 +116,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
+Eyelink.startSession();
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
@@ -182,13 +145,7 @@ for tIdx = 1 : g.nTrials
     tr = tInfo(tIdx, :);
     
     % Ensure eyetracker is connected at start of each trial
-    if g.eyetracking
-        if ~Eyelink('IsConnected'); error('Eyetracker disconnected.');
-        elseif Eyelink('CheckRecording') == -1; error('Eyetracker recording interrupted.'); end
-
-        % Doesn't get into the recording afaik, just shows an informative message on the host pc
-        Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(p.runNumber), ', TRIAL: ', num2str(tIdx), '"']); 
-    end
+    Eyetracker.checkConnection(tIdx);
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
@@ -217,7 +174,7 @@ for tIdx = 1 : g.nTrials
         if firstFlip
             stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
             absStimFrametimes = stimOnsetTime + relStimFrametimes;
-            if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.STIMULUS_ON']); end
+            Eyelink.message(tIdx, 'STIM_ON'); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -232,7 +189,7 @@ for tIdx = 1 : g.nTrials
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.STIMULUS_OFF']); end
+    Eyelink.stimOff(tIdx);
 
     % Compute actual stimulus length and stimulus errors
     tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
@@ -245,7 +202,7 @@ for tIdx = 1 : g.nTrials
     orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
-    if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_ON']); end
+    Eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
@@ -262,7 +219,7 @@ for tIdx = 1 : g.nTrials
         tPreviousFlip = Screen('Flip', windowID);
         if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
     end
-    if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_OFF']); end
+    Eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
         
     % Record the final response
     % If key was still pressed down, record response timeout
@@ -284,7 +241,7 @@ for tIdx = 1 : g.nTrials
         % Flip frame BEFORE confidence response to get timing
         % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
         % This means the eyelink message will be one frame out, but that's fine
-        if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_ON']); end
+        Eyetracker.message(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
 
         % Main while loop to get confidence response
         while (tPreviousFlip + 1/d.framerate) < tr.confOffset
@@ -303,7 +260,7 @@ for tIdx = 1 : g.nTrials
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
         end
         
-        if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
+        Eyetracker.message(tIdx, 'CONFIDENCE_OFF');
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
         
@@ -353,18 +310,10 @@ h = [];
 % Wait for the end of the last trial before closing the screen
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
+Eyetracker.endSession();
 
 % Now it's time to wrap things up and save our data
 % This closes all textures (should be done before CloseAll to prevent PTB whining)
-  
-
-% Handle eyetracking
-if g.eyetracking
-    Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_ENDED']);
-    Eyelink('StopRecording');
-    Eyelink('CloseFile');
-    Eyelink('Command', 'clear_screen 0');
-end
 
 % Unload the calibration
 if d.calibrationFilepath ~= ""
@@ -384,16 +333,7 @@ if ~isempty(h)
     figure(h); %Put feedback window on screen
 end
 
-if g.eyetracking            
-    fprintf('\nRetrieving eyetracker data file from host pc...');
-    s = Eyelink('ReceiveFile', p.eyetrackerfile, [p.savepath, p.filename, '.edf']);
-    if s < 0
-        fprintf(['\nWARNING: Transfer of file ', p.eyetrackerfile, ' from host pc to ', p.savepath, p.filename, '.edf failed!', ...
-            '\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n']);
-    else
-        fprintf('done.\n\n');
-    end
-end
+Eyetracker.transfer()
 
 % Wait for the operator to close the feedback figure before finishing
 if ~isempty(h); uiwait(h); end
