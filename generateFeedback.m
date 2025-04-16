@@ -20,22 +20,23 @@ genHistSubplot(subplot(1, 2, 2), behavErrors, 'All runs');
 % Show the figure
 figure(fig);
 
-
 % Subfunction to generate the histogram subplot
-function fig = genHistSubplot(ax, behavError, runTxt)
-    binCenters = -22.5:9:22.5;
+function genHistSubplot(ax, behavError, runTxt)
     binEdges = -27:9:27;
 
-    % Initialise the histogram
-    fig = hist(behavError, binCenters);
-    axes(ax);  % activate passed axes
-    bar(binCenters, fig);
-    set(gca, 'XTick', binEdges, 'Box', 'Off');
-    axis([min(binEdges) max(binEdges) 0 max(fig)+2]);
+    % initialise histogram
+    axes(ax)  % activate passed axes
+    h = histogram(behavError, binEdges, 'FaceColor', 'b', 'EdgeColor', 'k');
+    
+    % format axes
+    set(gca, 'XTick', binEdges, 'Box', 'off');
+    axis([min(binEdges) max(binEdges) 0 max(h.Values)+2]);
     xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
     ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-    
+
+    % title
     msg = sprintf('%s, MeanAbsErr = %.2f, SD = %.3g', runTxt, mean(abs(behavError)), std(behavError));
     title(msg, 'FontSize', d.pixTextSize, 'FontWeight', 'b');
 end
+
 end
