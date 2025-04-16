@@ -32,24 +32,27 @@ methods
 
     end
 
-    function [obj] = findNextFile(obj, nSessions, nRuns)
-    % TODO check if this works just reassigning the class variables directly
-    arguments
-        obj (1,1) FileHandler
-        nSessions (1,1) double {mustBeInteger, mustBePositive}
-        nRuns (1,1) double {mustBeInteger, mustBePositive}
-    end
-    
     % Iterate through possible files until a unique one is found
-    sbN = obj.subjectN; ssN = obj.sessionN; rnN = obj.runN;
-    while exist(obj.genPath(obj.matPathTemplate, sbN, ssN, rnN), 'file')
-        if rnN < nRuns; rnN = rnN + 1;
-        elseif ssN < nSessions; rnN = 1; ssN = ssN + 1;
-        else; rnN = 1; ssN = 1; sbN = sbN + 1;
+    function [obj] = findNextFile(obj, nSessions, nRuns)
+        while exist(obj.genPath(obj.matPathTemplate, obj.subjectN, obj.sessionN, obj.runN), 'file')
+            if obj.runN < nRuns; obj.runN = obj.runN + 1;
+            elseif obj.sessionN < nSessions; obj.runN = 1; obj.sessionN = obj.sessionN + 1;
+            else; obj.runN = 1; obj.sessionN = 1; obj.subjectN = obj.subjectN + 1;
+            end
         end
     end
-    obj.subjectN = sbN; obj.sessionN = ssN; obj.runN = rnN;
+
+    % Find all behavioural paths in the current session
+    function [paths] = allPathsInSession(obj)
+        paths = strings(1, obj.runN);
+        for i = 1:obj.runN
+            path = obj.genPath(obj.matPathTemplate, obj.subjectN, obj.sessionN, i);
+            if ~exist(path, 'file'); warning('Data for previous run %.1f not found', i); continue; end
+            paths(i) = path;
+        end
+        paths = paths(~cellfun('isempty', paths));
     end
+
     
     function [path] = genPath(obj, fileTemplate, subjectN, sessionN, runN)
         arguments
@@ -59,6 +62,7 @@ methods
             sessionN (1,1) double {mustBeInteger, mustBePositive} = obj.sessionN
             runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
         end
+
         folderpath = sprintf(obj.folderpathTemplate, obj.rootFolder, obj.projectName, subjectN, sessionN);
         filename = sprintf(fileTemplate, subjectN, sessionN, obj.projectName, runN);
         path = fullfile(folderpath, filename);

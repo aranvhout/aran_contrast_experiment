@@ -10,7 +10,7 @@ c.g.rootSavepath = "data";  % Root save folder for data (BIDS for children)
 c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 
 % Options when running
-c.g.showDialogue = true;  % Whether to open the initial dialogue
+c.g.showDialogue = false;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;

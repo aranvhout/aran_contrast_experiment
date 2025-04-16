@@ -1,8 +1,8 @@
-function feedback = generateFeedback(tInfo, d, g)
+function fig = generateFeedback(tInfo, fileHandler, d, g)
 
 % Initialise the figure (displaying fullscreen on experimental screen)
 screens = get(0, 'MonitorPositions');
-h = figure('Position', screens(d.screenNumber, :));
+fig = figure('Position', screens(d.screenNumber, :));
 % set(h,'Visible','off')
 
 % Calculate the behavioural error
@@ -54,54 +54,27 @@ if g.reportConfidence
     end
 end
 
-% Get a running average of previous runs, using the BIDS functions to find data
-
-%%%%% RUNNING AVERAGE OF PREVIOUS RUNS: %%%%%
-
-%Load the BEs & Confs from previous runs, if they exist. Append the data
-%from the current run, and remove any runs that exceed the N back that we
-%want to go with our running average.
-
-BEs = [];
-Confs = [];
-tmpfilename = ['tmp', datestr(now, 'ddmmyy'), p.subjectID];
-% filesep doesn't exist?
-% UNCOMMENT WHEN YOU KNOW WHAT IT DOES
-% if exist(['tmp', filesep, tmpfilename, '.mat'], 'file')
-%     load(['tmp', filesep, tmpfilename], 'BEs','Confs');
-% end
-
-BEs = [BEs, beherr];
-if g.reportConfidence
-    Confs = [Confs, conf];
-else; Confs = [Confs, nan(size(beherr))];
+% Want to return all data files from previous runs
+paths = fileHandler.allPathsInSession();
+nRuns = numel(paths) + 1;  % +1 for current run
+behavErrors = NaN(1, g.nTrials*nRuns);
+for i = 1 : nRuns - 1
+    behavErrors((i-1)*g.nTrials + 1: i*g.nTrials) = load(paths(i), 'tInfo').tInfo.behavioralError;
 end
-% save(['tmp', filesep, tmpfilename], 'BEs','Confs');  % uncomment later
+behavErrors(end - g.nTrials + 1 : end) = tInfo.behavioralError;  % append current trial
 
-while size(BEs,2) > 3
-    BEs(:,1) = []; %We'll assume here that the sizes of these variables are locked together
-end
-while size(Confs,2) > 3
-    Confs(:,1) = []; %We'll assume here that the sizes of these variables are locked together
-end
-nruns_be = size(BEs, 2);
-nruns_conf = size(Confs, 2);
-
-% Behavioral errors
-BEs = reshape(BEs, numel(BEs), 1);
-beherrHist = hist(BEs, hist_x_b);
-
+% Plot the behavioural errors for all runs
+%TO DO recalculate nruns_be
+beherrHist = hist(behavErrors, hist_x_b);
 subplot(2,2,2);
 bar(hist_x_b, beherrHist);
 set(gca, 'XTick', tick_x_b, 'Box', 'Off');
 axis([min(tick_x_b) max(tick_x_b) 0 max(beherrHist)+2]);
-xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
-ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
-if g.computerName == "blab2"
-    title(['Last ', num2str(nruns_be), ' runs, MeanAbsErr = ' num2str(mean(abs(BEs)), '%.2f') ', SD = ', num2str(std(BEs), '%.3g')], 'FontSize', 14, 'FontWeight', 'b');
-else
-    title(['Last ', num2str(nruns_be), ' runs, MeanAbsErr = ' num2str(mean(abs(BEs)), '%.2f') ', SD = ', num2str(std(BEs), '%.3g')], 'FontSize', 20, 'FontWeight', 'b');
-end
+xlabel('Deviation (deg.)', 'FontSize', d.pixTextSize, 'FontWeight', 'b');
+ylabel('Count', 'FontSize', d.pixTextSize, 'FontWeight', 'b');
+
+msg = sprintf('Last %.1f runs, MeanAbsErr = %.2f, SD = %.3g', nRuns, mean(abs(beherr)), std(beherr));
+title(msg, 'FontSize', d.pixTextSize, 'FontWeight', 'b');
 
 % Confidence
 if g.reportConfidence
@@ -110,7 +83,7 @@ if g.reportConfidence
     
     conf_bin_edge = quantile(Confs,2);
     [~,conf_bins] = histc(Confs,[0 conf_bin_edge 360]);
-    behvar_conf = [circ_std_deg(BEs(conf_bins==1)) ; circ_std_deg(BEs(conf_bins==2)) ; circ_std_deg(BEs(conf_bins==3))];
+    behvar_conf = [circ_std_deg(behavErrors(conf_bins==1)) ; circ_std_deg(behavErrors(conf_bins==2)) ; circ_std_deg(behavErrors(conf_bins==3))];
     means_conf = [mean(Confs(conf_bins==1)) ; mean(Confs(conf_bins==2)) ; mean(Confs(conf_bins==3))];
     confcorr = corr([means_conf , real(behvar_conf)],'type','Spearman');
     
@@ -126,4 +99,5 @@ if g.reportConfidence
         title(['Last ', num2str(nruns_conf), ' runs - Confidence, rho = ' num2str(confcorr(1,2), '%.2f')], 'FontSize', 20, 'FontWeight', 'b');
     end
 end
+
 end

@@ -81,7 +81,7 @@ eyetracker = Eyetracker(p, d, g.eyetracking);
 %% Call task script
 try
     % Run task, pass in window and all settings arguments
-    runTask(window, p, {g, d, t, s, k}, eyetracker);
+    runTask(window, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
 catch error
     disp(error);

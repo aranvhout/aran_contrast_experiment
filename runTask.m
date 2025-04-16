@@ -1,4 +1,4 @@
-function runTask(windowID, p, configs, eyetracker)
+function runTask(windowID, p, configs, eyetracker, fileHandler)
 % This function runs the confidence task (method-of-adjustment design with
 % circular confidence scale) as implemented for testing 2017/08/04 - LG
 
@@ -297,6 +297,9 @@ errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 10
 
 fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(errors.flipMissCount), ' times during the response windows.\nStimulus on- and offsets were missed a total of ', num2str(errors.stimOnsetMisses), ' and ', num2str(errors.stimOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgStimLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgStimLengthError, '%3.2f'), ' ms.\n\n']);
 
+% Also calculate the behavioural error to use for feedback
+tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
+
 
 %% Save data
 saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'})
@@ -326,20 +329,17 @@ ListenChar;
 ListenChar(0);
 
 %% Generate feedback?
-tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
-
-% h = generateFeedback(tInfo, d, g);
-h = [];
-if ~isempty(h)
+fig = generateFeedback(tInfo, fileHandler, d, g);
+if ~isempty(fig)
     % set(h,'PaperPosition',[0 0 20 12.5]);
     % saveas(h, fullfile(p.savepath, [p.filename, '_feedback.png'])); %Save the feedback figure so that we can easily look back at the participant's performance later
-    figure(h); %Put feedback window on screen
+    figure(fig); %Put feedback window on screen
 end
 
 eyetracker.transfer()
 
 % Wait for the operator to close the feedback figure before finishing
-if ~isempty(h); uiwait(h); end
+% if ~isempty(fig); uiwait(fig); end
 
 end
 
