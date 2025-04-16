@@ -12,7 +12,7 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 
 % Initialise variables
 % Initialise the number of missed screen flips
-flipmisscount = 0;
+errors.flipMissCount = 0;
 [sx, sy] = deal(50);
 
 % Initialise ResponseHandler object which will store information about responses
@@ -266,7 +266,7 @@ for tIdx = 1 : g.nTrials
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
         tPreviousFlip = Screen('Flip', windowID);
-        if (tPreviousFlip - tNextFlip) >= 1/d.framerate; flipmisscount = flipmisscount + 1; end
+        if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
     end
     if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.MATCH_OFF']); end
         
@@ -306,7 +306,7 @@ for tIdx = 1 : g.nTrials
             
             % Flip screen, check for missed flips and update the tNextFlip predicted value
             tPreviousFlip = Screen('Flip', windowID);
-            if (tPreviousFlip - tNextFlip) >= 1/d.framerate, flipmisscount = flipmisscount + 1; end
+            if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
         end
         
         if g.eyetracking, Eyelink('Message', ['TRIAL_', num2str(tIdx), '.CONF_OFF']); end
@@ -335,19 +335,19 @@ for tIdx = 1 : g.nTrials
 
 end
 
-%% Save data at end of run
 
-% Calculate
-StimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); %It's only a miss when Flip picked the wrong frame, not when the next frame happened to be far away.
-StimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate);
-AvgStimLength = mean(tInfo.truePresentationT(:))*1000; %Converted to ms
-StimLengthErr = mean(abs(tInfo.truePresentationT(:)-t.durStim))*1000; %Wrsp to requested stimulus length
+%% Calculate timing errors
+% Calculate errors in the timing of the stimulus onsets and offsets (when gap between frames was longer than frame time)
+errors.stimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); 
+errors.stimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate); 
+errors.avgStimLength = mean(tInfo.truePresentationT(:)) * 1000;  % in ms
+errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;  % with respect to requested stimulus length
 
-saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo'})
+fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(errors.flipMissCount), ' times during the response windows.\nStimulus on- and offsets were missed a total of ', num2str(errors.stimOnsetMisses), ' and ', num2str(errors.stimOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgStimLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgStimLengthError, '%3.2f'), ' ms.\n\n']);
 
-fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(flipmisscount), ' times during the ' , ...
-    '\nresponse windows. Stimulus on- and offsets were missed a total of ', num2str(StimOnsetMisses), ' and ', num2str(StimOffsetMisses), ' times, respectively.', ...
-    '\nOn average, the time actually spent on screen by the stimulus was ', num2str(AvgStimLength, '%2.2f'), ' ms. The average error was ', num2str(StimLengthErr, '%3.2f'), ' ms.\n\n']);
+
+%% Save data
+saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'})
 
 
 %% Generate feedback at end of run

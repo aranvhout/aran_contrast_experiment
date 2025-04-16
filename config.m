@@ -24,7 +24,7 @@ c.g.saveDebug = false;  % Whether to save all data on force quit
 % Trial numbers
 c.g.nSessions = 1;          % Number of sessions per participant
 c.g.nRuns = 2;              % Number of runs per session
-c.g.nTrials = 2;            %20;  % Number of trials per run
+c.g.nTrials = 10;            %20;  % Number of trials per run
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
@@ -126,10 +126,11 @@ function machineConfigs = genMachineConfigs()
     rh.g.skipSync = 2;
     rh.d.framerate = 120;
     rh.d.screenNumber = 2;
-
+    
     % DCCN Laptop (DCCNLPT185)
     dccn.g.eyetracking = false;
     dccn.g.skipSync = 2;
+    dccn.d.screenNumber = 1;
 
     % Prisma test machine (NOT SURE ABOUT NAME)
     prisma.k.leftKeyCode = 35;
