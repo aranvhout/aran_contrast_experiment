@@ -1,4 +1,4 @@
-function [image] = createGaborImage(radius, frequency, angle, phase, mask, mean, amp)
+function [image] = createGaborImage(frequency, angle, phase, radius, mask, mean, amp)
 % CREATEGABOR  Create a Gabor grating pattern
 %
 %   [IMAGE] = createGabor(RADIUS, FREQUENCY, ANGLE, PHASE, MEAN, AMP, MASK) creates a 
@@ -12,15 +12,15 @@ function [image] = createGaborImage(radius, frequency, angle, phase, mask, mean,
 %   RR 25.04.13
 
 arguments
-    radius (1, 1) {mustBeNumeric}       % Gabor radius (pixels)
     frequency (1, 1) {mustBeNumeric}    % Grating frequency (cycles/pixel)
     angle (1, 1) {mustBeNumeric}        % Angle of grating in degrees, from positive vertical
     phase (1, 1) {mustBeNumeric}        % Phase of the sine wave
+    radius (1, 1) {mustBeNumeric}       % Gabor radius (pixels). If 0, uses size of the mask (/2).
     mask (:, :) {mustBeNumeric} = []    % Mask to apply to the Gabor (optional)
     mean (1, 1) {mustBeNumeric} = 0     % Mean intensity level of Gabor
     amp (1, 1) {mustBeNumeric} = 1      % Amplitude of the sine wave
 end
-    width = 2 * radius;  % image width
+    if radius == 0; width = size(mask, 1); else; width = 2 * radius; end  % image width
 
     % Assign default value to mask and check it is the same size as our meshgrid
     if isempty(mask); mask = ones(width, width); end

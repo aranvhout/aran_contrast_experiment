@@ -85,8 +85,9 @@ if g.reportConfidence
 end
 
 
-%% Prepare eyetracker, if in scanner
-if g.inScanner && g.eyetracking
+%% Prepare eyetracker
+% TODO Originally set to only call if g.inScanner... figure out if you still need this
+if g.eyetracking
     if ~Eyelink('IsConnected'); error('Eyetracker disconnected.'); end
     
     % Initialise eyetracker file name
@@ -113,27 +114,22 @@ if g.inScanner && g.eyetracking
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
-    %Generate a target image to send to the Eyelink host pc for fixation overlay. This has to be done before we start recording because image transfer during recording is not supported
-    gabor = createGaborImage(stimOuterRad, stimSpatialFrequency, tInfo.stimOrientation(1), tInfo.stimPhase(1), opacityMask);
+    % Generate target image to send to Eyelink PC for fixation overlay (use still image of first Gabor)
+    % Must be done now because image transfer during recording is not supported
+    % TODO find out why we pass brightness as the mean, and brightness*0.5 as the amp
+    gabor = createGaborImage(stimSpatialFrequency, tInfo.stimOrientation(1), tInfo.stimPhase(1), 0, opacityMask, s.stimMeanBrightness, s.stimMeanBrightness*0.5);
+    
+    % Create the texture and draw to offscreen window
+    tmpWindowID = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, d.windowRect);
+    gaborTexture = Screen('MakeTexture', tmpWindowID, gabor);  % TODO Originally used windowID as id, might need to change back? 
+    Screen('DrawTexture', tmpWindowID, gaborTexture);
+    Screen('DrawTexture', tmpWindowID, fixTexture, [], fixBb);
 
-    et_stim = gabor*s.stimMeanBrightness*0.5 + s.stimMeanBrightness;
-    oswptr = Screen('OpenOffscreenWindow', p.ScrNum, d.bgColor, d.windowRect);
-    et_stim_tex = Screen('MakeTexture', windowID, et_stim);
-    Screen('DrawTexture', oswptr, et_stim_tex)
-    Screen('DrawTexture', oswptr, fixTexture, [], fixBb);
-    etimg = Screen('GetImage', oswptr);
-    Screen('Close', [et_stim_tex, oswptr]);
-    imwrite(etimg, 'etimg.bmp', 'bmp');
+    eyetrackerOverlay = Screen('GetImage', tmpWindowID);
+    Screen('Close', [et_stim_tex, tmpWindowID]);
+    imwrite(eyetrackerOverlay, 'etimg.bmp', 'bmp');
     status = Eyelink('ImageTransfer', './etimg.bmp', [], [], [], [], [], [], 16); %For some reason this only works if we put the ./
-    if status ~= 0, fprintf('\nWARNING: Failed to transfer target image to Eyelink display Pg.\n'); end %This is not serious enough to crash the programme
-elseif g.inScanner
-    msg = 'No eyetracker detected. Continue anyway? (y/n)';
-    DrawFormattedText(windowID, msg, sx, sy, 255);
-    Screen('Flip', windowID);
-    [s, keyCode] = KbWait(-1, 2); %#ok<*ASGLU>
-    if any(strcmp(KbName(keyCode), 'n'))
-        error('Execution terminated by user.');
-    end
+    if status ~= 0, fprintf('\nWARNING: Failed to transfer target image to Eyelink display Pg.\n'); end %This is not serious enough to crash the program
 end
 
 
@@ -195,7 +191,7 @@ for tIdx = 1 : g.nTrials
     end
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
-    tInfo.stimImage{tIdx} = createGaborImage(stimOuterRad, stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, opacityMask);
+    tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
     stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
 
     % Initialise response handlers
