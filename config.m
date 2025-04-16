@@ -9,6 +9,11 @@ addpath('helpers')
 c.g.rootSavepath = "data";  % Root save folder for data (BIDS for children)
 c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 
+% Trial numbers
+c.g.nSessions = 1;           % Number of sessions per participant
+c.g.nRuns = 20;              % Number of runs per session
+c.g.nTrials = 60;            % Number of trials per run
+
 % Options when running
 c.g.showDialogue = false;  % Whether to open the initial dialogue
 c.g.skipSync = 0;
@@ -16,17 +21,14 @@ c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
 c.g.skipInitialPress = true;
-% TODO randseed not setting?
+
+% Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
-c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
 c.g.scanFrequency = 0.1;  % 1.5 How often in seconds the scanner pulses
 c.g.saveDebug = true;  % Whether to save all data on force quit
 c.g.nResponseRows = 100;  % Number of rows in the response matrix (for logging)
+c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
 
-% Trial numbers
-c.g.nSessions = 1;          % Number of sessions per participant
-c.g.nRuns = 20;              % Number of runs per session
-c.g.nTrials = 2;            %20;  % Number of trials per run
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
@@ -104,7 +106,7 @@ c.k.rightKeyCode = 39;  % Key for 'rotate right' - J on most keyboards
 c.g.computerName = getenv('COMPUTERNAME');
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
-    
+
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 c.d.pixTextSize = round(c.d.degTextSize * c.d.pixPerDeg);
