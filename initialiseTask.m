@@ -75,11 +75,11 @@ end
 HideCursor;
 ListenChar(2);
 
+eyetracker = Eyetracker(p, d, g.eyetracking);
 
 %% Call task script
 try
     % Run task, pass in window and all settings arguments
-    eyetracker = Eyetracker(p, d, g.isEyetracking);
     runTask(window, p, {g, d, t, s, k}, eyetracker);
 
 catch error

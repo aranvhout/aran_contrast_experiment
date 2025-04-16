@@ -23,8 +23,8 @@ c.g.saveDebug = false;  % Whether to save all data on force quit
 
 % Trial numbers
 c.g.nSessions = 1;          % Number of sessions per participant
-c.g.nRuns = 2;              % Number of runs per session
-c.g.nTrials = 10;            %20;  % Number of trials per run
+c.g.nRuns = 20;              % Number of runs per session
+c.g.nTrials = 1;            %20;  % Number of trials per run
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor

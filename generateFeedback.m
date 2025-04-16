@@ -1,4 +1,4 @@
-function feedback = generateFeedback()
+function feedback = generateFeedback(d, tInfo)
 
 % Initialise the figure
 h = figure('Position', d.windowRect);

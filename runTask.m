@@ -116,7 +116,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-Eyelink.startSession();
+eyetracker.startSession();
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
@@ -174,7 +174,7 @@ for tIdx = 1 : g.nTrials
         if firstFlip
             stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
             absStimFrametimes = stimOnsetTime + relStimFrametimes;
-            Eyelink.message(tIdx, 'STIM_ON'); % Send message to eyetracker
+            eyetracker.message(tIdx, 'STIM_ON'); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -189,7 +189,7 @@ for tIdx = 1 : g.nTrials
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    Eyelink.stimOff(tIdx);
+    eyetracker.message(tIdx, 'STIM_OFF');
 
     % Compute actual stimulus length and stimulus errors
     tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
@@ -240,7 +240,7 @@ for tIdx = 1 : g.nTrials
             
         % Flip frame BEFORE confidence response to get timing
         % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
-        % This means the eyelink message will be one frame out, but that's fine
+        % This means the eyetracker message will be one frame out, but that's fine
         eyetracker.message(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
 
         % Main while loop to get confidence response
