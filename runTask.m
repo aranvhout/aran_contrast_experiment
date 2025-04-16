@@ -13,7 +13,7 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 % Initialise variables
 % Initialise the number of missed screen flips
 errors.flipMissCount = 0;
-[sx, sy] = deal(50);
+sx = 'center'; sy = d.windowRect(4)/1.85;
 
 % Initialise ResponseHandler object which will store information about responses
 % Also initialise the tables that will be used to store response data
@@ -21,7 +21,7 @@ errors.flipMissCount = 0;
 rHandler = ResponseHandler(100, k); % Preallocate the response handler object
 responseTable = table(); % Preallocate the response table
 
-if g.reportConfidence;
+if g.reportConfidence
     cHandler = ResponseHandler(100, k, true);
     confResponseTable = table(); % Preallocate the confidence response table
 end % Preallocate the confidence handler object
@@ -140,28 +140,26 @@ end
 %% Display initial experiment screen
 % Handle the intiial keypress
 % TODO clean up
-if ~g.skipInitialPress
-    if g.inScanner
-        msg = 'Waiting for scanner...';
-        sx = 50;
-        sy = 50;
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    else
-        msg = 'Press any key to begin';
-        sx = 'center';
-        sy = 'center';
-    end
-    DrawFormattedText(windowID, msg, sx, sy, 255);
-    Screen('Flip', windowID); % Display text
-    sessionStart = waitTrigger(g.inScanner); % Wait for keypress or scanner trigger signal
+if g.skipInitialPress; sessionStart = GetSecs;
 else
-    sessionStart = GetSecs; % Start time of the session
+    msg = ["Press any key to begin", "Waiting for scanner..."];
+    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), sx, sy, 255);
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID);
+
+    % Wait for keypress
+    while true
+        handleQuit(k.escKeyCode);
+        [keyIsDown, secs, key] = getKey();
+        if (g.inScanner && any(strcmpi(key, '5%'))) || (~g.inScanner && keyIsDown); break; end
+    end
+    sessionStart = secs;
 end
 
 % Flip the initial fixation screen (displays once per run)
 if g.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNumber), '.SESSION_STARTED']); end
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-Screen('Flip', windowID); % Display fixation screen
+Screen('Flip', windowID);
 
 
 %% Assign trialOnset variables

@@ -3,6 +3,8 @@ function secs = waitTrigger(inScanner)
         inScanner (1,1) logical = true
     end
 
+
+
 % Function waits for trigger from the Prisma scanner (a '5') at the DCCN.
 % (Re)created by Ruben van Bergen on February 19, 2013.
 
