@@ -87,8 +87,10 @@ end
 
 %% Test the reward screen
 scalingFactor = 2;
-rlr = deg2pix(s.respLineRadius, d.pixPerDeg); % Radius of the response line in pixels
-[hgBb, hgTexture] = createHourglass(windowID, rlr*scalingFactor, 45, 255);
+respRadius = deg2pix(s.respLineRadius, d.pixPerDeg); % Radius of the response line in pixels
+respInnerRadius = deg2pix(s.respInnerRadius, d.pixPerDeg); % Inner radius of the response line in pixels
+
+[hgBb, hgTexture] = createHourglass(windowID, respRadius*scalingFactor, 45, 255, respInnerRadius*scalingFactor);
 Screen('DrawTexture', windowID, hgTexture, [], hgBb, 90);
 
 % Resize response and fixation
