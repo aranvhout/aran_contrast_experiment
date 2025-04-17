@@ -4,7 +4,7 @@ function runTask(windowID, p, configs, eyetracker, fileHandler)
 [g, d, t, s, k] = configs{:}; % Unpack parameters
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
@@ -33,7 +33,7 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, d.bgColor);
-[respBb, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
+[respBb, respTexture] = createResponseLine(windowID, respLineRadius, respLineWidth,respInnerRadius, lineContrast);
 
 if g.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
@@ -85,26 +85,25 @@ if g.eyetracking
     eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
 
-%% Test the reward screen
-scalingFactor = 2;
-respRadius = deg2pix(s.respLineRadius, d.pixPerDeg); % Radius of the response line in pixels
-respInnerRadius = deg2pix(s.respInnerRadius, d.pixPerDeg); % Inner radius of the response line in pixels
-
+%% Draw initial screen
+orientation = 90;
+fadeRange = 30;
 
 % Draw Gabor
-gabor = createGaborImage(stimSpatialFrequency, 90, 0, 0, opacityMask, s.stimMeanBrightness*0.2, s.stimMeanBrightness);
+tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, fadeRange);
+gabor = createGaborImage(stimSpatialFrequency, orientation, 0, 0, tmpMask, s.stimMeanBrightness*0.1, s.stimMeanBrightness);
 gaborTexture = Screen('MakeTexture', windowID, gabor);
-Screen('DrawTexture', windowID, gaborTexture);
 
 % Draw hourglass
-[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, 45, 255, respInnerRadius*scalingFactor);
-Screen('DrawTexture', windowID, hgTexture, [], hgBb, 90);
+[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, 10, 200, respInnerRadius, 0.5, fadeRange*2);
 
-% Resize response and fixation
-bigFixBb = recenterRect(fixBb, @(rect) rect * 1.8);
-bigRespBb = recenterRect(respBb, @(rect) rect * scalingFactor);
-Screen('DrawTexture', windowID, respTexture, [], bigRespBb, 90);
-Screen('DrawTexture', windowID, fixTexture, [], bigFixBb, 90);
+% Draw response and fixation
+[bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
+
+Screen('DrawTexture', windowID, gaborTexture);
+Screen('DrawTexture', windowID, hgTexture, [], hgBb, orientation);
+Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, orientation);
+Screen('DrawTexture', windowID, fixTexture, [], fixBb, orientation);
 Screen('Flip', windowID);
 return
 

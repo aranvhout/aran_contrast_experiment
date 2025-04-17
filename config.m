@@ -54,7 +54,7 @@ c.t.durFlash = 0.1;     % Duration of stimulus flash cue
 c.t.onsetFlash = -0.5;  % Onset of stimulus flash cue, relative to trial onset
 c.t.durStim = 2;        % 4.5 % Duration of stimulus presentation
 c.t.durDelay = 0;       % 6 % Duration of delay period before response
-c.t.durResp = 0;        % 4.5 % Duration of response window
+c.t.durResp = 2;        % 4.5 % Duration of response window
 c.t.onsetRespDim = -1;  % Onset of response stimulus dimming, relative to response offset
 c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
@@ -78,7 +78,7 @@ c.s.fixTexScaling = 2^1;  % Graphical scaling factor for the fixation texture
 % Response line stimulus parameters
 c.s.respContrast = 0.4;  % Contrast (0-1)
 c.s.respLineRadius = 1.4;  % Line radius (degrees)
-c.s.respLineWidth = 0.08;  % Line width (degrees)
+c.s.respLineWidth = 0.1;  % Line width (degrees)
 c.s.respInnerRadius = NaN; % Inner radius of the response line (degrees, automated)
 
 % Confidence wedge stimulus parameters
