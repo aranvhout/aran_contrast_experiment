@@ -7,34 +7,29 @@ function runTask(windowID, p, configs, eyetracker, fileHandler)
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
+% Generate the relative times of each frame of the stimulus display (used when generating textures)
+% Note that stimFrametimes includes the predicted offset time (which should not be rendered)
+[relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
+absStimFrametimes = nan(1, nStimFrames); 
+
+% Initialise ResponseHandlers and tables to store response information efficiently across trials
+rHandler = ResponseHandler(g.nResponseRows, k); responseTable = table();
+if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
+    
 % Initialise misc variables
 errors.flipMissCount = 0;
 p.sx = 'center'; p.sy = d.windowRect(4)/1.85;
 
-% Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(g.nResponseRows, k);
-responseTable = table();
-
-if g.reportConfidence
-    cHandler = ResponseHandler(g.nResponseRows, k, true);
-    confResponseTable = table();
-end
-
 
 %% Generate stimulus images to use
-% Fixation cross stimulus
+% Fixation bullseye stimulus
 [fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
 
 % Cue flash stimulus
 [~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
 
-% Gabor stimulus
+% Gabor opacity mask (textures made on a trial by trial basis)
 opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-
-% Also generate the relative times of each frame of the stimulus display (used when generating textures)
-% Note that stimFrametimes includes the predicted offset time (which should not be rendered)
-[relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
-absStimFrametimes = nan(1, nStimFrames); 
 
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, d.bgColor);
@@ -47,10 +42,7 @@ if g.reportConfidence
     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
     % Confidence dot stimulus
-    % (Make everything that's background colour transparent)
-    confDotImg = makeDecDot(2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum, d.bgColor);
-    confDotImg(:, :, 2) = (confDotImg(:, :, 1) ~= d.bgColor) * 255;
-    confDotTexture = Screen('MakeTexture', windowID, confDotImg);
+    confDotTexture = createConfidenceDot(windowID, 2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum);
 end
 
 
