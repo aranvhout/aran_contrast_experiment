@@ -85,28 +85,6 @@ if g.eyetracking
     eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
 
-%% Draw initial screen
-orientation = 90;
-fadeRange = 30;
-
-% Draw Gabor
-tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, fadeRange);
-gabor = createGaborImage(stimSpatialFrequency, orientation, 0, 0, tmpMask, s.stimMeanBrightness*0.1, s.stimMeanBrightness);
-gaborTexture = Screen('MakeTexture', windowID, gabor);
-
-% Draw hourglass
-[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, 10, 200, respInnerRadius, 0.5, fadeRange*2);
-
-% Draw response and fixation
-[bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
-
-Screen('DrawTexture', windowID, gaborTexture);
-Screen('DrawTexture', windowID, hgTexture, [], hgBb, orientation);
-Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, orientation);
-Screen('DrawTexture', windowID, fixTexture, [], fixBb, orientation);
-Screen('Flip', windowID);
-return
-
 
 
 
@@ -132,6 +110,29 @@ end
 eyetracker.startSession();
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
+
+
+%% Draw reward threshold screen
+% orientation = 90;
+% fadeRange = 30;
+
+% % Draw Gabor
+% tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, fadeRange);
+% gabor = createGaborImage(stimSpatialFrequency, orientation, 0, 0, tmpMask, s.stimMeanBrightness*0.1, s.stimMeanBrightness);
+% gaborTexture = Screen('MakeTexture', windowID, gabor);
+
+% % Draw hourglass
+% [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, 10, 200, respInnerRadius, 0.5, fadeRange*2);
+
+% % Draw response and fixation
+% [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
+
+% Screen('DrawTexture', windowID, gaborTexture);
+% Screen('DrawTexture', windowID, hgTexture, [], hgBb, orientation);
+% Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, orientation);
+% Screen('DrawTexture', windowID, fixTexture, [], fixBb, orientation);
+% Screen('Flip', windowID);
+% return
 
 
 %% Assign trialOnset variables
