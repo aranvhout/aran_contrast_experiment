@@ -1,17 +1,31 @@
 function [stimTextures] = createGaborTextures(windowID, gabor, s, frametimes)
+%CREATEGABORTEXTURES Creates a series of textures for the Gabor stimulus
+%
+%   [STIMTEXTURES] = createGaborTextures(WINDOWID, GABOR, S, FRAMETIMES) creates a series of textures for the Gabor stimulus.
+%   The textures are generated based on the provided Gabor image, stimulus settings, and frame times.
+%
+%   R.R 25.04.17
 
-    % Intialise stimTextures
-    nFrames = length(frametimes);
-    stimTextures = zeros(1, nFrames); % Preallocate the stimTextures array
-    
-    % Iterate through each frame and create a texture for it
-    % Range [-1, 1] rather than [0, 1] is good because we want counterphasing.
-    % Contrast changing by frame? drifting?
-    for frameIdx = 1 : nFrames
-        % Generate the contrast
-        contrast = sin((2*pi) * frametimes(frameIdx) * s.stimContrastModulation); 
-        currentStim = gabor * s.stimAmplitude * contrast + s.stimMeanBrightness;
-        stimTextures(frameIdx) = Screen('MakeTexture', windowID, currentStim);
-    end
-    
-    end
+arguments
+    windowID (1, 1) {mustBeNumeric}     % Window ID for the display
+    gabor (:, :) {mustBeNumeric}        % Gabor image matrix
+    s (1, 1) struct                     % Structure containing stimulus settings
+    frametimes (1, :) {mustBeNumeric}   % Frame times for the stimulus. One texture is drawn per frametime.
+end
+
+% Intialise stimTextures
+nFrames = length(frametimes);
+stimTextures = zeros(1, nFrames);
+
+% Generate the contrast in terms of angular frequency
+% sin(integer * 2pi) is always 0 (sin range [-1, 1]); because frametimes are in seconds, this means it would do one full cycle per second
+% contrast modulation allows us to change the speed of this (e.g. 2 = 2 cycles per second)
+% Multiply by stim amplitude to get in range (0, 255)
+for frameIdx = 1 : nFrames
+    amplitude = s.stimAmplitude * sin((2*pi) * frametimes(frameIdx) * s.stimContrastModulation);
+    % disp(amplitude);
+    currentStim = gabor * amplitude + s.stimMeanBrightness;
+    stimTextures(frameIdx) = Screen('MakeTexture', windowID, currentStim);
+end
+
+end

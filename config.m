@@ -50,7 +50,7 @@ c.t.durPostFix = 0;
 c.t.durITI = 0;       % 1.5 Duration of inter-trial interval (seconds)
 
 c.t.durCue = 0.1;       % Duration of stimulus cue
-c.t.durStim = 0.1;        % 4.5? Duration of stimulus presentation (seconds)
+c.t.durStim = 2;        % 4.5? Duration of stimulus presentation (seconds)
 c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
 c.t.durResp = 0;        % 4.5 % Duration of match response window (seconds)
 c.t.durConf = 3;      % 4.5 % Duration of the confidence response window (seconds)

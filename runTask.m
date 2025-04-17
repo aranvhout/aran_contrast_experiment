@@ -85,7 +85,8 @@ if g.eyetracking
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
     % TODO find out why we pass brightness as the mean, and brightness*0.5 as the amp
-    gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness, s.stimMeanBrightness*0.5);
+    % Usually we multiply the ampltidue 
+    gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
 
     eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
@@ -141,7 +142,7 @@ for tIdx = 1 : g.nTrials
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
-    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes);
+    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, s, relStimFrametimes(1:end-1));  % exclude offset frame
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);

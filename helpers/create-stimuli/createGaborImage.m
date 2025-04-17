@@ -1,4 +1,4 @@
-function [image] = createGaborImage(frequency, angle, phase, radius, mask, mean, amp)
+function [image] = createGaborImage(frequency, angle, phase, radius, mask, amp, mean)
 % CREATEGABOR  Create a Gabor grating pattern
 %
 %   [IMAGE] = createGabor(RADIUS, FREQUENCY, ANGLE, PHASE, MEAN, AMP, MASK) creates a 
@@ -17,8 +17,8 @@ arguments
     phase (1, 1) {mustBeNumeric}        % Phase of the sine wave
     radius (1, 1) {mustBeNumeric}       % Gabor radius (pixels). If 0, uses size of the mask (/2).
     mask (:, :) {mustBeNumeric} = []    % Mask to apply to the Gabor (optional)
-    mean (1, 1) {mustBeNumeric} = 0     % Mean intensity level of Gabor
-    amp (1, 1) {mustBeNumeric} = 1      % Amplitude of the sine wave
+    amp (1, 1) {mustBeNumeric} = 1      % Amplitude of the sine wave (abs. contrast from brightest to darkest)
+    mean (1, 1) {mustBeNumeric} = 0     % Mean contrast level of the Gabor
 end
     if radius == 0; width = size(mask, 1); else; width = 2 * radius; end  % image width
 
@@ -37,7 +37,7 @@ end
 
     % Freq and orientation are both in cycles/pixel (or pixels), so convert to radians before inputting to sin
     image = (sin((frequency * orientation * 2*pi) - phase));		% make sine wave, range from -1 to 1
-    image = image*amp + mean;						% values range from mean-amp to mean+amp
+    image = image*amp + mean;						                % values range from mean-amp to mean+amp
 
     % If a mask is provided, apply it to the image
     image = image .* mask; 
