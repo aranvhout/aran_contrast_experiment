@@ -119,9 +119,9 @@ Screen('Flip', windowID);
 % We also transpose trialOnset it so it fits into the table as a column vector
 tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:g.nTrials) - 1)*t.durTrial)';
 
-tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durFix;
+tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
-tInfo.responseDimOnset = tInfo.responseOffset + t.onsetDim;
+tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
 
 if g.reportConfidence
     tInfo.confOnset = tInfo.responseOffset;

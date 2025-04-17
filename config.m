@@ -44,20 +44,21 @@ c.d.degTextSize = 0.75;
 
 
 % --- TIMING VARIABLES ---
-c.t.durTrial = NaN;     % Duration of the trial (seconds, calculated later)
-c.t.durPreFix = 0;    % 1.5 Duration of pre-fixation, once per experiment (seconds)
-c.t.durPostFix = 0;
-c.t.durITI = 0;       % 1.5 Duration of inter-trial interval (seconds)
+% 'Onset' variables are wrt the event afterwards (hence negative numbers)
+c.t.durTrial = NaN;     % Duration of the trial
+c.t.durPreFix = 0;      % 1.5 % [ONE TIME] Duration of fixation before experiment starts
+c.t.durPostFix = 0;     % [ONE TIME] Duration of fixation after experiment ends
+c.t.durITI = 0;         % 1.5 % Duration of inter-trial interval
 
-c.t.durCue = 0.1;       % Duration of stimulus cue
-c.t.durStim = 2;        % 4.5? Duration of stimulus presentation (seconds)
-c.t.durFix = 0;         % 6 % Duration of fixation/decoding window (seconds) - SET TO 2 SOMEWHERE
-c.t.durResp = 0;        % 4.5 % Duration of match response window (seconds)
-c.t.durConf = 3;      % 4.5 % Duration of the confidence response window (seconds)
+c.t.durCue = 0.1;       % Duration of stimulus flash cue
+c.t.onsetCue = -0.5;    % Onset of stimulus flash cue, relative to trial onset
+c.t.durStim = 2;        % 4.5 % Duration of stimulus presentation
+c.t.durDelay = 0;       % 6 % Duration of delay period before response
+c.t.durResp = 0;        % 4.5 % Duration of response window
+c.t.onsetRespDim = -1;  % Onset of response stimulus dimming, relative to response offset
+c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
+c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
 
-c.t.onsetCue = -0.5;    % Onset of stimulus cue (seconds before trial onset)
-c.t.onsetDim = -1;      % Onset of resp stimulus dimming (wrt end of response)
-c.t.onsetConfDim = -1;  % Onset of confidence response dimming (wrt end of conf. response)
 
 
 % --- STIMULUS VARIABLES ---
@@ -116,7 +117,7 @@ if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration
-c.t.durTrial = c.t.durStim + c.t.durFix + c.t.durResp + c.t.durITI;
+c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm

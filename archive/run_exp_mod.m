@@ -147,20 +147,20 @@ if ~isstruct(p)
     t.durCue = 0.1; % Duration of stimulus cue
     t.durStim = 1.5; % Duration of stimulus presentation (seconds)
     if strcmp(g.trainingMode,'y')
-        t.durFix = 1.5; % Duration of fixation/decoding window (seconds)
-    else t.durFix = 6; % Duration of fixation/decoding window (seconds)
+        t.durDelay = 1.5; % Duration of fixation/decoding window (seconds)
+    else t.durDelay = 6; % Duration of fixation/decoding window (seconds)
     end
     t.durResp = 4.5; % Duration of match response window (seconds)
-    t.onsetDim = -1; % Relative timepoint (with respect to end of response window) from which match stimulus should start disappearing (seconds)
-    t.onsetResp = t.durStim + t.durFix; % Onset of match response window (seconds)
+    t.onsetRespDim = -1; % Relative timepoint (with respect to end of response window) from which match stimulus should start disappearing (seconds)
+    t.onsetResp = t.durStim + t.durDelay; % Onset of match response window (seconds)
     t.durConf = 4.5; % Duration of the confidence response window (seconds)
-    t.onsetConf = t.durStim + t.durFix + t.durResp; % Onset of the confidence response window (seconds)
+    t.onsetConf = t.durStim + t.durDelay + t.durResp; % Onset of the confidence response window (seconds)
     t.onsetConfDim = -1; % Relative timepoint(with respect to end of the confidence window) from which confidence number should start disappearing (seconds)
     
     if strcmp(g.reportConfidence,'y')
-        t.durTrial = t.durStim + t.durFix + t.durResp + t.durConf + t.durITI; % Total duration of one trial
+        t.durTrial = t.durStim + t.durDelay + t.durResp + t.durConf + t.durITI; % Total duration of one trial
     else
-        t.durTrial = t.durStim + t.durFix + t.durResp + t.durITI; % Total duration of one trial
+        t.durTrial = t.durStim + t.durDelay + t.durResp + t.durITI; % Total duration of one trial
     end
     if mod(t.durTrial, p.TRlength)
         errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, p.TRlength), 'Timing Error')
