@@ -23,10 +23,8 @@ eccenMask = hypot(X, Y) >= innerRadius & hypot(X, Y) <= outerRadius;
 % This is done by using abs(X) and abs(Y) to account for the symmetry of the hourglass
 hourglassMask = rad2deg(atan2(abs(Y), abs(X))) <= angle;
 
-mask = eccenMask & hourglassMask;  % Combine masks to get the hourglass shape
-img = -1 * ones(size(mask));
-img(mask) = brightness;
-img(:,:,2) = 255 * (img(:,:,1) ~= -1);  % generate alpha channel
+img = brightness * ones(size(X));  % Create a blank image to draw on
+img(:, :, 2) = 255 * (eccenMask & hourglassMask);  % Generate alpha layer using mask
 
 % Create the texture
 hgTexture = Screen('MakeTexture', windowID, img);

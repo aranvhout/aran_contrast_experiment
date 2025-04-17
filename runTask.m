@@ -90,7 +90,14 @@ scalingFactor = 2;
 respRadius = deg2pix(s.respLineRadius, d.pixPerDeg); % Radius of the response line in pixels
 respInnerRadius = deg2pix(s.respInnerRadius, d.pixPerDeg); % Inner radius of the response line in pixels
 
-[hgBb, hgTexture] = createHourglass(windowID, respRadius*scalingFactor, 45, 255, respInnerRadius*scalingFactor);
+
+% Draw Gabor
+gabor = createGaborImage(stimSpatialFrequency, 90, 0, 0, opacityMask, s.stimMeanBrightness*0.2, s.stimMeanBrightness);
+gaborTexture = Screen('MakeTexture', windowID, gabor);
+Screen('DrawTexture', windowID, gaborTexture);
+
+% Draw hourglass
+[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, 45, 255, respInnerRadius*scalingFactor);
 Screen('DrawTexture', windowID, hgTexture, [], hgBb, 90);
 
 % Resize response and fixation
@@ -101,9 +108,6 @@ Screen('DrawTexture', windowID, fixTexture, [], bigFixBb, 90);
 Screen('Flip', windowID);
 return
 
-% gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
-% gaborTexture = Screen('MakeTexture', windowID, gabor);
-% Screen('DrawTexture', windowID, gaborTexture);
 
 
 
