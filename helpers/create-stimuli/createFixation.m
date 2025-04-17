@@ -1,4 +1,4 @@
-function [fixBb, fixTexture] = createFixation(windowID, outerRadius, nR, bgColor, scalingFactor, colors)
+function [fixBb, fixTexture] = createFixation(windowID, outerRadius, nR, scalingFactor, colors)
 % CREATEFIXATION  Create the bull's eye fixation texture an centred bounding box
 %
 %   [FIX_BB, FIX_TEXTURE] = createFixation(WINDOW_ID, OUTER_RADIUS, N_R, BG_COLOR, 
@@ -14,9 +14,8 @@ arguments
     windowID (1, 1) {mustBeNumeric};  % Window ID for the screen to draw on
     outerRadius (1,1) double {mustBeNumeric};  % Outer px radius of the fixation dot
     nR      (1,1) double {mustBeInteger, mustBePositive};  % Number of rings
-    bgColor (1,1) double {mustBeNumeric};  % Background color (0-255)
     scalingFactor (1,1) double {mustBeNumeric} = 2^0;  % Scaling factor for the fixation texture
-    colors  (1,2) double {mustBeNumeric} = [0, 255];  % Ring colors (0-255)
+    colors  (1,:) double {mustBeNumeric} = [0, 255];  % Ring colors (0-255)
 end
 
 % First we create the fixation bounding box (bb)
@@ -31,18 +30,14 @@ ringBounds = (0:nR) * 1/nR * outerRadius;
 eccenMap = hypot(X, Y);
 
 % Initialise image array and iteratively fill pixels, starting from inside
-fixImage = ones(size(eccenMap))* bgColor;
+fixImage = -1 * ones(size(eccenMap));  % -1 for background color
 for n = 1:nR
-    % Calculate current ring color (subtract then add 1 to put in range [1-2])
-    color = colors(1 + mod(n-1, 2));
-
     circle = (eccenMap >= ringBounds(n)) & (eccenMap < ringBounds(n+1));	
-    fixImage = fixImage + (circle * (color - bgColor));
+    fixImage(circle) = colors(1 + mod(n-1, 2));  % used mod to index colors in range (1-2)
 end
 
-% Now we add the alpha (opacity) channel, setting the alpha value to 0 for the background color and 255 for everything else
-% Then we can make the texture
-fixImage(:,:,2) = 255 * (fixImage(:,:,1) ~= bgColor);
+% Add alpha (opacity) channel to make outer radius transparent and make texture
+fixImage(:,:,2) = 255 * (fixImage(:,:,1) ~= -1);
 fixTexture = Screen('MakeTexture', windowID, fixImage);
 
 end

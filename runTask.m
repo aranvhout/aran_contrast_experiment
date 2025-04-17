@@ -23,7 +23,10 @@ end
 
 %% Generate stimulus images to use
 % Fixation cross stimulus
-[fixBb, fixTexture] = createFixation(windowID, fixRad, 3, d.bgColor, s.fixTexScaling);
+[fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
+
+% Cue flash stimulus
+[~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
 
 % Gabor stimulus
 opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
