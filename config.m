@@ -48,10 +48,10 @@ c.d.degTextSize = 0.75;
 c.t.durTrial = NaN;     % Duration of the trial
 c.t.durPreFix = 0;      % 1.5 % [ONE TIME] Duration of fixation before experiment starts
 c.t.durPostFix = 0;     % [ONE TIME] Duration of fixation after experiment ends
-c.t.durITI = 0;         % 1.5 % Duration of inter-trial interval
+c.t.durITI = 1.5;        % 1.5 % Duration of inter-trial interval
 
-c.t.durCue = 0.1;       % Duration of stimulus flash cue
-c.t.onsetCue = -0.5;    % Onset of stimulus flash cue, relative to trial onset
+c.t.durFlash = 0.1;     % Duration of stimulus flash cue
+c.t.onsetFlash = -0.5;  % Onset of stimulus flash cue, relative to trial onset
 c.t.durStim = 2;        % 4.5 % Duration of stimulus presentation
 c.t.durDelay = 0;       % 6 % Duration of delay period before response
 c.t.durResp = 0;        % 4.5 % Duration of response window

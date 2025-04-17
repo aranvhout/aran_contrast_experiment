@@ -152,11 +152,14 @@ for tIdx = 1 : g.nTrials
         cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
     end
 
-    %% Present pre-stimulus fixation cue
-    % Flip once at the onset of the pre-stimulus cue
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID, tr.trialOnset + t.onsetCue);  % t.onsetCue is negative, so we're still before tr.trialOnset
 
+    %% Present pre-stimulus flash cue
+    % t.onsetCue is negative, so we're still within the inter-trial-interval (I think?)
+    Screen('DrawTexture', windowID, flashTexture, [], fixBb);
+    Screen('Flip', windowID, tr.trialOnset + t.onsetFlash);
+    
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
     
     %% Present stimulus
     firstFlip = true;
