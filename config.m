@@ -67,9 +67,9 @@ c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
 c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
 c.s.stimFadeRange = 0.5;  % Range over which stimulus contrast decreases linearly (degrees)
-c.s.stimContrast = 0.1;  % Stimulus contrast (0-1)
+c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast (0-1)
 c.s.stimMeanBrightness = c.d.bgColor;  % Mean stimulus brightness (0-255)
-c.s.stimAmplitude = c.s.stimMeanBrightness * c.s.stimContrast;  % Contrast (0-255) from darkest to brightest point
+c.s.stimAmp = c.s.stimMeanBrightness * c.s.stimContrast;  % Contrast (0-255) from darkest to brightest point
 c.s.stimContrastModulation = 2;  % Temporal frequency of the contrast modulation of the stimulus (Hz)
 
 % Fixation stimulus parameters

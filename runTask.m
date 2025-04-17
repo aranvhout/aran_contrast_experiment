@@ -54,7 +54,7 @@ tInfo = table(); nT = g.nTrials; % Number of trials
 tInfo.stimImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
 tInfo.stimPhase = 2*pi * rand(nT, 1);               % Gabor phases
-tInfo.stimContrast = distribute(s.stimContrast, nT);% Gabor contrast (0-1)
+tInfo.stimAmp = distribute(s.stimAmp, nT);          % Gabor amplitudes (0-1)
 tInfo.stimOnsetErrors = NaN(nT, 1);
 tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
@@ -137,7 +137,7 @@ for tIdx = 1 : nT
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
     tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
-    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), s.stimAmplitude, s.stimMeanBrightness, s.stimContrastModulation);
+    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), tr.stimAmp, s.stimMeanBrightness, s.stimContrastModulation);
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
