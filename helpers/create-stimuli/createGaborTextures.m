@@ -1,4 +1,4 @@
-function [stimTextures] = createGaborTextures(windowID, gabor, s, frametimes)
+function [stimTextures] = createGaborTextures(windowID, gabor, frametimes, stimAmp, stimMeanBrightness, stimContrastMod)
 %CREATEGABORTEXTURES Creates a series of textures for the Gabor stimulus
 %
 %   [STIMTEXTURES] = createGaborTextures(WINDOWID, GABOR, S, FRAMETIMES) creates a series of textures for the Gabor stimulus.
@@ -7,10 +7,12 @@ function [stimTextures] = createGaborTextures(windowID, gabor, s, frametimes)
 %   R.R 25.04.17
 
 arguments
-    windowID (1, 1) {mustBeNumeric}     % Window ID for the display
-    gabor (:, :) {mustBeNumeric}        % Gabor image matrix
-    s (1, 1) struct                     % Structure containing stimulus settings
-    frametimes (1, :) {mustBeNumeric}   % Frame times for the stimulus. One texture is drawn per frametime.
+    windowID (1, 1) {mustBeNumeric}             % Window ID for the display
+    gabor (:, :) {mustBeNumeric}                % Gabor image matrix
+    frametimes (1, :) {mustBeNumeric}           % Frame times for the stimulus. One texture is drawn per frametime
+    stimAmp (1, 1) {mustBeNumeric}              % Amplitude of the Gabor stimulus
+    stimMeanBrightness (1, 1) {mustBeNumeric}   % Mean brightness of the Gabor stimulus
+    stimContrastMod (1, 1) {mustBeNumeric}      % Contrast modulation frequency of the Gabor stimulus
 end
 
 % Intialise stimTextures
@@ -22,9 +24,8 @@ stimTextures = zeros(1, nFrames);
 % contrast modulation allows us to change the speed of this (e.g. 2 = 2 cycles per second)
 % Multiply by stim amplitude to get in range (0, 255)
 for frameIdx = 1 : nFrames
-    amplitude = s.stimAmplitude * sin((2*pi) * frametimes(frameIdx) * s.stimContrastModulation);
-    % disp(amplitude);
-    currentStim = gabor * amplitude + s.stimMeanBrightness;
+    amplitude = stimAmp * sin((2*pi) * frametimes(frameIdx) * stimContrastMod);
+    currentStim = gabor * amplitude + stimMeanBrightness;
     stimTextures(frameIdx) = Screen('MakeTexture', windowID, currentStim);
 end
 
