@@ -37,9 +37,9 @@ end
 
     % Freq and orientation are both in cycles/pixel (or pixels), so convert to radians before inputting to sin
     image = (sin((frequency * orientation * 2*pi) - phase));		% make sine wave, range from -1 to 1
-    image = image*amp + mean;						                % values range from mean-amp to mean+amp
-
     % If a mask is provided, apply it to the image
     image = image .* mask; 
 
+    % Scale from range [-1, 1] to [mean-amp, mean+amp], (within range 0-255)
+    image = image*amp + mean;						
 end

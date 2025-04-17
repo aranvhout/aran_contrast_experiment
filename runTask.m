@@ -33,7 +33,7 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, d.bgColor);
-[respBB, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
+[respBb, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
 
 if g.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
@@ -84,6 +84,26 @@ if g.eyetracking
     gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
     eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
+
+%% Test the reward screen
+scalingFactor = 2;
+rlr = deg2pix(s.respLineRadius, d.pixPerDeg); % Radius of the response line in pixels
+[hgBb, hgTexture] = createHourglass(windowID, rlr*scalingFactor, 45, 255);
+Screen('DrawTexture', windowID, hgTexture, [], hgBb, 90);
+
+% Resize response and fixation
+bigFixBb = recenterRect(fixBb, @(rect) rect * 1.8);
+bigRespBb = recenterRect(respBb, @(rect) rect * scalingFactor);
+Screen('DrawTexture', windowID, respTexture, [], bigRespBb, 90);
+Screen('DrawTexture', windowID, fixTexture, [], bigFixBb, 90);
+Screen('Flip', windowID);
+return
+
+% gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
+% gaborTexture = Screen('MakeTexture', windowID, gabor);
+% Screen('DrawTexture', windowID, gaborTexture);
+
+
 
 %% Display initial experiment screen
 % Handle the intiial keypress
@@ -203,7 +223,7 @@ for tIdx = 1 : nT
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
-        Screen('DrawTexture', windowID, respTexture, [], respBB, orientation, [], contrast);
+        Screen('DrawTexture', windowID, respTexture, [], respBb, orientation, [], contrast);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
