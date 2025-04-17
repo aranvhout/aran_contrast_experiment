@@ -84,10 +84,8 @@ if g.eyetracking
     DrawFormattedText(windowID, 'Generating video overlay image...', p.sx, p.sy, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
-    % TODO find out why we pass brightness as the mean, and brightness*0.5 as the amp
-    % Usually we multiply the ampltidue 
+    % Usually we multiply the ampltidue by contrast (0.1 at time of writing), but I guess we send a brighter image to the eyetracker for overlay purposes.
     gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
-
     eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
 
@@ -154,7 +152,7 @@ for tIdx = 1 : g.nTrials
     %% Present pre-stimulus fixation cue
     % Flip once at the onset of the pre-stimulus cue
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID, tr.trialOnset + t.onsetCue);
+    Screen('Flip', windowID, tr.trialOnset + t.onsetCue);  % t.onsetCue is negative, so we're still before tr.trialOnset
 
     
     %% Present stimulus
