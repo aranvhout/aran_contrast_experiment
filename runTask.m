@@ -102,7 +102,7 @@ else
         gaborTexture = Screen('MakeTexture', windowID, gabor);
 
         % Hourglass
-        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
+        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
 
         % Response line (which is bigger than usual)
         [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);

@@ -20,7 +20,12 @@ end
 behavErrors = behavErrors(:, rewardThresholds == rewardThresholds(end));
 
 % behavErrors = behavErrors(:, end); % TEMPORARY
+rewardThreshold = rewardThresholds(end);  % get the reward threshold for the current run
 nRuns = size(behavErrors, 2);  % update number of runs after filtering
+
+% Set bin edges for histogram
+binWidth = 5;
+binEdges = -27.5:binWidth:27.5;
 
 % LOAD FIGURE
 % Initialise the figure (displaying fullscreen on experimental screen)
@@ -29,60 +34,72 @@ fig = figure('Position', screens(screenNumber, :));
 set(fig,'Visible','off')
 
 % Generate subplots for current run and all runs (only 1 if first run with this RT)
+% We split the function calls and draw hist first so we can get the yLim to pass through to the main function
 t = tiledlayout(1, 4, 'TileSpacing', 'compact', 'Padding', 'loose');
-if nRuns > 1
-    ax1 = nexttile(t, 1, [1, 2]); ax2 = nexttile(t, 3, [1, 2]);
-    yLims = [genHistSubplot(ax1, behavErrors(:, end), 'Current run'), ...
-            genHistSubplot(ax2, behavErrors(:), sprintf('All %d runs', nRuns))];
-            
-    % Apply the same Y limits to both axes
-    ylim(ax1, [0, max(yLims)]); ylim(ax2, [0, max(yLims)]);
+if nRuns == 1
+    ax = nexttile(t, 2, [1, 2]);
+    maxY = genHist(ax, behavErrors(:, end));
+    genSubplot(ax, maxY, behavErrors(:, end), 'Current run');
 else
-    ax = nexttile(t, 2, [1, 2]); % Target tile 2, span 1 row, 2 columns
-    genHistSubplot(ax, behavErrors(:, end), 'Current run');
+    ax = [nexttile(t, 1, [1, 2]), nexttile(t, 3, [1, 2])];
+    maxY = genHist(ax(1), behavErrors(:, end));
+    maxY = max(maxY, genHist(ax(2), behavErrors(:)));
+
+    genSubplot(ax(1), maxY, behavErrors(:, end), 'Current run');
+    genSubplot(ax(2), maxY, behavErrors(:), sprintf('All %d runs', nRuns));
 end
 
-
 % Show the figure
-figure(fig);
+fig.Visible = 'on';
 
-% Subfunction to generate the histogram subplot
-function maxYValue = genHistSubplot(ax, behavError, runTxt)
-    axes(ax);  % reactivate passed axis
-    binWidth = 5; binEdges = -30:binWidth:30;
-    mu = mean(behavError); sigma = std(behavError);
-    hold on;
-    
-    % initialise histogram
+% Initial function to generate the histogram subplots and return the y axis value
+function maxYValue = genHist(ax, behavError)
+    axes(ax);
+
+    % Initialise histogram and return maxY value
     h = histogram( ...
         behavError, binEdges, ...
         'Normalization', 'probability', ...
-        'FaceColor', [0.3 0.5 1.0], ...
-        'FaceAlpha', 0.3, ...    
+        'FaceColor', [0.4 0.6 1.0], ...
+        'FaceAlpha', 0.85, ...    
         'EdgeColor', [0.0 0.0 0.0], ...
         'EdgeAlpha', 0.2 ...
     );
+    maxYValue = max(max(h.Values), 0.1) * 1.1;
+end
 
-    % Plot the normal distribution
-    x_curve = linspace(min(binEdges), max(binEdges), 200);
-    y_curve_scaled = normpdf(x_curve, mu, sigma) * binWidth;  % calculate PDF values and scale by bin width
-    % plot(x_curve, y_curve_scaled, 'r-', 'LineWidth', 1.5, 'DisplayName', 'Fitted Normal');
+% Subfunction to generate the histogram subplot
+function genSubplot(ax, yMax, behavError, runTxt)
+    axes(ax);
 
-    % Update overall max Y value if curve peak is higher
-    maxYValue = max([max(h.Values), max(y_curve_scaled), 0.1]) * 1.1;
-    
-    % format axes
-    hold off;
+    % Format axis
     grid on;
-    set(gca, 'XTick', binEdges, 'Box', 'off', 'Layer', 'top');
-    xlim([min(binEdges), max(binEdges)]);  % set xlim but not ylim
-    ylim([0, maxYValue]);  % set default ylim (can be changed externally)
+    ylim([0, yMax]);  % set y axis limits
     xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
-    ylabel('Probability', 'FontSize', 14, 'FontWeight', 'b'); % Change Y-axis label
-
-    % title
+    ylabel('Probability', 'FontSize', 14, 'FontWeight', 'b');
+    set(gca, 'XTick', binEdges, 'Box', 'off', 'Layer', 'top');
+    xlim([min(binEdges), max(binEdges)]);  % set x axis limits
     msg = sprintf('%s\nMeanAbsErr = %.2f, SD = %.2f', runTxt, mean(abs(behavError)), std(behavError));
     title(msg, 'FontSize', pixTextSize);
+
+    % Draw reward threshold rectangle
+    hRect = rectangle( ...
+        'Position', [-rewardThreshold, 0, rewardThreshold*2, yMax], ...
+        'FaceColor', [0.7, 0.95, 0.7], ...
+        'EdgeColor', 'none', ... % No border
+        'FaceAlpha', 1, ...    % Make it semi-transparent
+        'HandleVisibility', 'off'); % Don't add to legend
+
+    % Send the rectangle to the bottom layer (behind histogram, lines, etc.)
+    uistack(hRect, 'bottom');
 end
 
 end
+
+
+
+% Plot the normal distribution
+% mu = mean(behavError); sigma = std(behavError);
+% x_curve = linspace(min(binEdges), max(binEdges), 200);
+% y_curve_scaled = normpdf(x_curve, mu, sigma) * binWidth;  % calculate PDF values and scale by bin width
+% plot(x_curve, y_curve_scaled, 'r-', 'LineWidth', 1.5, 'DisplayName', 'Fitted Normal');
