@@ -22,6 +22,7 @@ c.g.inScanner = false;
 c.g.reportConfidence = false;
 c.g.showIntroScreen = true;
 c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
+c.g.showFeedbackScreen = true;
 
 % Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
