@@ -24,29 +24,36 @@ set(fig,'Visible','off')
 
 % Generate subplots for current run and all runs
 t = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'loose');
-genHistSubplot(nexttile(t), behavErrors(end-nTr+1:end), 'Current run');
-genHistSubplot(nexttile(t), behavErrors, 'All runs');
+maxY = zeros(1, 2);  % preallocate maxY for joint axes
+[ax1, maxY(1)] = genHistSubplot(t, behavErrors(end-nTr+1:end), 'Current run');
+[ax2, maxY(2)] = genHistSubplot(t, behavErrors, 'All runs');
+
+% Apply the same Y limits to both axes
+ylimUpper = max(max(maxY) * 1.1, 0.1);
+ylim(ax1, [0, ylimUpper]); ylim(ax2, [0, ylimUpper]);
+% linkaxes([ax1, ax2], 'y');  % don't need this cause no panning, but useful to know
 
 % Show the figure
 figure(fig);
 
 % Subfunction to generate the histogram subplot
-function genHistSubplot(ax, behavError, runTxt)
+function [ax, maxProb] = genHistSubplot(t, behavError, runTxt)
+    ax = nexttile(t); % Activate the next tile in the layout
     binEdges = -30:5:30;
     
     % initialise histogram
-    axes(ax)  % activate passed axes
-    h = histogram(behavError, binEdges, 'Normalization', 'probability', 'FaceColor', 'b', 'EdgeColor', 'k', 'FaceAlpha', 0.7);
+    h = histogram(behavError, binEdges, 'Normalization', 'probability', 'FaceColor', 'b', 'EdgeColor', 'k', 'FaceAlpha', 0.6);
+    maxProb = max(h.Values);  % get max y-value for joint axes
     
     % format axes
     grid on;
     set(gca, 'XTick', binEdges, 'Box', 'off', 'Layer', 'top');
-    axis([min(binEdges) max(binEdges) 0 max(h.Values)*1.1]); % Adjust Y-limit scaling slightly
+    xlim([min(binEdges), max(binEdges)]);  % set xlim but not ylim
     xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
     ylabel('Probability', 'FontSize', 14, 'FontWeight', 'b'); % Change Y-axis label
 
     % title
-    msg = sprintf('%s (N=%d)\nMeanAbsErr = %.2f, SD = %.2f', runTxt, length(behavError), mean(abs(behavError)), std(behavError));
+    msg = sprintf('%s (n=%d)\nMeanAbsErr = %.2f, SD = %.2f', runTxt, length(behavError), mean(abs(behavError)), std(behavError));
     title(msg, 'FontSize', pixTextSize);
 end
 
