@@ -340,7 +340,7 @@ eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
 
 
 %% Finally, generate feedback
-if g.showFeedbackScreen; generateFeedback(fileHandler, nT, d); end
+if g.showFeedbackScreen; generateFeedback(fileHandler, d.screenNumber, d.pixTextSize); end
 
 end
 
