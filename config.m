@@ -20,7 +20,8 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
-c.g.skipInitialPress = true;
+c.g.showIntroScreen = true;
+c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
 
 % Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -60,7 +61,6 @@ c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
 
 
-
 % --- STIMULUS VARIABLES ---
 % Experimentally manipulated stimulus parameters
 c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
@@ -71,6 +71,7 @@ c.s.introStimContrast = 0.1;  % Contrast of the example Gabor grating (0-1)
 c.s.introStimOrientation = -90;  % Orientation of the example Gabor grating (degrees)
 c.s.introHourglassAlpha = 0.5;
 c.s.introHourglassBrightness = 200;  % 1-255
+c.s.introTextYPos = 0.7; % Relative y position of the text (0-1, 0 is top of screen)
 
 % Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)

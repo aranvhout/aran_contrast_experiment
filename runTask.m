@@ -18,7 +18,7 @@ if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); con
     
 % Initialise misc variables
 errors.flipMissCount = 0;
-p.sx = 'center'; p.sy = d.windowRect(4)/1.85;
+p.sx = 'center'; p.sy = s.introTextYPos*d.windowRect(4);
 
 
 %% Generate stimulus images to use
@@ -91,9 +91,30 @@ end
 
 
 %% Display initial experiment screen
-% Handle the intiial keypress
-if g.skipInitialPress; sessionStart = GetSecs;
+% First, if skipping the screen entirely, just record experiment start time
+if ~g.showIntroScreen; sessionStart = GetSecs;
 else
+    % If we are going to show the intro stimulus, then we need to create all the extra textures for it
+    if g.showIntroStim
+        % Gabor
+        tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
+        gabor = createGaborImage(stimSpatialFrequency, s.introStimOrientation, 0, 0, tmpMask, s.stimMeanBrightness*s.introStimContrast, s.stimMeanBrightness);
+        gaborTexture = Screen('MakeTexture', windowID, gabor);
+
+        % Hourglass
+        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
+
+        % Response line (which is bigger than usual)
+        [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
+
+        % Draw textures to the screen
+        Screen('DrawTexture', windowID, gaborTexture);
+        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
+    end
+
+    % Now we draw the rest of the intro screen
     msg = ["Press any key to begin", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), p.sx, p.sy, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
@@ -112,26 +133,6 @@ end
 eyetracker.startSession();
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
-
-
-%% Draw reward threshold screen
-% Draw Gabor
-tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-gabor = createGaborImage(stimSpatialFrequency, s.introStimOrientation, 0, 0, tmpMask, s.stimMeanBrightness*s.introStimContrast, s.stimMeanBrightness);
-gaborTexture = Screen('MakeTexture', windowID, gabor);
-
-% Draw hourglass
-[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
-
-% Draw response and fixation
-[bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
-
-Screen('DrawTexture', windowID, gaborTexture);
-Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.introStimOrientation);
-Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
-Screen('Flip', windowID);
-return
 
 
 %% Assign trialOnset variables
