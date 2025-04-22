@@ -67,7 +67,10 @@ c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
 c.s.rewardThreshold = [5, 10];  % Reward threshold values in degreees (0-90). BLOCKED
 
 % Initial pre-run screen parameters
-c.s.preRunGaborOrientation = -90;  % Orientation of the example Gabor grating (degrees)
+c.s.introStimContrast = 0.1;  % Contrast of the example Gabor grating (0-1)
+c.s.introStimOrientation = -90;  % Orientation of the example Gabor grating (degrees)
+c.s.introHourglassAlpha = 0.5;
+c.s.introHourglassBrightness = 200;  % 1-255
 
 % Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)

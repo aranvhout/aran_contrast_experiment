@@ -117,19 +117,19 @@ Screen('Flip', windowID);
 %% Draw reward threshold screen
 % Draw Gabor
 tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-gabor = createGaborImage(stimSpatialFrequency, s.preRunGaborOrientation, 0, 0, tmpMask, s.stimMeanBrightness*0.1, s.stimMeanBrightness);
+gabor = createGaborImage(stimSpatialFrequency, s.introStimOrientation, 0, 0, tmpMask, s.stimMeanBrightness*s.introStimContrast, s.stimMeanBrightness);
 gaborTexture = Screen('MakeTexture', windowID, gabor);
 
 % Draw hourglass
-[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), 200, respInnerRadius, 0.5, stimFadeRange*2);
+[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
 
 % Draw response and fixation
 [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
 
 Screen('DrawTexture', windowID, gaborTexture);
-Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.preRunGaborOrientation);
-Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.preRunGaborOrientation);
-Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.preRunGaborOrientation);
+Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.introStimOrientation);
+Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
 Screen('Flip', windowID);
 return
 
