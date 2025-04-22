@@ -12,7 +12,7 @@ c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 % Trial numbers
 c.g.nSessions = 1;           % Number of sessions per participant
 c.g.nRuns = 20;              % Number of runs per session
-c.g.nTrials = 60;            % Number of trials per run
+c.g.nTrials = 1;            % Number of trials per run
 
 % Options when running
 c.g.showDialogue = false;  % Whether to open the initial dialogue
@@ -20,9 +20,10 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
-c.g.showIntroScreen = true;
+c.g.showIntroScreen = false;
 c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
 c.g.showFeedbackScreen = true;
+c.g.onlyFeedback = true;  % Skip the actual experiment and just show feedback screen for runs so far
 
 % Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -54,9 +55,9 @@ c.t.durITI = 1.5;        % 1.5 % Duration of inter-trial interval
 
 c.t.durFlash = 0.1;     % Duration of stimulus flash cue
 c.t.onsetFlash = -0.5;  % Onset of stimulus flash cue, relative to trial onset
-c.t.durStim = 2;        % 4.5 % Duration of stimulus presentation
+c.t.durStim = 0.1;        % 4.5 % Duration of stimulus presentation
 c.t.durDelay = 0;       % 6 % Duration of delay period before response
-c.t.durResp = 2;        % 4.5 % Duration of response window
+c.t.durResp = 0;        % 4.5 % Duration of response window
 c.t.onsetRespDim = -1;  % Onset of response stimulus dimming, relative to response offset
 c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
@@ -64,7 +65,7 @@ c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to conf
 
 % --- STIMULUS VARIABLES ---
 % Experimentally manipulated stimulus parameters
-c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
+c.s.stimContrast = [0.1];  % Stimulus contrast values (0-1). INTERLEAVED
 c.s.rewardThreshold = [5, 10];  % Reward threshold values in degreees (0-90). BLOCKED
 
 % Initial pre-run screen parameters
