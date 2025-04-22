@@ -37,15 +37,32 @@ ylim(ax1, [0, ylimUpper]); ylim(ax2, [0, ylimUpper]);
 figure(fig);
 
 % Subfunction to generate the histogram subplot
-function [ax, maxProb] = genHistSubplot(t, behavError, runTxt)
+function [ax, maxYValue] = genHistSubplot(t, behavError, runTxt)
     ax = nexttile(t); % Activate the next tile in the layout
-    binEdges = -30:5:30;
+    binWidth = 5; binEdges = -30:binWidth:30;
+    mu = mean(behavError); sigma = std(behavError);
+    hold on;
     
     % initialise histogram
-    h = histogram(behavError, binEdges, 'Normalization', 'probability', 'FaceColor', 'b', 'EdgeColor', 'k', 'FaceAlpha', 0.6);
-    maxProb = max(h.Values);  % get max y-value for joint axes
+    h = histogram( ...
+        behavError, binEdges, ...
+        'Normalization', 'probability', ...
+        'FaceColor', [0.3 0.5 1.0], ...
+        'FaceAlpha', 0.3, ...    
+        'EdgeColor', [0.0 0.0 0.0], ...
+        'EdgeAlpha', 0.2 ...
+    );
+
+    % Plot the normal distribution
+    x_curve = linspace(min(binEdges), max(binEdges), 200);
+    y_curve_scaled = normpdf(x_curve, mu, sigma) * binWidth;  % calculate PDF values and scale by bin width
+    % plot(x_curve, y_curve_scaled, 'r-', 'LineWidth', 1.5, 'DisplayName', 'Fitted Normal');
+
+    % Update overall max Y value if curve peak is higher
+    maxYValue = max(max(h.Values), max(y_curve_scaled));
     
     % format axes
+    hold off;
     grid on;
     set(gca, 'XTick', binEdges, 'Box', 'off', 'Layer', 'top');
     xlim([min(binEdges), max(binEdges)]);  % set xlim but not ylim
