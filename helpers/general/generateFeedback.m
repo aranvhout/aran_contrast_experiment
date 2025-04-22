@@ -23,29 +23,31 @@ fig = figure('Position', screens(screenNumber, :));
 set(fig,'Visible','off')
 
 % Generate subplots for current run and all runs
-genHistSubplot(subplot(1, 2, 1), behavErrors(end-nTr+1:end), 'Current run');
-genHistSubplot(subplot(1, 2, 2), behavErrors, 'All runs');
+t = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'loose');
+genHistSubplot(nexttile(t), behavErrors(end-nTr+1:end), 'Current run');
+genHistSubplot(nexttile(t), behavErrors, 'All runs');
 
 % Show the figure
 figure(fig);
 
 % Subfunction to generate the histogram subplot
 function genHistSubplot(ax, behavError, runTxt)
-    binEdges = -27:9:27;
-
+    binEdges = -30:5:30;
+    
     % initialise histogram
     axes(ax)  % activate passed axes
-    h = histogram(behavError, binEdges, 'FaceColor', 'b', 'EdgeColor', 'k');
+    h = histogram(behavError, binEdges, 'Normalization', 'probability', 'FaceColor', 'b', 'EdgeColor', 'k', 'FaceAlpha', 0.7);
     
     % format axes
-    set(gca, 'XTick', binEdges, 'Box', 'off');
-    axis([min(binEdges) max(binEdges) 0 max(h.Values)+2]);
+    grid on;
+    set(gca, 'XTick', binEdges, 'Box', 'off', 'Layer', 'top');
+    axis([min(binEdges) max(binEdges) 0 max(h.Values)*1.1]); % Adjust Y-limit scaling slightly
     xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
-    ylabel('Count', 'FontSize', 14, 'FontWeight', 'b');
+    ylabel('Probability', 'FontSize', 14, 'FontWeight', 'b'); % Change Y-axis label
 
     % title
-    msg = sprintf('%s, MeanAbsErr = %.2f, SD = %.3g', runTxt, mean(abs(behavError)), std(behavError));
-    title(msg, 'FontSize', pixTextSize, 'FontWeight', 'b');
+    msg = sprintf('%s (N=%d)\nMeanAbsErr = %.2f, SD = %.2f', runTxt, length(behavError), mean(abs(behavError)), std(behavError));
+    title(msg, 'FontSize', pixTextSize);
 end
 
 end
