@@ -19,29 +19,36 @@ end
 % We only want to load data with the same reward threshold as the current run, so remove all other rows
 behavErrors = behavErrors(:, rewardThresholds == rewardThresholds(end));
 
+% behavErrors = behavErrors(:, end); % TEMPORARY
+nRuns = size(behavErrors, 2);  % update number of runs after filtering
+
 % LOAD FIGURE
 % Initialise the figure (displaying fullscreen on experimental screen)
 screens = get(0, 'MonitorPositions');
 fig = figure('Position', screens(screenNumber, :));
 set(fig,'Visible','off')
 
-% Generate subplots for current run and all runs
-t = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'loose');
-maxY = zeros(1, 2);  % preallocate maxY for joint axes
-[ax1, maxY(1)] = genHistSubplot(t, behavErrors(:, end), 'Current run');
-[ax2, maxY(2)] = genHistSubplot(t, behavErrors(:), 'All runs');
+% Generate subplots for current run and all runs (only 1 if first run with this RT)
+t = tiledlayout(1, 4, 'TileSpacing', 'compact', 'Padding', 'loose');
+if nRuns > 1
+    ax1 = nexttile(t, 1, [1, 2]); ax2 = nexttile(t, 3, [1, 2]);
+    yLims = [genHistSubplot(ax1, behavErrors(:, end), 'Current run'), ...
+            genHistSubplot(ax2, behavErrors(:), sprintf('All %d runs', nRuns))];
+            
+    % Apply the same Y limits to both axes
+    ylim(ax1, [0, max(yLims)]); ylim(ax2, [0, max(yLims)]);
+else
+    ax = nexttile(t, 2, [1, 2]); % Target tile 2, span 1 row, 2 columns
+    genHistSubplot(ax, behavErrors(:, end), 'Current run');
+end
 
-% Apply the same Y limits to both axes
-ylimUpper = max(max(maxY) * 1.1, 0.1);
-ylim(ax1, [0, ylimUpper]); ylim(ax2, [0, ylimUpper]);
-% linkaxes([ax1, ax2], 'y');  % don't need this cause no panning, but useful to know
 
 % Show the figure
 figure(fig);
 
 % Subfunction to generate the histogram subplot
-function [ax, maxYValue] = genHistSubplot(t, behavError, runTxt)
-    ax = nexttile(t); % Activate the next tile in the layout
+function maxYValue = genHistSubplot(ax, behavError, runTxt)
+    axes(ax);  % reactivate passed axis
     binWidth = 5; binEdges = -30:binWidth:30;
     mu = mean(behavError); sigma = std(behavError);
     hold on;
@@ -62,18 +69,19 @@ function [ax, maxYValue] = genHistSubplot(t, behavError, runTxt)
     % plot(x_curve, y_curve_scaled, 'r-', 'LineWidth', 1.5, 'DisplayName', 'Fitted Normal');
 
     % Update overall max Y value if curve peak is higher
-    maxYValue = max(max(h.Values), max(y_curve_scaled));
+    maxYValue = max([max(h.Values), max(y_curve_scaled), 0.1]) * 1.1;
     
     % format axes
     hold off;
     grid on;
     set(gca, 'XTick', binEdges, 'Box', 'off', 'Layer', 'top');
     xlim([min(binEdges), max(binEdges)]);  % set xlim but not ylim
+    ylim([0, maxYValue]);  % set default ylim (can be changed externally)
     xlabel('Deviation (deg.)', 'FontSize', 14, 'FontWeight', 'b');
     ylabel('Probability', 'FontSize', 14, 'FontWeight', 'b'); % Change Y-axis label
 
     % title
-    msg = sprintf('%s (n=%d)\nMeanAbsErr = %.2f, SD = %.2f', runTxt, length(behavError), mean(abs(behavError)), std(behavError));
+    msg = sprintf('%s\nMeanAbsErr = %.2f, SD = %.2f', runTxt, mean(abs(behavError)), std(behavError));
     title(msg, 'FontSize', pixTextSize);
 end
 
