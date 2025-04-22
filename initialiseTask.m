@@ -45,7 +45,7 @@ end
 
 %% Optionally, we just go straight to the feedback without doing anything
 if g.onlyFeedback
-    if fileHandler.runN > 1; generateFeedback(fileHandler, d.screenNumber, d.pixTextSize); return; end
+    if fileHandler.runN > 1; generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); return; end
     warning('Must be at least one run to show feedback. Continuing experiment');
 end
 
