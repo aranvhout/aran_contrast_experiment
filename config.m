@@ -20,7 +20,8 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
-c.g.skipInitialPress = true;
+c.g.showIntroScreen = true;
+c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
 
 % Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -54,20 +55,29 @@ c.t.durFlash = 0.1;     % Duration of stimulus flash cue
 c.t.onsetFlash = -0.5;  % Onset of stimulus flash cue, relative to trial onset
 c.t.durStim = 2;        % 4.5 % Duration of stimulus presentation
 c.t.durDelay = 0;       % 6 % Duration of delay period before response
-c.t.durResp = 0;        % 4.5 % Duration of response window
+c.t.durResp = 2;        % 4.5 % Duration of response window
 c.t.onsetRespDim = -1;  % Onset of response stimulus dimming, relative to response offset
 c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
 
 
-
 % --- STIMULUS VARIABLES ---
+% Experimentally manipulated stimulus parameters
+c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
+c.s.rewardThreshold = [5, 10];  % Reward threshold values in degreees (0-90). BLOCKED
+
+% Initial pre-run screen parameters
+c.s.introStimContrast = 0.1;  % Contrast of the example Gabor grating (0-1)
+c.s.introStimOrientation = -90;  % Orientation of the example Gabor grating (degrees)
+c.s.introHourglassAlpha = 0.5;
+c.s.introHourglassBrightness = 200;  % 1-255
+c.s.introTextYPos = 0.7; % Relative y position of the text (0-1, 0 is top of screen)
+
 % Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
 c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
-c.s.stimFadeRange = 0.5;  % Range over which stimulus contrast decreases linearly (degrees)
-c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast (0-1)
+c.s.stimFadeRange = 1;  % 0.5 % Range over which stimulus contrast decreases linearly (degrees)
 c.s.stimMeanBrightness = c.d.bgColor;  % Mean stimulus brightness (0-255)
 c.s.stimContrastModulation = 2;  % Temporal frequency of the contrast modulation of the stimulus (Hz)
 
@@ -78,7 +88,7 @@ c.s.fixTexScaling = 2^1;  % Graphical scaling factor for the fixation texture
 % Response line stimulus parameters
 c.s.respContrast = 0.4;  % Contrast (0-1)
 c.s.respLineRadius = 1.4;  % Line radius (degrees)
-c.s.respLineWidth = 0.08;  % Line width (degrees)
+c.s.respLineWidth = 0.1;  % Line width (degrees)
 c.s.respInnerRadius = NaN; % Inner radius of the response line (degrees, automated)
 
 % Confidence wedge stimulus parameters

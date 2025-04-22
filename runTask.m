@@ -4,7 +4,7 @@ function runTask(windowID, p, configs, eyetracker, fileHandler)
 [g, d, t, s, k] = configs{:}; % Unpack parameters
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
@@ -18,7 +18,7 @@ if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); con
     
 % Initialise misc variables
 errors.flipMissCount = 0;
-p.sx = 'center'; p.sy = d.windowRect(4)/1.85;
+p.sx = 'center'; p.sy = s.introTextYPos*d.windowRect(4);
 
 
 %% Generate stimulus images to use
@@ -33,7 +33,7 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, d.bgColor);
-[respBB, respTexture] = createResponseLine(windowID, s.respLineRadius, s.respLineWidth*2, s.respInnerRadius, d.pixPerDeg, lineContrast);
+[respBb, respTexture] = createResponseLine(windowID, respLineRadius, respLineWidth,respInnerRadius, lineContrast);
 
 if g.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
@@ -58,6 +58,10 @@ tInfo.stimContrast = distribute(s.stimContrast, nT);          % Gabor amplitudes
 tInfo.stimOnsetErrors = NaN(nT, 1);
 tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
+
+% For now, reward threshold just picks a random value for the whole run
+rndVal = s.rewardThreshold(ceil(rand() * length(s.rewardThreshold)));
+tInfo.rewardThreshold = repmat(rndVal, nT, 1); % reward threshold (degrees)
 
 % Response variables
 tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the response line
@@ -85,10 +89,32 @@ if g.eyetracking
     eyetracker.sendOverlay(windowID, gabor, fixTexture)
 end
 
+
 %% Display initial experiment screen
-% Handle the intiial keypress
-if g.skipInitialPress; sessionStart = GetSecs;
+% First, if skipping the screen entirely, just record experiment start time
+if ~g.showIntroScreen; sessionStart = GetSecs;
 else
+    % If we are going to show the intro stimulus, then we need to create all the extra textures for it
+    if g.showIntroStim
+        % Gabor
+        tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
+        gabor = createGaborImage(stimSpatialFrequency, s.introStimOrientation, 0, 0, tmpMask, s.stimMeanBrightness*s.introStimContrast, s.stimMeanBrightness);
+        gaborTexture = Screen('MakeTexture', windowID, gabor);
+
+        % Hourglass
+        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
+
+        % Response line (which is bigger than usual)
+        [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
+
+        % Draw textures to the screen
+        Screen('DrawTexture', windowID, gaborTexture);
+        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
+    end
+
+    % Now we draw the rest of the intro screen
     msg = ["Press any key to begin", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), p.sx, p.sy, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
@@ -203,7 +229,7 @@ for tIdx = 1 : nT
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
-        Screen('DrawTexture', windowID, respTexture, [], respBB, orientation, [], contrast);
+        Screen('DrawTexture', windowID, respTexture, [], respBb, orientation, [], contrast);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)

@@ -14,7 +14,7 @@ function [mask] = createGaborOpacityMask(outerRadius, innerRadius, fadeThresh)
 arguments
     outerRadius (1,1) double {mustBeNumeric, mustBePositive}  % Maximum radius of the stimulus in pixels
     innerRadius (1,1) double {mustBeNumeric, mustBeNonnegative}  % Inner radius in pixels (0 for a circle)
-    fadeThresh (1,1) double {mustBeNumeric, mustBePositive}  % Distance in px over which opacity should linearly fade from 0-1
+    fadeThresh (1,1) double {mustBeNumeric, mustBeNonnegative}  % Distance in px over which opacity should linearly fade from 0-1
 end
 
 % Generate (diam x diam) meshgrid with coordinate values centred around (0,0)
