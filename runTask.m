@@ -59,6 +59,10 @@ tInfo.stimOnsetErrors = NaN(nT, 1);
 tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
 
+% For now, reward threshold just picks a random value for the whole run
+rndVal = s.rewardThreshold(ceil(rand() * length(s.rewardThreshold)));
+tInfo.rewardThreshold = repmat(rndVal, nT, 1); % reward threshold (degrees)
+
 % Response variables
 tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the response line
 tInfo.respOrientation = NaN(nT, 1);                 % final orientation of response line
@@ -86,8 +90,6 @@ if g.eyetracking
 end
 
 
-
-
 %% Display initial experiment screen
 % Handle the intiial keypress
 if g.skipInitialPress; sessionStart = GetSecs;
@@ -113,24 +115,21 @@ Screen('Flip', windowID);
 
 
 %% Draw reward threshold screen
-orientation = 90;
-fadeRange = 30;
-
 % Draw Gabor
-tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, fadeRange);
-gabor = createGaborImage(stimSpatialFrequency, orientation, 0, 0, tmpMask, s.stimMeanBrightness*0.1, s.stimMeanBrightness);
+tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
+gabor = createGaborImage(stimSpatialFrequency, s.preRunGaborOrientation, 0, 0, tmpMask, s.stimMeanBrightness*0.1, s.stimMeanBrightness);
 gaborTexture = Screen('MakeTexture', windowID, gabor);
 
 % Draw hourglass
-[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, 10, 200, respInnerRadius, 0.5, fadeRange*2);
+[hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1), 200, respInnerRadius, 0.5, stimFadeRange*2);
 
 % Draw response and fixation
 [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
 
 Screen('DrawTexture', windowID, gaborTexture);
-Screen('DrawTexture', windowID, hgTexture, [], hgBb, orientation);
-Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, orientation);
-Screen('DrawTexture', windowID, fixTexture, [], fixBb, orientation);
+Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.preRunGaborOrientation);
+Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.preRunGaborOrientation);
+Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.preRunGaborOrientation);
 Screen('Flip', windowID);
 return
 

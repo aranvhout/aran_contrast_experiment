@@ -62,12 +62,18 @@ c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to conf
 
 
 % --- STIMULUS VARIABLES ---
+% Experimentally manipulated stimulus parameters
+c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
+c.s.rewardThreshold = [5, 10];  % Reward threshold values in degreees (0-90). BLOCKED
+
+% Initial pre-run screen parameters
+c.s.preRunGaborOrientation = -90;  % Orientation of the example Gabor grating (degrees)
+
 % Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
 c.s.stimOuterRad = 7.5;  % Outer radius (degrees)
 c.s.stimInnerRad = 1.5;  % Inner radius (degrees)
-c.s.stimFadeRange = 0.5;  % Range over which stimulus contrast decreases linearly (degrees)
-c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast (0-1)
+c.s.stimFadeRange = 1;  % 0.5 % Range over which stimulus contrast decreases linearly (degrees)
 c.s.stimMeanBrightness = c.d.bgColor;  % Mean stimulus brightness (0-255)
 c.s.stimContrastModulation = 2;  % Temporal frequency of the contrast modulation of the stimulus (Hz)
 
