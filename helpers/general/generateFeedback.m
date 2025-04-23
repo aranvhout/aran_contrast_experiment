@@ -19,7 +19,11 @@ end
 % We only want to load data with the same reward threshold as the current run, so remove all other rows
 behavErrors = behavErrors(:, rewardThresholds == rewardThresholds(end));
 
-% behavErrors = behavErrors(:, end); % TEMPORARY
+
+% FAKE SAMPLE DATA TO SEE - CHANGE BACK
+mu = mean(behavErrors(:)); sigma = std(behavErrors(:));
+behavErrors = normrnd(mu, sigma/2, 15, 2);
+
 rewardThreshold = rewardThresholds(end);  % get the reward threshold for the current run
 nRuns = size(behavErrors, 2);  % update number of runs after filtering
 
@@ -33,10 +37,6 @@ screens = get(0, 'MonitorPositions');
 fig = figure('Position', screens(screenNumber, :));
 set(fig,'Visible','off')
 
-% FAKE SAMPLE DATA TO SEE
-mu = mean(behavErrors(:)); sigma = std(behavErrors(:));
-samplePoints = normrnd(mu, sigma/2, 15, 3);
-
 % Generate subplots for current run and all runs (only 1 if first run with this RT)
 % We split the function calls and draw hist first so we can get the yLim to pass through to the main function
 t = tiledlayout(1, 4, 'TileSpacing', 'compact', 'Padding', 'loose');
@@ -46,18 +46,11 @@ if nRuns == 1
     genSubplot(ax, maxY, behavErrors(:, end), 'Current run');
 else
     ax = [nexttile(t, 1, [1, 2]), nexttile(t, 3, [1, 2])];
-    % maxY = drawData(ax(1), behavErrors(:, end));
-    % maxY = max(maxY, drawData(ax(2), behavErrors(:, :)));
+    maxY = drawData(ax(1), behavErrors(:, end));
+    maxY = max(maxY, drawData(ax(2), behavErrors(:, :)));
 
-    % genSubplot(ax(1), maxY, behavErrors(:, end), 'Current run');
-    % genSubplot(ax(2), maxY, behavErrors(:, :), sprintf('All %d runs', nRuns));
-
-    % TEST SAMPLE DATA
-    maxY = drawData(ax(1), samplePoints(:, end));
-    maxY = max(maxY, drawData(ax(2), samplePoints(:, :)));
-    
-    genSubplot(ax(1), maxY, samplePoints(:, end), 'Current run');
-    genSubplot(ax(2), maxY, samplePoints(:, :), sprintf('All %d runs', nRuns));
+    genSubplot(ax(1), maxY, behavErrors(:, end), 'Current run');
+    genSubplot(ax(2), maxY, behavErrors(:, :), sprintf('All %d runs', nRuns));
 end
 
 % Show the figure
@@ -78,7 +71,8 @@ function maxYValue = drawData(ax, behavError)
         'Color', [0.4 0.6 1.0], ...
         'LineStyle', '-', ...
         'LineWidth', 1.5, ...
-        'DisplayName', 'Fitted Normal' ...
+        'DisplayName', 'Fitted Normal', ...
+        'HandleVisibility', 'off' ...
     );
     
     % Plot each data point on the curve of the normal distribution
@@ -91,26 +85,19 @@ function maxYValue = drawData(ax, behavError)
             behavError(:, column), yValues, ...
             100, 'filled', ...
             'MarkerFaceColor', [0.1 0.2 0.4], ...
-            'MarkerFaceAlpha', sigmoidLike(column) ...
+            'MarkerFaceAlpha', inverseLike(column), ...
+            'HandleVisibility', 'off' ...
             );
     end
     return
-
-    % Initialise histogram and return maxY value
-    h = histogram( ...
-        behavError, binEdges, ...
-        'Normalization', 'probability', ...
-        'FaceColor', [0.4 0.6 1.0], ...
-        'FaceAlpha', 0.85, ...    
-        'EdgeColor', [0.0 0.0 0.0], ...
-        'EdgeAlpha', 0.2 ...
-    );
-    maxYValue = max(max(h.Values), 0.1) * 1.1;
 end
 
 % Subfunction to generate the histogram subplot
 function genSubplot(ax, yMax, behavError, runTxt)
     axes(ax);
+
+    % Work out how many trials were correct
+    nCorrect = sum(behavError(:) <= rewardThreshold); n = numel(behavError);
 
     % Format axis
     grid on;
@@ -123,7 +110,8 @@ function genSubplot(ax, yMax, behavError, runTxt)
     % Title text
     titleMsg = sprintf('%s', runTxt);
     title(titleMsg, 'FontSize', pixTextSize);
-    subtitleMsg = sprintf('Mean error = %.2f, SD = %.2f', mean(abs(behavError(:))), std(behavError(:)));
+    subtitleMsg = {sprintf('%.2f° mean error', mean(abs(behavError(:)))), ...
+                   sprintf('%d/%d trials rewarded', nCorrect, n)};
     subtitle(subtitleMsg, 'FontSize', pixTextSize*0.9);
 
     % Draw reward threshold rectangle
@@ -131,8 +119,8 @@ function genSubplot(ax, yMax, behavError, runTxt)
         'Position', [-rewardThreshold, 0, rewardThreshold*2, yMax], ...
         'FaceColor', [0.7, 0.95, 0.7], ...
         'EdgeColor', 'none', ... % No border
-        'FaceAlpha', 0.4, ...    % Make it semi-transparent
-        'HandleVisibility', 'off'); % Don't add to legend
+        'FaceAlpha', 0.4 ...    % Make it semi-transparent
+    );
 
     % Send the rectangle to the bottom layer (behind histogram, lines, etc.)
     uistack(hRect, 'bottom');
@@ -140,6 +128,18 @@ end
 
 end
 
-function y = sigmoidLike(x)
+function y = inverseLike(x)
     y = 1/x;
 end
+
+
+% Initialise histogram and return maxY value
+% h = histogram( ...
+%     behavError, binEdges, ...
+%     'Normalization', 'probability', ...
+%     'FaceColor', [0.4 0.6 1.0], ...
+%     'FaceAlpha', 0.85, ...    
+%     'EdgeColor', [0.0 0.0 0.0], ...
+%     'EdgeAlpha', 0.2 ...
+% );
+% maxYValue = max(max(h.Values), 0.1) * 1.1;
