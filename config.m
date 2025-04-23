@@ -115,7 +115,7 @@ c.k.rightKeyCode = 39;  % Key for 'rotate right' - J on most keyboards
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
-c.g.computerName = getenv('COMPUTERNAME');
+c.g.computerName = string(java.net.InetAddress.getLocalHost().getHostName());
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
 
@@ -149,6 +149,16 @@ function machineConfigs = genMachineConfigs()
     dccn.g.skipSync = 2;
     dccn.d.screenNumber = 1;
 
+    % Rembrandt Linux PC
+    rembrandt.d.screenNumber = 1;
+    rembrandt.d.framerate = 60;  % TEST THIS
+    rembrandt.d.screenWidthCm = 34.5;
+    rembrandt.d.screenHeightCm = 19.5;
+    rembrandt.d.pixPerDeg = 30;  % CHANGE THIS
+    rembrandt.k.escKeyCode = 10;
+    rembrandt.k.leftKeyCode = 84;
+    rembrandt.k.rightKeyCode = 86;
+
     % Prisma test machine (NOT SURE ABOUT NAME)
     prisma.k.leftKeyCode = 35;
     prisma.k.rightKeyCode = 30;
@@ -160,6 +170,7 @@ function machineConfigs = genMachineConfigs()
     machineConfigs('DESKTOP-PKES4IQ') = rh;
     machineConfigs('prisma') = prisma;
     machineConfigs('DCCNLPT185') = dccn;
+    machineConfigs('viscomp-GL502VMK') = rembrandt;
 end
 
 % --- HELPER FUNCTIONS ---
