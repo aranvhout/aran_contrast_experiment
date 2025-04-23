@@ -43,6 +43,13 @@ if exist(p.filename, 'file') && g.showDialogue
 end
 
 
+%% Optionally, we just go straight to the feedback without doing anything
+if g.onlyFeedback
+    if fileHandler.runN > 1; generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); return; end
+    warning('Must be at least one run to show feedback. Continuing experiment');
+end
+
+
 %% Open Screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 Screen('Preference', 'DefaultFontName', d.font);
@@ -85,10 +92,10 @@ try
     % Run task, pass in window and all settings arguments
     runTask(window, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
-catch error
-    disp(error);
-    disp(error.message);
-    disp(error.stack);
+catch expError
+    disp(expError);
+    disp(expError.message);
+    disp(expError.stack);
 
     % Unload the lookup table
     if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, d.HardwareCLUT); end
@@ -103,7 +110,7 @@ catch error
     if g.saveDebug; saveInFolder(fileHandler.genPath(fileHandler.debugPathTemplate)); end
     ListenChar;
     ListenChar(0);
-    rethrow(error);
+    rethrow(expError);
 end
 
 end

@@ -12,7 +12,7 @@ c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 % Trial numbers
 c.g.nSessions = 1;           % Number of sessions per participant
 c.g.nRuns = 20;              % Number of runs per session
-c.g.nTrials = 60;            % Number of trials per run
+c.g.nTrials = 5;            % Number of trials per run
 
 % Options when running
 c.g.showDialogue = false;  % Whether to open the initial dialogue
@@ -20,12 +20,14 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
-c.g.showIntroScreen = true;
+c.g.showIntroScreen = false;
 c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
+c.g.showFeedbackScreen = true;
+c.g.onlyFeedback = true;  % Skip the actual experiment and just show feedback screen for runs so far
 
 % Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
-c.g.scanFrequency = 0.1;  % 1.5 How often in seconds the scanner pulses
+c.g.scanFrequency = 1.5;  % 1.5 How often in seconds the scanner pulses
 c.g.saveDebug = true;  % Whether to save all data on force quit
 c.g.nResponseRows = 100;  % Number of rows in the response matrix (for logging)
 c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would have been. However, because it is also randomly flipped during the experiment, I have no idea what the purpose of this is. I think a different side is specified as high confidence?
@@ -47,15 +49,15 @@ c.d.degTextSize = 0.75;
 % --- TIMING VARIABLES ---
 % 'Onset' variables are wrt the event afterwards (hence negative numbers)
 c.t.durTrial = NaN;     % Duration of the trial
-c.t.durPreFix = 0;      % 1.5 % [ONE TIME] Duration of fixation before experiment starts
+c.t.durPreFix = 1.5;      % 1.5 % [ONE TIME] Duration of fixation before experiment starts
 c.t.durPostFix = 0;     % [ONE TIME] Duration of fixation after experiment ends
 c.t.durITI = 1.5;        % 1.5 % Duration of inter-trial interval
 
 c.t.durFlash = 0.1;     % Duration of stimulus flash cue
 c.t.onsetFlash = -0.5;  % Onset of stimulus flash cue, relative to trial onset
-c.t.durStim = 2;        % 4.5 % Duration of stimulus presentation
-c.t.durDelay = 0;       % 6 % Duration of delay period before response
-c.t.durResp = 2;        % 4.5 % Duration of response window
+c.t.durStim = 1.5;        % 4.5 % Duration of stimulus presentation
+c.t.durDelay = 1.5;       % 6 % Duration of delay period before response
+c.t.durResp = 1.5;        % 4.5 % Duration of response window
 c.t.onsetRespDim = -1;  % Onset of response stimulus dimming, relative to response offset
 c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
@@ -63,7 +65,7 @@ c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to conf
 
 % --- STIMULUS VARIABLES ---
 % Experimentally manipulated stimulus parameters
-c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
+c.s.stimContrast = [0.1];  % Stimulus contrast values (0-1). INTERLEAVED
 c.s.rewardThreshold = [5, 10];  % Reward threshold values in degreees (0-90). BLOCKED
 
 % Initial pre-run screen parameters
