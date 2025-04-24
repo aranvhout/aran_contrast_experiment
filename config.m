@@ -12,7 +12,7 @@ c.g.projectNameDefault = "effortPilot";  % Default project name for BIDS data
 % Trial numbers
 c.g.nSessions = 1;           % Number of sessions per participant
 c.g.nRuns = 20;              % Number of runs per session
-c.g.nTrials = 5;            % Number of trials per run
+c.g.nTrials = 2;            % Number of trials per run
 
 % Options when running
 c.g.showDialogue = false;  % Whether to open the initial dialogue
@@ -20,7 +20,7 @@ c.g.skipSync = 0;
 c.g.eyetracking = false;
 c.g.inScanner = false;
 c.g.reportConfidence = false;
-c.g.showIntroScreen = false;
+c.g.showIntroScreen = true;
 c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
 c.g.showFeedbackScreen = true;
 c.g.onlyFeedback = false;  % Skip the actual experiment and just show feedback screen for runs so far
@@ -36,11 +36,11 @@ c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would 
 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
-c.d.screenNumber = 2;
+c.d.screenNumber = max(Screen('Screens'));
 c.d.framerate = 60;
 c.d.screenWidthCm = 60;
 c.d.screenHeightCm = 40;
-c.d.pixPerDeg = 30;
+c.d.pixPerDeg = 25;
 c.d.calibrationFilepath = "";
 c.d.bgColor = 127;  % Set background color to grey
 c.d.font = 'Verdana';
@@ -56,9 +56,9 @@ c.t.durITI = 1.5;        % 1.5 % Duration of inter-trial interval
 
 c.t.durFlash = 0.1;     % Duration of stimulus flash cue
 c.t.onsetFlash = -0.5;  % Onset of stimulus flash cue, relative to trial onset
-c.t.durStim = 1.5;        % 4.5 % Duration of stimulus presentation
-c.t.durDelay = 1.5;       % 6 % Duration of delay period before response
-c.t.durResp = 1.5;        % 4.5 % Duration of response window
+c.t.durStim = 4.5;        % 4.5 % Duration of stimulus presentation
+c.t.durDelay = 6;       % 6 % Duration of delay period before response
+c.t.durResp = 4.5;        % 4.5 % Duration of response window
 c.t.onsetRespDim = -1;  % Onset of response stimulus dimming, relative to response offset
 c.t.durConf = 3;        % 4.5 % Duration of the confidence response window
 c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to confidence offset
@@ -66,7 +66,7 @@ c.t.onsetConfDim = -1;  % Onset of confidence response dimming, relative to conf
 
 % --- STIMULUS VARIABLES ---
 % Experimentally manipulated stimulus parameters
-c.s.stimContrast = [0.1];  % Stimulus contrast values (0-1). INTERLEAVED
+c.s.stimContrast = [0.1, 0.2];  % Stimulus contrast values (0-1). INTERLEAVED
 c.s.rewardThreshold = [5, 10];  % Reward threshold values in degreees (0-90). BLOCKED
 
 % Initial pre-run screen parameters
@@ -143,15 +143,12 @@ function machineConfigs = genMachineConfigs()
     rh.g.eyetracking = false;
     rh.g.skipSync = 2;
     rh.d.framerate = 120;
-    rh.d.screenNumber = 2;
     
     % DCCN Laptop (DCCNLPT185)
     dccn.g.eyetracking = false;
     dccn.g.skipSync = 2;
-    dccn.d.screenNumber = 1;
 
     % Rembrandt Linux PC
-    rembrandt.d.screenNumber = 1;
     rembrandt.d.framerate = 60;  % TEST THIS
     rembrandt.d.screenWidthCm = 34.5;
     rembrandt.d.screenHeightCm = 19.5;
