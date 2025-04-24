@@ -316,15 +316,24 @@ tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation
 
 
 %% Save data
-saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'})
+if g.saveData; saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'}); end
 
 
-%% Finalise and close the window
-% Wait for the end of the last trial before closing the screen
+%% Finalise and show feedback
+% We START to generate the feedback because this is very intensive / takes time
+% But we don't show it yet
+if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); end
+
+% Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 eyetracker.endSession();
 
+% Now we can show the feedback
+fig.Visible = 'on';
+
+
+%% Close everything
 % Unload the calibration
 if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
 
@@ -337,10 +346,6 @@ ListenChar(0);
 
 % Get the eyetracker data and save it to the eyetracker filepath
 eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
-
-
-%% Finally, generate feedback
-if g.showFeedbackScreen; generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); end
 
 end
 

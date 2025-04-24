@@ -23,7 +23,8 @@ c.g.reportConfidence = false;
 c.g.showIntroScreen = false;
 c.g.showIntroStim = true;  % Show example reward threshold on the intro screen
 c.g.showFeedbackScreen = true;
-c.g.onlyFeedback = true;  % Skip the actual experiment and just show feedback screen for runs so far
+c.g.onlyFeedback = false;  % Skip the actual experiment and just show feedback screen for runs so far
+c.g.saveData = true;  % Whether to save data to file
 
 % Misc settings
 c.g.randSeed = 'shuffle';  % random seed for the experiment. if 'shuffle', will be randomly generated and assigned

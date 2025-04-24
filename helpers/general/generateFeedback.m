@@ -52,9 +52,6 @@ else
     genSubplot(ax(2), maxY, behavErrors(:, :), sprintf('All %d runs', nRuns));
 end
 
-% Show the figure
-fig.Visible = 'on';
-
 % Initial function to generate the histogram subplots and return the y axis value
 function maxYValue = drawData(ax, behavError)
     axes(ax);
