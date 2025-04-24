@@ -159,6 +159,7 @@ function machineConfigs = genMachineConfigs()
     rembrandt.k.escKeyCode = 10;
     rembrandt.k.leftKeyCode = 84;
     rembrandt.k.rightKeyCode = 86;
+    rembrandt.d.calibrationFilepath = "helpers/25.04.14-Frida-bhvlab2.mat";
 
     % Prisma test machine (NOT SURE ABOUT NAME)
     prisma.k.leftKeyCode = 35;
