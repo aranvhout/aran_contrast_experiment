@@ -331,11 +331,15 @@ eyetracker.endSession();
 
 % Now we can show the feedback
 fig.Visible = 'on';
+drawnow;
 
 
 %% Close everything
 % Unload the calibration
 if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
+
+% Get the eyetracker data and save it to the eyetracker filepath
+eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
 
 % Close everything
 ShowCursor;
@@ -344,8 +348,6 @@ Screen('CloseAll');
 ListenChar;
 ListenChar(0);
 
-% Get the eyetracker data and save it to the eyetracker filepath
-eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
 
 end
 
