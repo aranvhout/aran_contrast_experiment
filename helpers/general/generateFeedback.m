@@ -19,17 +19,16 @@ end
 % We only want to load data with the same reward threshold as the current run, so remove all other rows
 behavErrors = behavErrors(:, rewardThresholds == rewardThresholds(end));
 
-
 % FAKE SAMPLE DATA TO SEE - CHANGE BACK
-mu = mean(behavErrors(:)); sigma = std(behavErrors(:));
-behavErrors = normrnd(mu, sigma/2, 15, 2);
+% mu = mean(behavErrors(:)); sigma = std(behavErrors(:));
+% behavErrors = normrnd(mu, sigma/2, 15, 2);
 
 rewardThreshold = rewardThresholds(end);  % get the reward threshold for the current run
 nRuns = size(behavErrors, 2);  % update number of runs after filtering
 
 % Set bin edges for histogram
-binWidth = 5;
-binEdges = -30:binWidth:30;
+binWidth = 5; binMax = 30;
+binEdges = -binMax : binWidth: binMax;
 
 % LOAD FIGURE
 % Initialise the figure (displaying fullscreen on experimental screen)
@@ -59,10 +58,13 @@ fig.Visible = 'on';
 % Initial function to generate the histogram subplots and return the y axis value
 function maxYValue = drawData(ax, behavError)
     axes(ax);
+    flatError = behavError(:);
     hold on;
 
     % Version where we fit normal distribution instead
-    mu = mean(behavError(:)); sigma = std(behavError(:));
+    % We IGNORE outlier values outside of the min and max when drawing the normal distribution
+    legalValues = flatError(abs(flatError) <= binMax);
+    mu = mean(legalValues); sigma = std(legalValues);
     xCurve = linspace(min(binEdges), max(binEdges), 200);
     yCurveScaled = normpdf(xCurve, mu, sigma) * binWidth;  % calculate PDF values and scale by bin width
     maxYValue = max(yCurveScaled) * 1.1;  % get the max y value for the histogram
@@ -97,7 +99,7 @@ function genSubplot(ax, yMax, behavError, runTxt)
     axes(ax);
 
     % Work out how many trials were correct
-    nCorrect = sum(behavError(:) <= rewardThreshold); n = numel(behavError);
+    nCorrect = sum(abs(behavError(:)) <= rewardThreshold); n = numel(behavError);
 
     % Format axis
     grid on;
