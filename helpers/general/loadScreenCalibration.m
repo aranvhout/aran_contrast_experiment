@@ -1,14 +1,14 @@
 function [CLUT, hardwareCLUT] = loadScreenCalibration(calibrationFilepath, windowID)
-    if strtrim(calibrationFilepath) == ""; warning('No calibration file provided.'); return; end
-    load(calibrationFilepath, 'gamInverse');
+    % Load current CLUT from the screen
+    hardwareCLUT = Screen('LoadCLUT', windowID);
 
-    % We assume that we want to generate values for the full range of colour values - that is, 0 to 1
-    nColors = 255;
-    temptrial = linspace(0, 1, nColors)';  % gen column vector of colour levels
-    CLUT = ones(256, 3);
-    CLUT(1:nColors, :) = repmat(temptrial, [1 3]);
+    % Return if no calibration file is provided
+    if strtrim(calibrationFilepath) == ""; warning('No calibration file provided.'); CLUT = nan(256, 3); return; end
+
+    % Load calibration file and calculate lookup
+    load(calibrationFilepath, 'gamInverse');
+    CLUT = [gray(255); ones(1, 3)];  % concatenate a final row of 1s (for the white value?)
     CLUT = round(map2map(CLUT, gamInverse));  % map gamma table on somehow
 
-    % Load table (not sure why we do it twice)
-    hardwareCLUT = Screen('LoadCLUT', windowID);
+    % Load CLUT onto the screen
     Screen('LoadCLUT', windowID, CLUT);

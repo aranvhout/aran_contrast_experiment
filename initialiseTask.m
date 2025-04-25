@@ -77,11 +77,9 @@ try
     runTask(windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
 catch expError
-    disp(expError);
-    disp(expError.message);
-    disp(expError.stack);
+    disp({expError, expError.message, expError.stack});
 
-    % Unload the lookup table
+    % Reload the original lookup table
     if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, d.HardwareCLUT); end
 
     % Abort eyetracking session if running
@@ -89,11 +87,9 @@ catch expError
 
     % Reset settings
     ShowCursor;
-    Screen('Close');
-    Screen('CloseAll');
+    Screen('Close'); Screen('CloseAll');
     if g.saveDebug; saveInFolder(fileHandler.genPath(fileHandler.debugPathTemplate)); end
-    ListenChar;
-    ListenChar(0);
+    ListenChar; ListenChar(0);
     rethrow(expError);
 end
 
