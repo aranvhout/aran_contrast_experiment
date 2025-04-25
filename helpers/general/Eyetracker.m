@@ -34,7 +34,7 @@ function sendOverlay(obj, gabor, fixTexture)
     el = EyelinkInitDefaults(windowID); el.callback = [];
     
     % Create the texture and draw to offscreen window
-    tmpWindowID = Screen('OpenOffscreenWindow', obj.p.ScrNum, obj.d.bgColor, obj.d.windowRect);
+    tmpWindowID = Screen('OpenOffscreenWindow', obj.p.ScrNum, obj.g.bgColor, obj.d.windowRect);
     gaborTexture = Screen('MakeTexture', tmpWindowID, gabor);  % TODO Originally used windowID as id, might need to change back? 
     Screen('DrawTexture', tmpWindowID, gaborTexture);
     Screen('DrawTexture', tmpWindowID, fixTexture, [], fixBb);

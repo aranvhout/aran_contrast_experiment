@@ -32,13 +32,13 @@ p.sx = 'center'; p.sy = s.introTextYPos*d.windowRect(4);
 opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 
 % Response line stimulus
-lineContrast = calcContrastValue(s.respContrast, d.bgColor);
+lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [respBb, respTexture] = createResponseLine(windowID, respLineRadius, respLineWidth,respInnerRadius, lineContrast);
 
 if g.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
     confRect = CenterRect([0 0 2*confRad 2*confRad], d.windowRect);
-    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
+    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, g.bgColor, s.confSymmetry);
     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
     % Confidence dot stimulus
@@ -97,7 +97,7 @@ else
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
     if g.showIntroStim
         % Define hourglass textures
-        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
+        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, 1, stimFadeRange*2);
 
         % Draw textures to the screen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);

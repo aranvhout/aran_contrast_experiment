@@ -52,14 +52,14 @@ end
 
 %% Open Screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
-Screen('Preference', 'DefaultFontName', d.font);
+Screen('Preference', 'DefaultFontName', g.displayFont);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
-[windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, d.bgColor); % Open grey screen
+[windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor); % Open grey screen
 
 Screen('BlendFunction', windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-Screen('TextFont', windowID, d.font);
+Screen('TextFont', windowID, g.displayFont);
 Screen('TextSize', windowID, d.pixTextSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
