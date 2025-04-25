@@ -86,7 +86,7 @@ if g.eyetracking
     Screen('Flip', windowID);
     % Usually we multiply the amplitude by contrast (0.1 at time of writing), but I guess we send a brighter image to the eyetracker for overlay purposes.
     gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
-    eyetracker.sendOverlay(windowID, gabor, fixTexture)
+    eyetracker.sendOverlay(windowID, gabor, g.bgColor, fixTexture)
 end
 
 

@@ -126,6 +126,7 @@ c.g.computerName = string(java.net.InetAddress.getLocalHost().getHostName());
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
 
+    
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 c.d.pixTextSize = round(c.s.degTextSize * c.d.pixPerDeg);

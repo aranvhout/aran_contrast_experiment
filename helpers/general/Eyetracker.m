@@ -23,7 +23,7 @@ function abort(obj)
     Eyelink('Command', 'clear_screen 0');
 end
 
-function sendOverlay(obj, gabor, fixTexture)
+function sendOverlay(obj, gabor, bgColor, fixTexture)
     % TODO Originally set to only call if obj.inScanner... figure out if you still need this
     if ~obj.eyetracking; return; end
     if ~Eyelink('IsConnected'); error('Eyetracker disconnected.'); end
@@ -34,7 +34,7 @@ function sendOverlay(obj, gabor, fixTexture)
     el = EyelinkInitDefaults(windowID); el.callback = [];
     
     % Create the texture and draw to offscreen window
-    tmpWindowID = Screen('OpenOffscreenWindow', obj.p.ScrNum, obj.g.bgColor, obj.d.windowRect);
+    tmpWindowID = Screen('OpenOffscreenWindow', obj.p.ScrNum, bgColor, obj.d.windowRect);
     gaborTexture = Screen('MakeTexture', tmpWindowID, gabor);  % TODO Originally used windowID as id, might need to change back? 
     Screen('DrawTexture', tmpWindowID, gaborTexture);
     Screen('DrawTexture', tmpWindowID, fixTexture, [], fixBb);
