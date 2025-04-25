@@ -37,10 +37,11 @@ c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
 c.d.screenNumber = max(Screen('Screens'));
-c.d.framerate = 60;
-c.d.screenWidthCm = 60;
-c.d.screenHeightCm = 40;
-c.d.pixPerDeg = 25;
+c.d.monitor = Monitors.officeRight;
+c.d.framerate = nan;
+c.d.screenWidthCm = nan;
+c.d.screenHeightCm = nan;
+c.d.pixPerDeg = nan;
 c.d.calibrationFilepath = "";
 c.d.bgColor = 127;  % Set background color to grey
 c.d.font = 'Verdana';
@@ -145,7 +146,6 @@ function machineConfigs = genMachineConfigs()
     rh.d.framerate = 120;
     
     % DCCN Laptop (DCCNLPT185)
-    dccn.g.eyetracking = false;
     dccn.g.skipSync = 2;
 
     % Rembrandt Linux PC
@@ -156,7 +156,7 @@ function machineConfigs = genMachineConfigs()
     rembrandt.k.escKeyCode = 10;
     rembrandt.k.leftKeyCode = 84;
     rembrandt.k.rightKeyCode = 86;
-    rembrandt.d.calibrationFilepath = "helpers/25.04.14-Frida-bhvlab2.mat";
+    rembrandt.d.calibrationFilepath = "25.04.14-Frida-bhvlab2.mat";
 
     % Prisma test machine (NOT SURE ABOUT NAME)
     prisma.k.leftKeyCode = 35;
@@ -188,3 +188,4 @@ function [c] = applyOverrides(c, machineSettings)
         end
     end
 end
+
