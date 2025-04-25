@@ -38,14 +38,13 @@ c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would 
 % Most of these should really be overwritten for every monitor
 c.d.screenNumber = max(Screen('Screens'));
 c.d.monitor = Monitors.officeRight;
-c.d.framerate = nan;
-c.d.screenWidthCm = nan;
-c.d.screenHeightCm = nan;
-c.d.pixPerDeg = nan;
-c.d.calibrationFilepath = "";
 c.d.bgColor = 127;  % Set background color to grey
 c.d.font = 'Verdana';
 c.d.degTextSize = 0.75;
+
+
+% TODO make this nice lol
+[c.d.framerate, c.d.screenWidthCm, c.d.screenHeightCm, c.d.pixPerDeg, c.d.calibrationFilepath] = deal(c.d.monitor.framerate, c.d.monitor.screenDimCm, c.d.monitor.screenDimPx, c.d.monitor.pixPerDeg, c.d.monitor.calibrationFilepath);
 
 
 % --- TIMING VARIABLES ---
