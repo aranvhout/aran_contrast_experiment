@@ -56,30 +56,14 @@ Screen('Preference', 'DefaultFontName', d.font);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
-[window, d.windowRect] = Screen('OpenWindow', d.screenNumber, d.bgColor); % Open grey screen
+[windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, d.bgColor); % Open grey screen
 
-Screen('BlendFunction', window, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-Screen('TextFont', window, d.font);
-Screen('TextSize', window, d.pixTextSize);
+Screen('BlendFunction', windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+Screen('TextFont', windowID, d.font);
+Screen('TextSize', windowID, d.pixTextSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-if ~(strtrim(d.calibrationFilepath) == "")
-    % load(d.calibrationFilepath, 'gamInverse', 'dacsize');
-    load(d.calibrationFilepath, 'gamInverse');
-    p.amp = 0.5 * 1;  % Mean luminance of 0.5, contrast range of 1 (full range). Proobably don't need to change these
-    ncolors = 255;
-    mpcmaplist = zeros(256,3);
-    temptrial = linspace(p.meanLum - p.amp, p.meanLum + p.amp, ncolors)';
-
-    mpcmaplist(1:ncolors,:) = repmat(temptrial, [1 3]);
-    mpcmaplist(256, 1:3) = 1;
-    mpcmaplist = round(map2map(mpcmaplist, gamInverse));
-
-    % Load table
-    d.CLUT = mpcmaplist;
-    d.HardwareCLUT = Screen('LoadCLUT',window);
-    Screen('LoadCLUT',window, d.CLUT);
-end
+[d.CLUT, d.hardwareCLUT] = loadScreenCalibration(d.calibrationFilepath, windowID);
 
 % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
 HideCursor;
@@ -90,7 +74,7 @@ eyetracker = Eyetracker(p, d, g.eyetracking);
 %% Call task script
 try
     % Run task, pass in window and all settings arguments
-    runTask(window, p, {g, d, t, s, k}, eyetracker, fileHandler);
+    runTask(windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
 catch expError
     disp(expError);

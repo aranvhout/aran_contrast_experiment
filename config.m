@@ -37,6 +37,9 @@ c.g.useConfMapA = true;  % flips the confidence wedge compared to what it would 
 % --- DISPLAY VARIABLES ---
 % Most of these should really be overwritten for every monitor
 c.d.screenNumber = max(Screen('Screens'));
+c.d.screenNumber = 1;  % TODO FIX THIS 
+c.d.CLUT = nan;
+c.d.hardwareCLUT = nan;
 c.d.monitor = Monitors.officeRight;
 c.d.bgColor = 127;  % Set background color to grey
 c.d.font = 'Verdana';
