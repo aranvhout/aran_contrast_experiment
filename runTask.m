@@ -96,21 +96,12 @@ if ~g.showIntroScreen; sessionStart = GetSecs;
 else
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
     if g.showIntroStim
-        % Gabor
-        tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-        gabor = createGaborImage(stimSpatialFrequency, s.introStimOrientation, 0, 0, tmpMask, s.stimMeanBrightness*s.introStimContrast, s.stimMeanBrightness);
-        gaborTexture = Screen('MakeTexture', windowID, gabor);
-
-        % Hourglass
+        % Define hourglass textures
         [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
 
-        % Response line (which is bigger than usual)
-        [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
-
         % Draw textures to the screen
-        Screen('DrawTexture', windowID, gaborTexture);
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-        Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, respTexture, [], respBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
     end
 

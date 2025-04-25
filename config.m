@@ -77,7 +77,7 @@ c.s.introStimContrast = 0.1;  % Contrast of the example Gabor grating (0-1)
 c.s.introStimOrientation = -90;  % Orientation of the example Gabor grating (degrees)
 c.s.introHourglassAlpha = 0.5;
 c.s.introHourglassBrightness = 200;  % 1-255
-c.s.introTextYPos = 0.7; % Relative y position of the text (0-1, 0 is top of screen)
+c.s.introTextYPos = 0.8; % Relative y position of the text (0-1, 0 is top of screen)
 
 % Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;  % Spatial frequency (cycles per degree)
