@@ -20,8 +20,8 @@ end
 behavErrors = behavErrors(:, rewardThresholds == rewardThresholds(end));
 
 % FAKE SAMPLE DATA TO SEE - CHANGE BACK
-% mu = mean(behavErrors(:)); sigma = std(behavErrors(:));
-% behavErrors = normrnd(mu, sigma/2, 15, 2);
+mu = mean(behavErrors(:)); sigma = std(behavErrors(:));
+behavErrors = normrnd(mu, sigma/2, nTrials, 4);
 
 rewardThreshold = rewardThresholds(end);  % get the reward threshold for the current run
 nRuns = size(behavErrors, 2);  % update number of runs after filtering

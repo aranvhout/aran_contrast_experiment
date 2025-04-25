@@ -12,7 +12,7 @@ c.g.projectNameDefault = "effortPilot"; % default project name, used in BIDS fil
 % Trial numbers
 c.g.nSessions = 1;                      % number of sessions per participant
 c.g.nRuns = 20;                         % number of runs per session
-c.g.nTrials = 2;                        % number of trials per run
+c.g.nTrials = 2;                       % number of trials per run
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
@@ -22,7 +22,7 @@ c.g.inScanner = false;                  % whether the experiment is run in the f
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = true;                   % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
@@ -126,7 +126,7 @@ c.g.computerName = string(java.net.InetAddress.getLocalHost().getHostName());
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
 
-    
+
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 c.d.pixTextSize = round(c.s.degTextSize * c.d.pixPerDeg);
