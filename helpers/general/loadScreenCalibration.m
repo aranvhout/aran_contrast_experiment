@@ -10,3 +10,4 @@ function [CLUT, originalCLUT] = loadScreenCalibration(calibrationFilepath, windo
 
     % Load CLUT onto the screen
     Screen('LoadCLUT', windowID, CLUT);
+end
