@@ -3,10 +3,10 @@ classdef Monitors
 
 enumeration
     % DCCN office, right monitor
-    officeRight(1, 60, [52.5, 29.5], [1920, 1080], 70, "")
+    officeRight(1, 60, [52.5, 29.5], [1920, 1080], 70, "25.04.14-bhvlab2.csv")
 
     % Behavioral lab 2, CRT screen
-    bhvLab2    (1, 60, [37.5, 30.0], [1280, 1024], 47, "")
+    bhvLab2    (1, 60, [37.5, 30.0], [1280, 1024], 47, "25.04.14-bhvlab2.csv")
 end
 properties
     screenNumber
@@ -16,11 +16,16 @@ properties
     screenDistCm
     calibrationFilepath
     pixPerDeg
+    CLUT
 end
 methods
-    function c = Monitors(scrNum, fr, dmCm, dmPx, dstCm, calibFP)
-        [c.screenNumber, c.framerate, c.screenDimCm, c.screenDimPx, c.screenDistCm, c.calibrationFilepath] = deal(scrNum, fr, dmCm, dmPx, dstCm, calibFP);
-        c.pixPerDeg = getDva(dmCm, dmPx, dstCm);
+    function obj = Monitors(scrNum, fr, dmCm, dmPx, dstCm, calibFP)
+        [obj.screenNumber, obj.framerate, obj.screenDimCm, obj.screenDimPx, obj.screenDistCm, obj.calibrationFilepath] = deal(scrNum, fr, dmCm, dmPx, dstCm, calibFP);
+        obj.pixPerDeg = getDva(dmCm, dmPx, dstCm);
+
+        % Assign c.CLUT if CLUT filepath given
+        if strtrim(calibFP) == ""; obj.CLUT = nan;
+        else; obj.CLUT = readmatrix(calibFP); end
     end
 end
 

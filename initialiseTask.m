@@ -63,17 +63,19 @@ Screen('TextFont', windowID, g.displayFont);
 Screen('TextSize', windowID, d.pixTextSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-% [d.CLUT, d.hardwareCLUT] = loadScreenCalibration(d.calibrationFilepath, windowID);
+d.hardwareCLUT = loadScreenCalibration(d.CLUT, windowID);
 
 % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
 HideCursor;
 ListenChar(2);
 
-Eyelink('Shutdown')
-eyetracker = Eyetracker(p, d, g, windowID, g.eyetracking);
 
 %% Call task script
 try
+    % Setup eyetracker
+    % Eyelink('Shutdown')
+    eyetracker = Eyetracker(p, d, g, windowID, g.eyetracking);
+
     % Run task, pass in window and all settings arguments
     runTask(windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
@@ -81,7 +83,7 @@ catch expError
     disp({expError, expError.message, expError.stack});
 
     % Reload the original lookup table
-    if ~(strtrim(d.calibrationFilepath) == ""); Screen('LoadCLUT', d.screenNumber, d.hardwareCLUT); end
+    if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', windowID, d.hardwareCLUT); end
 
     % Abort eyetracking session if running
     eyetracker.abort();

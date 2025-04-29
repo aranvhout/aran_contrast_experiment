@@ -17,7 +17,7 @@ c.g.nTrials = 2;                       % number of trials per run
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = false;               % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = true;                % whether to use eyetracking (true/false)
+c.g.eyetracking = false;                % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
@@ -37,7 +37,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-c.d.monitor = Monitors.bhvLab2;     % monitor to use (see Monitors.m for options)
+c.d.monitor = Monitors.officeRight;     % monitor to use (see Monitors.m for options)
 
 % Assigned from Monitors enum
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
@@ -47,11 +47,9 @@ c.d.screenDimPx = nan;                  % screen dimensions (px, from Monitors.m
 c.d.screenDistCm = nan;                 % distance to screen (cm, from Monitors.m)
 c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m)
 c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
-c.d = applyOverrides(c.d, c.d.monitor);
-
-% Lookup table functions
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
+c.d = applyOverrides(c.d, c.d.monitor);
 
 
 % --- TIMING VARIABLES ---
