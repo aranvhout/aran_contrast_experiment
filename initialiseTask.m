@@ -74,7 +74,8 @@ ListenChar(2);
 try
     % Setup eyetracker
     % Eyelink('Shutdown')
-    eyetracker = Eyetracker(p, d, g, windowID, g.eyetracking);
+    eyetracker = Eyetracker(p, d, g, windowID, g.eyetracking, fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
+    eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     % Run task, pass in window and all settings arguments
     runTask(windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
@@ -83,7 +84,10 @@ catch expError
     disp({expError, expError.message, expError.stack});
 
     % Reload the original lookup table
+    try
     if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', windowID, d.hardwareCLUT); end
+    catch error; disp('error caught')
+    end
 
     % Abort eyetracking session if running
     eyetracker.abort();

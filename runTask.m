@@ -79,17 +79,6 @@ if g.reportConfidence
 end
 
 
-%% Send eyetracker overlay image
-if g.eyetracking
-    DrawFormattedText(windowID, 'Generating video overlay image...', p.sx, p.sy, 255);
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID);
-    % Usually we multiply the amplitude by contrast (0.1 at time of writing), but I guess we send a brighter image to the eyetracker for overlay purposes.
-    gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
-    eyetracker.sendOverlay(gabor, fixTexture)
-end
-
-
 %% Display initial experiment screen
 % First, if skipping the screen entirely, just record experiment start time
 if ~g.showIntroScreen; sessionStart = GetSecs;
@@ -328,9 +317,6 @@ drawnow;
 %% Close everything
 % Unload the calibration
 if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
-
-% Get the eyetracker data and save it to the eyetracker filepath
-eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
 
 % Close everything
 ShowCursor;
