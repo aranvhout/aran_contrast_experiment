@@ -17,12 +17,12 @@ c.g.nTrials = 2;                       % number of trials per run
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = false;               % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = true;                % whether to use eyetracking (true/false)
+c.g.eyetracking = false;                % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = true;                   % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
@@ -37,7 +37,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-c.d.monitor = Monitors.bhvLab2;     % monitor to use (see Monitors.m for options)
+c.d.monitor = Monitors.officeRight;     % monitor to use (see Monitors.m for options)
 
 % Assigned from Monitors enum
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
@@ -112,7 +112,7 @@ c.s.confDotRad = 0.1/2;                 % radius of the confidence dot (degrees)
 c.s.confDotLum = nan;                   % luminance of the confidence dot (0-255, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.escKeyCode = 27;                    % Keycode to quit the experiment (usually esc)
+c.k.quitKeyCode = 27;                    % Keycode to quit the experiment (usually esc)
 c.k.leftKeyCode = 37;                   % Keycode for 'rotate left' (usually left arrow)
 c.k.rightKeyCode = 39;                  % Keycode for 'rotate right' (usually right arrow)
 
@@ -155,7 +155,7 @@ function machineConfigs = genMachineConfigs()
     dccn.g.skipSync = 2;
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
-    rembrandt.k.escKeyCode = 10;
+    rembrandt.k.quitKeyCode = 10;
     rembrandt.k.leftKeyCode = 84;
     rembrandt.k.rightKeyCode = 86;
 

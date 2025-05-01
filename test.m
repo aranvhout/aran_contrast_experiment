@@ -1,10 +1,9 @@
-w = 10; h = 12; offset=5;
+handleQuit()
 
-sprintf('%d,%d %d,%d %d,%d %d,%d %d,%d',...
-    round(w/2),round(h/2),  ...
-    round(w/2),round(h/2-offset),  ...
-    round(w/2),round(h/2 + offset),  ...
-    round(w/2 -offset),round(h/2),  ...
-    round(w/2 +offset),round(h/2)')
+function handleQuit(keys)
+    %HANDLEQUIT Check for quit key press and abort experiment. If -1 passed, performs new check.
+        if keys == -1; [~, ~, keys] = getKey(); end
+        if isscalar(keys) && (keys == 72); error('Experiment aborted by user.'); end
+    end
 
     

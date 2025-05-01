@@ -18,7 +18,6 @@ if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); con
     
 % Initialise misc variables
 errors.flipMissCount = 0;
-p.sx = 'center'; p.sy = s.introTextYPos*d.screenDimPx(2);
 
 
 %% Generate stimulus images to use
@@ -95,15 +94,17 @@ else
     end
 
     % Now we draw the rest of the intro screen
+    % Set text y-coordinate to just below bottom of hourglass
     msg = ["Press any key to begin", "Waiting for scanner..."];
-    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), p.sx, p.sy, 255);
+    textY = hgBb(4) + (0.05 * d.windowRect(4)); % 5% of screen height below bottom of hourglass
+    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
     % Wait for keypress
     while true
-        handleQuit(k.escKeyCode);
         [keyIsDown, secs, key] = getKey();
+        rHandler.handleQuit(key);
         if (g.inScanner && any(strcmpi(key, '5%'))) || (~g.inScanner && keyIsDown); break; end
     end
     sessionStart = secs;
@@ -164,7 +165,7 @@ for tIdx = 1 : nT
     %% Present stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        handleQuit(k.escKeyCode);
+        rHandler.handleQuit();
         Screen('DrawTexture', windowID, stimTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -203,9 +204,8 @@ for tIdx = 1 : nT
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
-        handleQuit(k.escKeyCode);
         tNextFlip = tPreviousFlip + 1/d.framerate;
-        [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object
+        [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object, and handle quit
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
@@ -242,7 +242,6 @@ for tIdx = 1 : nT
 
         % Main while loop to get confidence response
         while (tPreviousFlip + 1/d.framerate) < tr.confOffset
-            handleQuit(k.escKeyCode);
             tNextFlip = tPreviousFlip + 1/d.framerate;
             [cHandler, orientation] = cHandler.updateResponse();
 
