@@ -22,9 +22,9 @@ c.g.inScanner = false;                  % whether the experiment is run in the f
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;                % if true, skips experiment and shows feedback immediately (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
-c.g.saveDebug = true;                   % whether to save debug data on force quit (true/false)
+c.g.saveDebug = false;                   % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
 
 % Misc settings
@@ -153,6 +153,11 @@ function machineConfigs = genMachineConfigs()
     
     % DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
+    dccn.t.durStim = 0.1;                      % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durDelay = 0;                       % 6 % duration of delay period before response (s)
+    dccn.t.durResp = 1.5;                      % 4.5 % duration of response window (s)
+    dccn.g.scanFrequency = 0.1;
+    dccn.t.durITI = 0.5;
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quitKeyCode = 10;
