@@ -28,15 +28,15 @@ else
     nTrials = 20;
     rewardThreshold = 10;
     sigma = deg2rad(10);  % in rad
+    nRuns = 4;
 
     % Sample from the von Mises distribution and wrap to the range [-pi, pi)
-    behavErrors = normrnd(0, sigma, [1, nTrials]);
+    behavErrors = normrnd(0, sigma, [nTrials, nRuns]);
     behavErrors = max(min(rad2deg(behavErrors), 90), -90);  % limit to the range [-90, 90]
-
-    nRuns = size(behavErrors, 2);  % update number of runs after filtering
+    thisBehavError = behavErrors(:, end);  % Current run
 end
 nCorrect = sum(abs(behavErrors(:)) <= rewardThreshold); nTrials = numel(behavErrors);
-
+nCorrectThisRun = sum(abs(thisBehavError) <= rewardThreshold); nTrialsThisRun = numel(thisBehavError);
 
 % LOAD FIGURE
 % Initialise the figure (displaying fullscreen on experimental screen)
@@ -53,7 +53,7 @@ pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1];
 % pp.pos = [(1-pp.dim)/2 - [0, 0.1], pp.dim];
 pp.pointSize = 100;
 pp.faceColor = [0.1 0.2 0.4];
-pp.opacity = 0.8;
+pp.pointOpacity = 0.7;
 
 % Reward threshold parameters 
 rt.color = [0 1 0];
@@ -62,9 +62,9 @@ rt.valRad = deg2rad(rewardThreshold);
 
 % Generate the polar axes and limit to half the circle
 pax = polaraxes(Position = pp.pos); % Expliclty create polar axes
-polarscatter(deg2rad(behavErrors), ones(1, nTrials), ...
+polarscatter(deg2rad(thisBehavError), ones(nTrialsThisRun, 1), ...
     pp.pointSize, pp.faceColor, 'filled', ...
-    MarkerFaceAlpha = pp.opacity ...
+    MarkerFaceAlpha = pp.pointOpacity ...
 );
 
 % Limit the axes to half the circle
@@ -79,8 +79,9 @@ thetaregion(-rt.valRad, rt.valRad, FaceColor=rt.color, FaceAlpha=rt.opacity);
 rlim([0 1]);
 
 % Genetate the text
-genText(0.9, 'Overall performance for this difficulty');
-genText(0.8, 'Performance for this run');
+annotate(0.95, sprintf('Run %d of %d', fileHandler.runN, nRuns), 'bold', 20, [0 0 0]);
+genText(0.85, 'Overall performance for this difficulty', nCorrect, nTrials);
+genText(0.75, 'Performance for this run', nCorrectThisRun, nTrialsThisRun);
 annotate(0.65, 'Visualization for this run', 'normal', 16, [0 0 0]);
 
 % Make the figure visible
@@ -88,7 +89,7 @@ set(fig,'Visible', 'on')
 
 
 % HELPER FUNCTIONS TO GENERATE TEXT
-function genText(yPos, titleText)
+function genText(yPos, titleText, nCorrect, nTrials)
     % Initialise variables (can be manually changed)
     fontWeights = ["normal", "bold"];
     fontSizes = [16, 20];
