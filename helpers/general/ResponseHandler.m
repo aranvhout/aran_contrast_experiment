@@ -56,6 +56,9 @@ methods
         orientation = obj.startOrientation;  % Initialise default orientation
         [keyIsDown, currTime, keys] = getKey();
 
+        % Check for quit
+        obj.handleQuit(keys);  % Check for quit key press
+
         % If key was pressed down this frame...
         if  keyIsDown && ...
             ismember(obj.currentState, [States.invalid]) && ...
@@ -106,6 +109,16 @@ methods
         % Clear keyInfo and reset the current row for the next trial
         obj.keyInfo = nan(size(obj.keyInfo));  % Clear keyInfo array
         obj.currentRow = 1;
+    end
+
+    function handleQuit(obj, keys)
+        %HANDLEQUIT Check for quit key press and abort experiment. If nothing passed, performs new check.
+        arguments
+            obj;                     % ResponseHandler object
+            keys (1,:) double = -1;  % Key code to check for quit key press
+        end
+        if keys == -1; [~, ~, keys] = getKey(); end
+        if isscalar(keys) && (keys == obj.k.quitKeyCode); error('Experiment aborted by user.'); end
     end
 
 

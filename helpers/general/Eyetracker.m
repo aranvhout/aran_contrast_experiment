@@ -1,50 +1,103 @@
 classdef Eyetracker
 properties
     eyetracking;  % Flag to indicate if eyetracking is enabled
+    windowID;     % Window ID flag to draw to
     p;            % Parameters object
     d;            % Display object
+    g;            % General settings
+    eyelink;      % Eyetracker defaults
+    filepath;     % Filename for eyetracker data
+    eyeUsed       % Eye used for tracking (left/right)
+    tmpFilename   % Filename used on the tracker PC (8 chars max!)
 end
 
 methods
 
 % Constructor
-function obj = Eyetracker(p, d, isEyetracking)
+function obj = Eyetracker(p, d, g, windowID, isEyetracking, filepath)
+    obj.windowID = windowID;
     obj.eyetracking = isEyetracking;
     obj.p = p;
     obj.d = d;
+    obj.g = g;
+    obj.filepath = filepath;
+
+    obj.tmpFilename = 'tmp.edf';
 end
 
-function abort(obj)
+function obj = initialize(obj)
     if ~obj.eyetracking; return; end
+    Eyelink('Shutdown')  % TODO CHANGE THIS; only so we can test calibration every time we run
+
+    % Initialise defaults and flip starting calibration screen
+    el = EyelinkInitDefaults(obj.windowID);
+    el.backgroundcolour = obj.g.bgColor;
+    el.foregroundcolour = BlackIndex(obj.windowID);
+    el.calibrationtargetcolour= WhiteIndex(el.window);
+    el.calibrationtargetsize=1.5;  % size of calibration target as percentage of screen
+    el.calibrationtargetwidth=0.5; % width of calibration target's border as percentage of screen
+    el.feedbackbeep = 0; el.targetbeep = 0;
+
+    % Set defaults and reference to eyelink
+    EyelinkUpdateDefaults(el); obj.eyelink = el;
+
+    % Check initialization of the connection with the Eyelink Gazetracker.
+    if ~EyelinkInit(0); error('Eyelink Init aborted.'); end
+    
+    % Open file to write to
+    Eyelink('OpenFile', obj.tmpFilename);
+
+    % Set eyelink settings
+    Eyelink('command', 'screen_pixel_coords = %ld %ld %ld %ld', 0, 0, obj.d.screenDimPx(1)-1, obj.d.screenDimPx(2)-1);
+    Eyelink('command', 'calibration_type = HV5');
+    Eyelink('command', 'use_ellipse_fitter = yes');
+    Eyelink('command', 'recording_parse_type = GAZE');
+    Eyelink('command', 'sample_rate = 1000');
+    Eyelink('command', 'generate_default_targets = NO');
+    Eyelink('command', 'select_parser_configuration = 0');  % ??
+    
+    % Set EDF file contents and link data (used for gaze cursor)
+    Eyelink('command', 'file_event_filter = LEFT,RIGHT,FIXATION,SACCADE,BLINK,MESSAGE,BUTTON');
+    Eyelink('command', 'file_sample_data  = LEFT,RIGHT,GAZE,HREF,AREA,GAZERES,STATUS');
+    Eyelink('command', 'link_event_filter = LEFT,RIGHT,FIXATION,SACCADE,BLINK,MESSAGE,BUTTON');
+    Eyelink('command', 'link_sample_data  = LEFT,RIGHT,GAZE,GAZERES,AREA,STATUS');
+    
+    % Modify calibration target locations using 3 degree offset
+    [cx, cy] = matsplit(round(obj.d.screenDimPx/2));
+    offset = round(3*obj.d.pixPerDeg);  %TODO customise offset
+    
+    nSamples = 6; sequence = '0,1,2,3,4,5'; 
+    targets = sprintf('%d,%d %d,%d %d,%d %d,%d %d,%d',...
+    cx       , cy,        ...
+    cx       , cy-offset, ...
+    cx       , cy+offset, ...
+    cx-offset, cy,        ...
+    cx+offset, cy         ...
+    );
+    
+    Eyelink('command','calibration_samples = %d', nSamples);
+    Eyelink('command','calibration_sequence = %s', sequence);
+    Eyelink('command','calibration_targets = %s', targets);
+    Eyelink('command','validation_samples = %d', nSamples);
+    Eyelink('command','validation_sequence = %s', sequence);
+    Eyelink('command','validation_targets = %s', targets);
+
+    % Make sure we're still connected.
+    if Eyelink('IsConnected') ~= 1; error('Eyelink connection failed.'); end
+
+    % Setup the eyetracker and assign the eye used
+    EyelinkDoTrackerSetup(el);
+    obj.eyeUsed = Eyelink('EyeAvailable');
+end
+  
+function abort(obj)
+    if ~obj.eyetracking || ~Eyelink('IsConnected'); return; end
 
     Eyelink('Message', ['RUN_', sprintf('%03d', obj.p.runNumber), '.SESSION_ABORTED']);
     if Eyelink('CheckRecording') == 0; Eyelink('StopRecording'); end
     Eyelink('CloseFile');
     Eyelink('Command', 'clear_screen 0');
-end
-
-function sendOverlay(obj, gabor, fixTexture)
-    % TODO Originally set to only call if obj.inScanner... figure out if you still need this
-    if ~obj.eyetracking; return; end
-    if ~Eyelink('IsConnected'); error('Eyetracker disconnected.'); end
-    
-    % Initialise LOCAL eyetracker file name (not name used by us to save it)
-    % Drift correction code at bottom
-    obj.p.eyetrackerfile = 'ET_tmp';
-    el = EyelinkInitDefaults(windowID); el.callback = [];
-    
-    % Create the texture and draw to offscreen window
-    tmpWindowID = Screen('OpenOffscreenWindow', obj.p.ScrNum, obj.d.bgColor, obj.d.windowRect);
-    gaborTexture = Screen('MakeTexture', tmpWindowID, gabor);  % TODO Originally used windowID as id, might need to change back? 
-    Screen('DrawTexture', tmpWindowID, gaborTexture);
-    Screen('DrawTexture', tmpWindowID, fixTexture, [], fixBb);
-    eyetrackerOverlay = Screen('GetImage', tmpWindowID);
-    Screen('Close', [et_stim_tex, tmpWindowID]);
-    
-    imwrite(eyetrackerOverlay, 'etimg.bmp', 'bmp');
-    % For some reason this only works if we put the ./
-    status = Eyelink('ImageTransfer', './etimg.bmp', [], [], [], [], [], [], 16); 
-    if status ~= 0, fprintf('\nWARNING: Failed to transfer target image to Eyelink display Pg.\n'); end
+    Eyelink('Shutdown');
 end
 
 function startSession(obj); if obj.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', obj.p.runNumber), '.SESSION_STARTED']); end; end
@@ -63,25 +116,18 @@ function message(obj, tIdx, message)
     Eyelink('Message', ['TRIAL_', num2str(tIdx), '.', message]);
 end
 
-function endSession(obj)
+function endSession(obj, filepath)
     if ~obj.eyetracking; return; end
     Eyelink('Message', ['RUN_', sprintf('%03d', obj.p.runNumber), '.SESSION_ENDED']);
     Eyelink('StopRecording');
     Eyelink('CloseFile');
     Eyelink('Command', 'clear_screen 0');
-end
 
-function transfer(obj, filepath)
-    %TODO this shouldn't rely on savepath! we need new BIDS arguments for eyetracker file
-    if ~obj.eyetracking; return; end
-    
-    % Retrieve, exit if worked correctly
+    % Now we get the file from the host PC (log failure)
     fprintf('\nRetrieving eyetracker data file from host pc...');
-    s = Eyelink('ReceiveFile', obj.p.eyetrackerfile, filepath);
-    if s >= 0; fprintf('done.\n'); return; end
-    
-    % Log failure
-    fprintf('\nWARNING: Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath);
+    if Eyelink('ReceiveFile', obj.tmpFilename, obj.filepath) < 0
+        fprintf('\nWARNING: Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath)
+    end
 end
 
 end

@@ -18,7 +18,6 @@ if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); con
     
 % Initialise misc variables
 errors.flipMissCount = 0;
-p.sx = 'center'; p.sy = s.introTextYPos*d.windowRect(4);
 
 
 %% Generate stimulus images to use
@@ -32,13 +31,13 @@ p.sx = 'center'; p.sy = s.introTextYPos*d.windowRect(4);
 opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 
 % Response line stimulus
-lineContrast = calcContrastValue(s.respContrast, d.bgColor);
+lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [respBb, respTexture] = createResponseLine(windowID, respLineRadius, respLineWidth,respInnerRadius, lineContrast);
 
 if g.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
     confRect = CenterRect([0 0 2*confRad 2*confRad], d.windowRect);
-    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, d.bgColor, s.confSymmetry);
+    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, g.bgColor, s.confSymmetry);
     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
     % Confidence dot stimulus
@@ -79,51 +78,33 @@ if g.reportConfidence
 end
 
 
-%% Send eyetracker overlay image
-if g.eyetracking
-    DrawFormattedText(windowID, 'Generating video overlay image...', p.sx, p.sy, 255);
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID);
-    % Usually we multiply the amplitude by contrast (0.1 at time of writing), but I guess we send a brighter image to the eyetracker for overlay purposes.
-    gabor = createGaborImage(stimSpatialFrequency, 0, 0, 0, opacityMask, s.stimMeanBrightness*0.5, s.stimMeanBrightness);
-    eyetracker.sendOverlay(windowID, gabor, fixTexture)
-end
-
-
 %% Display initial experiment screen
 % First, if skipping the screen entirely, just record experiment start time
 if ~g.showIntroScreen; sessionStart = GetSecs;
 else
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
     if g.showIntroStim
-        % Gabor
-        tmpMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-        gabor = createGaborImage(stimSpatialFrequency, s.introStimOrientation, 0, 0, tmpMask, s.stimMeanBrightness*s.introStimContrast, s.stimMeanBrightness);
-        gaborTexture = Screen('MakeTexture', windowID, gabor);
-
-        % Hourglass
-        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, s.introHourglassAlpha, stimFadeRange*2);
-
-        % Response line (which is bigger than usual)
-        [bigRespBb, bigRespTexture] = createResponseLine(windowID, respLineRadius*2, respLineWidth*2, respInnerRadius, lineContrast);
+        % Define hourglass textures
+        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, 1, stimFadeRange*2);
 
         % Draw textures to the screen
-        Screen('DrawTexture', windowID, gaborTexture);
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-        Screen('DrawTexture', windowID, bigRespTexture, [], bigRespBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, respTexture, [], respBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
     end
 
     % Now we draw the rest of the intro screen
+    % Set text y-coordinate to just below bottom of hourglass
     msg = ["Press any key to begin", "Waiting for scanner..."];
-    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), p.sx, p.sy, 255);
+    textY = hgBb(4) + (0.05 * d.windowRect(4)); % 5% of screen height below bottom of hourglass
+    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
     % Wait for keypress
     while true
-        handleQuit(k.escKeyCode);
         [keyIsDown, secs, key] = getKey();
+        rHandler.handleQuit(key);
         if (g.inScanner && any(strcmpi(key, '5%'))) || (~g.inScanner && keyIsDown); break; end
     end
     sessionStart = secs;
@@ -184,7 +165,7 @@ for tIdx = 1 : nT
     %% Present stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        handleQuit(k.escKeyCode);
+        rHandler.handleQuit();
         Screen('DrawTexture', windowID, stimTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -223,9 +204,8 @@ for tIdx = 1 : nT
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
-        handleQuit(k.escKeyCode);
         tNextFlip = tPreviousFlip + 1/d.framerate;
-        [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object
+        [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object, and handle quit
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
@@ -262,7 +242,6 @@ for tIdx = 1 : nT
 
         % Main while loop to get confidence response
         while (tPreviousFlip + 1/d.framerate) < tr.confOffset
-            handleQuit(k.escKeyCode);
             tNextFlip = tPreviousFlip + 1/d.framerate;
             [cHandler, orientation] = cHandler.updateResponse();
 
@@ -316,15 +295,25 @@ tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation
 
 
 %% Save data
-saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'})
+if g.saveData; saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'}); end
 
 
-%% Finalise and close the window
-% Wait for the end of the last trial before closing the screen
+%% Finalise and show feedback
+% We START to generate the feedback because this is very intensive / takes time
+% But we don't show it yet
+if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); end
+
+% Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 eyetracker.endSession();
 
+% Now we can show the feedback
+fig.Visible = 'on';
+drawnow;
+
+
+%% Close everything
 % Unload the calibration
 if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
 
@@ -335,12 +324,6 @@ Screen('CloseAll');
 ListenChar;
 ListenChar(0);
 
-% Get the eyetracker data and save it to the eyetracker filepath
-eyetracker.transfer(fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
-
-
-%% Finally, generate feedback
-if g.showFeedbackScreen; generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); end
 
 end
 
