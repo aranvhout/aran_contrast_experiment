@@ -1,8 +1,10 @@
 % TODO fix bug when every trial in a run timesout (because there is no valid data, only inf)
 % Check how it works when only one is considered infinite; does this affect the mean? Maybe it's auto excluded.
+% ALSO WE COULD TURN THIS INTO A CLASS, WITH SPLIT FUNCTIONS 'GETFEEDBACKDATA' AND 'GENERATEFEEDBACK' (OR SIMILAR)
 
 function fig = generateFeedback(fileHandler, nTrials, screenNumber, pixTextSize)
 fakeSampleData = true;
+% TODO turn this to false
 
 if ~fakeSampleData
     % First we load data for all runs in the session (INCLUDING current run because data is already saved)
@@ -17,11 +19,17 @@ if ~fakeSampleData
         if nTrials ~= tmpRun.g.nTrials; error('Number of trials in each run is not the same. Please check the data files.'); end
         rewardThresholds(i) = tmpRun.tInfo.rewardThreshold(1);
         behavErrors(:, i) = tmpRun.tInfo.behavioralError;
+
+        if i == nRuns
+            thisBehavError = behavErrors(:, i);  % Current run
+            bgColor = tmpRun.g.bgColor;  % Background color
+        end
     end
 
     % We only want to load data with the same reward threshold as the current run, so remove all other rows
     rewardThreshold = rewardThresholds(end);  % get the reward threshold for the current run
     behavErrors = behavErrors(:, rewardThresholds == rewardThreshold);
+    nRuns = size(behavErrors, 2);  % update the number of runs to the number of runs with the same reward threshold
 
 % OTHERWISE WE FAKE SAMPLE DATA (WILL BE REMOVED)
 else
@@ -29,6 +37,7 @@ else
     rewardThreshold = 10;
     sigma = deg2rad(10);  % in rad
     nRuns = 4;
+    bgColor = 127;
 
     % Sample from the von Mises distribution and wrap to the range [-pi, pi)
     behavErrors = normrnd(0, sigma, [nTrials, nRuns]);
@@ -39,9 +48,14 @@ nCorrect = sum(abs(behavErrors(:)) <= rewardThreshold); nTrials = numel(behavErr
 nCorrectThisRun = sum(abs(thisBehavError) <= rewardThreshold); nTrialsThisRun = numel(thisBehavError);
 
 % LOAD FIGURE
+% First we convert bg color to RGB
+bgColor = [bgColor, bgColor, bgColor] / 255;  % Make it RGB
+bgColor = [0.7, 0.7, 0.7];
+fontColor = [0 0 0];  % White font color
+
 % Initialise the figure (displaying fullscreen on experimental screen)
 screens = get(0, 'MonitorPositions');
-fig = figure('Position', screens(screenNumber, :));
+fig = figure(Position=screens(screenNumber, :), Color=bgColor);
 set(fig,'Visible','off')
 
 % FIGURE VARIABLES
@@ -79,10 +93,10 @@ thetaregion(-rt.valRad, rt.valRad, FaceColor=rt.color, FaceAlpha=rt.opacity);
 rlim([0 1]);
 
 % Genetate the text
-annotate(0.95, sprintf('Run %d of %d', fileHandler.runN, nRuns), 'bold', 20, [0 0 0]);
+annotate(0.95, sprintf('Run %d of %d', fileHandler.runN, nRuns), 'bold', 20, fontColor);
 genText(0.85, 'Overall performance for this difficulty', nCorrect, nTrials);
 genText(0.75, 'Performance for this run', nCorrectThisRun, nTrialsThisRun);
-annotate(0.65, 'Visualization for this run', 'normal', 16, [0 0 0]);
+annotate(0.65, 'Visualization for this run', 'normal', 16, fontColor);
 
 % Make the figure visible
 set(fig,'Visible', 'on')
@@ -93,7 +107,6 @@ function genText(yPos, titleText, nCorrect, nTrials)
     % Initialise variables (can be manually changed)
     fontWeights = ["normal", "bold"];
     fontSizes = [16, 20];
-    fontColor = [0 0 0];
 
     % Generate title and subtitle
     annotate(yPos, titleText, fontWeights(1), fontSizes(1), fontColor);
