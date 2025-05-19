@@ -12,17 +12,14 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 [fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
 [~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
 
-% Initialise response handler
-rHandler = ResponseHandler(g.nResponseRows, k);
-
 
 %% Prepare to display the Gabor stimulus
 % Manual variables
-contrastLims = [0.005, 0.01];    % Lowest and highest contrast levels for the Gabor stimulus
+contrastLims = [0.01, 0.02];    % Lowest and highest contrast levels for the Gabor stimulus
 nConLvls = 5;                   % Number of contrast levels for the Gabor stimulus
 nTrialsPerLvl = 10;             % Number of trials per contrast level
 refOri = -90;                   % Reference orientation for the Gabor stimulus (deg)
-deltaOri = 3;                   % Orientation difference for the Gabor stimulus (deg)
+deltaOri = 2;                   % Orientation difference for the Gabor stimulus (deg)
 showIntroScreen = true;         % Show the intro screen (true) or skip it (false)
 tDurPreFix = 1;                 % separate from timing table because it's only once per run
 
@@ -48,8 +45,8 @@ tInfo.refImage = repmat({[]}, nT, 1);                       % stimulus images, (
 tInfo.refPhase = 2*pi * rand(nT, 1);                        % Reference (starting?) phases
 
 tInfo.probeImage = repmat({[]}, nT, 1);                     % stimulus images, (cells; indexed with {})
-tInfo.probeOrientation = calcProbeOri(refOri, deltaOri, nT);    % Probe Gabor orientations
 tInfo.probePhase = 2*pi * rand(nT, 1);                      % Probe Gabor (starting?) phases
+[tInfo.refOrientation, tInfo.probeOrientation] = calcProbeOri(refOri, deltaOri, nT);
 
 
 %% Display initial experiment screen
@@ -64,7 +61,7 @@ else
     % Wait for keypress
     while true
         [keyIsDown, secs, key] = getKey();
-        rHandler.handleQuit(key);
+        handleQuit(k.quitKeyCode, key);
         if keyIsDown; break; end
     end
     sessionStart = secs;
@@ -116,14 +113,14 @@ for tIdx = 1 : nT
     eyetracker.message(tIdx, 'STIM_ON'); % Send message to eyetracker
 
     for frameIdx = 2: nStimFrames
-        rHandler.handleQuit();
+        handleQuit(k.quitKeyCode);
         Screen('DrawTexture', windowID, refTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID, absStimFrametimes(frameIdx));
     end
     Screen('Close', refTextures); % Close stimulus texture to clear up RAM
 
-    
+
     %% Present delay
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -135,7 +132,7 @@ for tIdx = 1 : nT
     absStimFrametimes = stimOnsetTime + relStimFrametimes;
 
     for frameIdx = 2: nStimFrames
-        rHandler.handleQuit();
+        handleQuit(k.quitKeyCode);
         Screen('DrawTexture', windowID, probeTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -152,7 +149,7 @@ for tIdx = 1 : nT
     %% Get response
     while ev{'onset', 'ITI'} > GetSecs
         [keyIsDown, pressTime, keys] = getKey();
-        rHandler.handleQuit(key);
+        handleQuit(k.quitKeyCode, key);
         if ~keyIsDown || ~isscalar(keys) || ~(keys == k.leftKeyCode || keys == k.rightKeyCode); continue; end
         if keys == k.leftKeyCode; tInfo.resp(tIdx) = -1; else; tInfo.resp(tIdx) = 1; end
         tInfo.respTime(tIdx) = pressTime;
@@ -169,8 +166,15 @@ function shuffledLvls = repeatAndShuffle(lvls, nTrialsPerLvl)
     shuffledLvls = shuffledLvls(randperm(length(shuffledLvls)));
 end
 
-function ori = calcProbeOri(ori, deltaOri, nT)
-    ori = ori + deltaOri*sign(rand(nT, 1)-0.5);
+function [refOri, probeOri] = calcProbeOri(defaultOri, deltaOri, nT)
+    % Calculates reference and probe orientations
+    % Default will be either ref or probe with 50% likelihood
+    % Other will be default +- deltaOri
+    ori = repmat(defaultOri, nT, 1);
+    ori(:, 2) = ori(:, 1) + deltaOri*sign(rand(nT, 1)-0.5);
+    shouldFlip = rand(nT, 1) > 0.5;
+    ori(shouldFlip, :) = [ori(shouldFlip, 2), ori(shouldFlip, 1)];
+    refOri = ori(:, 1); probeOri = ori(:, 2); 
 end
 
 function timingTable = createTimingTable(timingTable, trialOnset)
@@ -178,6 +182,7 @@ function timingTable = createTimingTable(timingTable, trialOnset)
         timingTable table
         trialOnset double = 0
     end
+    timingTable.end = 0;
     durations = table2array(timingTable);
     onsets = [0, cumsum(durations(1:end-1))] + trialOnset;
     timingTable = [timingTable; num2cell(onsets)];
