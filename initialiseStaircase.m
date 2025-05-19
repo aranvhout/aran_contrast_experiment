@@ -18,9 +18,9 @@ c = config();
 
 %% INITIALISE EXTRA VARIABLES FOR STAIRCASING
 st = table();
-st.contrastLims = {0.01, 0.02};    % Lowest and highest contrast levels for the Gabor stimulus
-st.nConLvls = 5;                   % Number of contrast levels for the Gabor stimulus
-st.nTrialsPerLvl = 10;             % Number of trials per contrast level
+st.contrastLims = {0.008, 0.02};    % Lowest and highest contrast levels for the Gabor stimulus
+st.nConLvls = 1;                   % Number of contrast levels for the Gabor stimulus
+st.nTrialsPerLvl = 0;             % Number of trials per contrast level
 st.refOri = -90;                   % Reference orientation for the Gabor stimulus (deg)
 st.deltaOri = 1;                   % Orientation difference for the Gabor stimulus (deg)
 st.showIntroScreen = true;         % Show the intro screen (true) or skip it (false)
@@ -39,8 +39,7 @@ tt.ITI = 0.5;
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, g.nSessions, g.nRuns);
-p.filename = fileHandler.genPath('beh.mat');  
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, g.nSessions, g.nRuns, 'stair.mat');
 
 
 %% Open Screen
@@ -65,7 +64,7 @@ ListenChar(2);
 
 %% Call task script
 try 
-    eyetracker = Eyetracker(p, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
+    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     eyetracker.eyetracking = false;  % Disable eyetracking for staircasing
@@ -73,7 +72,7 @@ try
     return;
 
 catch expError
-    disp({expError, expError.message, expError.stack});
+    disp(expError); disp(expError.message); disp(expError.stack);
 
     % Reload the original lookup table
     try if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end

@@ -3,6 +3,7 @@ classdef BIDSFileHandler
 properties
     rootFolder (1,1) string
     projectName (1,1) string
+    suffix (1,1) string
 
     subjectN (1,1) double {mustBeInteger, mustBePositive} = 1
     sessionN (1,1) double {mustBeInteger, mustBePositive} = 1
@@ -14,15 +15,17 @@ end
 
 methods
     % Constructor
-    function obj = BIDSFileHandler(rootFolder, projectName, nSessions, nRuns)
+    function obj = BIDSFileHandler(rootFolder, projectName, nSessions, nRuns, suffix)
         arguments
             rootFolder (1,1) string
             projectName (1,1) string
             nSessions (1,1) double {mustBeInteger, mustBePositive}
             nRuns (1,1) double {mustBeInteger, mustBePositive}
+            suffix (1,1) string = 'beh.mat'
         end
         obj.rootFolder = rootFolder;
         obj.projectName = projectName;
+        obj.suffix = suffix;
 
         % Get next available runN, sessionN, and subjectN
         obj = obj.findNextFile(nSessions, nRuns);
@@ -31,7 +34,7 @@ methods
 
     % Iterate through possible files until a unique one is found
     function [obj] = findNextFile(obj, nSessions, nRuns)
-        while exist(obj.genPath('beh.mat', obj.subjectN, obj.sessionN, obj.runN), 'file')
+        while exist(obj.genPath(obj.suffix, obj.subjectN, obj.sessionN, obj.runN), 'file')
             if obj.runN < nRuns; obj.runN = obj.runN + 1;
             elseif obj.sessionN < nSessions; obj.runN = 1; obj.sessionN = obj.sessionN + 1;
             else; obj.runN = 1; obj.sessionN = 1; obj.subjectN = obj.subjectN + 1;
@@ -54,7 +57,7 @@ methods
     function [path] = genPath(obj, suffix, subjectN, sessionN, runN)
         arguments
             obj (1,1) BIDSFileHandler
-            suffix (1,1) string
+            suffix (1,1) string = obj.suffix
             subjectN (1,1) double {mustBeInteger, mustBePositive} = obj.subjectN
             sessionN (1,1) double {mustBeInteger, mustBePositive} = obj.sessionN
             runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
