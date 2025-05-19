@@ -71,11 +71,18 @@ ListenChar(2);
 
 
 %% Call task script
-try
+try 
     % Setup eyetracker
     % Eyelink('Shutdown')
     eyetracker = Eyetracker(p, d, g, windowID, g.eyetracking, fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
+
+    % Run staircasing procedure if specified
+    if g.runStaircase
+        eyetracker.eyetracking = false;  % Disable eyetracking for staircasing
+        runStaircase(windowID, {g, d, t, s, k}, eyetracker);
+        return;
+    end
 
     % Run task, pass in window and all settings arguments
     runTask(windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
