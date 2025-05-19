@@ -1,0 +1,21 @@
+%% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
+function analyseStaircase
+
+% Load in helper packages from folders
+addpath(genpath('helpers'))
+beep off    % turn off annoying MATLAB error noise
+close all   % close existin open plots
+
+% Load initial variables from config file
+% g = general settings
+% d = display settings
+% t = trial timing settings
+% s = stimulus settings
+% k = keycode settings
+c = config();
+[g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
+
+% Initialise the filename templates according to the BIDS standard.
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 1, 1, 'stair.mat', false);
+load(fileHandler.genPath())
+a = 2

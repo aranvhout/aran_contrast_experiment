@@ -15,21 +15,21 @@ end
 
 methods
     % Constructor
-    function obj = BIDSFileHandler(rootFolder, projectName, nSessions, nRuns, suffix)
+    function obj = BIDSFileHandler(rootFolder, projectName, nSessions, nRuns, suffix, findNext)
         arguments
             rootFolder (1,1) string
             projectName (1,1) string
             nSessions (1,1) double {mustBeInteger, mustBePositive}
             nRuns (1,1) double {mustBeInteger, mustBePositive}
             suffix (1,1) string = 'beh.mat'
+            findNext (1,1) logical = true
         end
         obj.rootFolder = rootFolder;
         obj.projectName = projectName;
         obj.suffix = suffix;
 
         % Get next available runN, sessionN, and subjectN
-        obj = obj.findNextFile(nSessions, nRuns);
-
+        if findNext; obj = obj.findNextFile(nSessions, nRuns); end
     end
 
     % Iterate through possible files until a unique one is found
