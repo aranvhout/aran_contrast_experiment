@@ -74,7 +74,7 @@ ListenChar(2);
 try 
     % Setup eyetracker
     % Eyelink('Shutdown')
-    eyetracker = Eyetracker(p, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
+    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     % Run staircasing procedure if specified

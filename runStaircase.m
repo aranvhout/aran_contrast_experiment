@@ -7,7 +7,7 @@ arguments
     st table
 end
 
-[g, d, t, s, k] = configs{:};
+[g, d, ~, s, k] = configs{:};
 
 %% Convert to pixels and create the Gabor stimuli
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange], d.pixPerDeg));
