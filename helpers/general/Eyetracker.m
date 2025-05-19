@@ -14,8 +14,8 @@ end
 methods
 
 % Constructor
-function obj = Eyetracker(p, d, g, windowID, isEyetracking, filepath)
-    obj.windowID = windowID;
+function obj = Eyetracker(p, d, g, isEyetracking, filepath)
+    obj.windowID = d.windowID;
     obj.eyetracking = isEyetracking;
     obj.p = p;
     obj.d = d;

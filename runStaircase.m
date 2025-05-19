@@ -1,16 +1,16 @@
-function runStaircase(windowID, configs, eyetracker)
+function runStaircase(configs, eyetracker)
 
 [g, d, t, s, k] = configs{:};
 
 
 %% Convert to pixels and create the Gabor stimuli
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+[fixRad, stimOuterRad, stimInnerRad, stimFadeRange] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Create stimuli
 opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-[fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
-[~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
+[fixBb, fixTexture] = createFixation(d.windowID, fixRad, 3, s.fixTexScaling);
+[~, flashTexture] = createFixation(d.windowID, fixRad, 1, s.fixTexScaling);
 
 
 %% Prepare to display the Gabor stimulus
@@ -19,7 +19,7 @@ contrastLims = [0.01, 0.02];    % Lowest and highest contrast levels for the Gab
 nConLvls = 5;                   % Number of contrast levels for the Gabor stimulus
 nTrialsPerLvl = 10;             % Number of trials per contrast level
 refOri = -90;                   % Reference orientation for the Gabor stimulus (deg)
-deltaOri = 2;                   % Orientation difference for the Gabor stimulus (deg)
+deltaOri = 1;                   % Orientation difference for the Gabor stimulus (deg)
 showIntroScreen = true;         % Show the intro screen (true) or skip it (false)
 tDurPreFix = 1;                 % separate from timing table because it's only once per run
 
@@ -32,6 +32,7 @@ tt.delay = 0.5;
 tt.probe = 0.5;
 tt.resp = 1;
 tt.ITI = 0.5;
+ev = createTimingTable(tt);
 
 % Preallocate variables
 nT = nConLvls * nTrialsPerLvl;  % Total number of trials
@@ -40,6 +41,7 @@ conLvls = linspace(contrastLims(1), contrastLims(2), nConLvls);
 
 %% Initialise trial information table
 tInfo = table();
+tInfo.trialOnset = zeros(nT, 1);                            % initialise trial onset times
 tInfo.stimContrast = repeatAndShuffle(conLvls, nTrialsPerLvl);
 tInfo.refImage = repmat({[]}, nT, 1);                       % stimulus images, (cells; indexed with {})
 tInfo.refPhase = 2*pi * rand(nT, 1);                        % Reference (starting?) phases
@@ -54,9 +56,9 @@ tInfo.probePhase = 2*pi * rand(nT, 1);                      % Probe Gabor (start
 if ~showIntroScreen; sessionStart = GetSecs;
 else
     sy = d.windowRect(4) * 0.55;
-    DrawFormattedText(windowID, 'Press any key to begin', 'center', sy, 255);
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID);
+    DrawFormattedText(d.windowID, 'Press any key to begin', 'center', sy, 255);
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    Screen('Flip', d.windowID);
 
     % Wait for keypress
     while true
@@ -69,12 +71,11 @@ end
 
 % Flip the initial fixation screen (displays once per run)
 eyetracker.startSession();
-Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-Screen('Flip', windowID);
+Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+Screen('Flip', d.windowID);
 
 
 %% Assign trialOnset variables
-ev = createTimingTable(tt);
 tInfo.trialOnset = (sessionStart + tDurPreFix + (0:nT-1)*ev{'onset', 'end'})';
 [relStimFrametimes, nStimFrames] = getRelativeFrames(ev{'dur', 'ref'}, d.framerate);
 
@@ -84,65 +85,65 @@ for tIdx = 1 : nT
     tr = tInfo(tIdx, :);
     ev = createTimingTable(tt, tr.trialOnset);
 
-    % Response handler can be binary so maybe leave for now.
-
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
     tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, refOri, tr.refPhase, 0, opacityMask);
-    refTextures = createGaborTextures(windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, s.stimMeanBrightness, s.stimContrastModulation);
+    refTextures = createGaborTextures(d.windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, s.stimMeanBrightness, s.stimContrastModulation);
 
     tInfo.probeImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.probeOrientation, tr.probePhase, 0, opacityMask);
-    probeTextures = createGaborTextures(windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, s.stimMeanBrightness, s.stimContrastModulation);
+    probeTextures = createGaborTextures(d.windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, s.stimMeanBrightness, s.stimContrastModulation);
 
 
     %% Present pre-stimulus flash cue
     % t.onsetFlash is negative, so we're still within the inter-trial-interval (I think?)
-    Screen('DrawTexture', windowID, flashTexture, [], fixBb);
-    Screen('Flip', windowID, ev{'onset', 'flash'});
+    Screen('DrawTexture', d.windowID, flashTexture, [], fixBb);
+    Screen('Flip', d.windowID, ev{'onset', 'flash'});
     
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    Screen('Flip', windowID, ev{'onset', 'intro'});
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    Screen('Flip', d.windowID, ev{'onset', 'intro'});
 
 
     %% Present first stimulus
     % Handle first flip
-    Screen('DrawTexture', windowID, refTextures(1));
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    stimOnsetTime = Screen('Flip', windowID, ev{'onset', 'ref'});
+    Screen('DrawTexture', d.windowID, refTextures(1));
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    stimOnsetTime = Screen('Flip', d.windowID, ev{'onset', 'ref'});
     absStimFrametimes = stimOnsetTime + relStimFrametimes;
     eyetracker.message(tIdx, 'STIM_ON'); % Send message to eyetracker
 
     for frameIdx = 2: nStimFrames
         handleQuit(k.quitKeyCode);
-        Screen('DrawTexture', windowID, refTextures(frameIdx));
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        Screen('Flip', windowID, absStimFrametimes(frameIdx));
+        Screen('DrawTexture', d.windowID, refTextures(frameIdx));
+        Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+        Screen('Flip', d.windowID, absStimFrametimes(frameIdx));
     end
     Screen('Close', refTextures); % Close stimulus texture to clear up RAM
 
 
     %% Present delay
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    Screen('Flip', d.windowID, absStimFrametimes(end));
 
 
     %% Present second stimulus
-    Screen('DrawTexture', windowID, probeTextures(1));
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    stimOnsetTime = Screen('Flip', windowID, ev{'onset', 'probe'});
+    Screen('DrawTexture', d.windowID, probeTextures(1));
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    stimOnsetTime = Screen('Flip', d.windowID, ev{'onset', 'probe'});
     absStimFrametimes = stimOnsetTime + relStimFrametimes;
 
     for frameIdx = 2: nStimFrames
         handleQuit(k.quitKeyCode);
-        Screen('DrawTexture', windowID, probeTextures(frameIdx));
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        Screen('Flip', windowID, absStimFrametimes(frameIdx));
+        Screen('DrawTexture', d.windowID, probeTextures(frameIdx));
+        Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+        Screen('Flip', d.windowID, absStimFrametimes(frameIdx));
     end
     Screen('Close', probeTextures); % Close stimulus texture to clear up RAM
 
 
     %% Fixation
     % Prepare fixation dot
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    Screen('Flip', d.windowID, absStimFrametimes(end));
     eyetracker.message(tIdx, 'STIM_OFF');
 
 

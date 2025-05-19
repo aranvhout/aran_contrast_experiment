@@ -52,6 +52,10 @@ c.d.CLUT = nan;                         % gamma-corrected colour lookup table (C
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
 c.d = applyOverrides(c.d, c.d.monitor);
 
+% Assigned in initialiseTask.m
+c.d.windowID = nan;                    % window ID of the experimental display (from Screen.m)
+c.d.windowRect = nan;                  % window rectangle of the experimental display (from Screen.m)
+
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
