@@ -154,8 +154,8 @@ function machineConfigs = genMachineConfigs()
     
     % DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
-    dccn.t.durStim = 0.1;                      % 4.5 % duration of stimulus presentation (s)
-    dccn.t.durDelay = 0;                       % 6 % duration of delay period before response (s)
+    dccn.t.durStim = 1;                      % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
     dccn.t.durResp = 1.5;                      % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 0.5;
