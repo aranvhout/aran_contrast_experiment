@@ -1,7 +1,13 @@
-function runStaircase(configs, eyetracker)
+function runStaircase(configs, eyetracker, fileHandler, tt, st)
+arguments
+    configs cell
+    eyetracker Eyetracker
+    fileHandler BIDSFileHandler
+    tt table
+    st table
+end
 
 [g, d, t, s, k] = configs{:};
-
 
 %% Convert to pixels and create the Gabor stimuli
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange], d.pixPerDeg));
@@ -12,48 +18,31 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 [fixBb, fixTexture] = createFixation(d.windowID, fixRad, 3, s.fixTexScaling);
 [~, flashTexture] = createFixation(d.windowID, fixRad, 1, s.fixTexScaling);
 
-
-%% Prepare to display the Gabor stimulus
-% Manual variables
-contrastLims = [0.01, 0.02];    % Lowest and highest contrast levels for the Gabor stimulus
-nConLvls = 5;                   % Number of contrast levels for the Gabor stimulus
-nTrialsPerLvl = 10;             % Number of trials per contrast level
-refOri = -90;                   % Reference orientation for the Gabor stimulus (deg)
-deltaOri = 1;                   % Orientation difference for the Gabor stimulus (deg)
-showIntroScreen = true;         % Show the intro screen (true) or skip it (false)
-tDurPreFix = 1;                 % separate from timing table because it's only once per run
-
-% Timing variables
-tt = table();
-tt.flash = 0.1;
-tt.intro = 0.4;
-tt.ref = 0.5;
-tt.delay = 0.5;
-tt.probe = 0.5;
-tt.resp = 1;
-tt.ITI = 0.5;
-ev = createTimingTable(tt);
-
 % Preallocate variables
-nT = nConLvls * nTrialsPerLvl;  % Total number of trials
-conLvls = linspace(contrastLims(1), contrastLims(2), nConLvls);
+ev = createTimingTable(tt);
+nT = st.nConLvls * st.nTrialsPerLvl;  % Total number of trials
+conLvls = linspace(st.contrastLims{1}, st.contrastLims{2}, st.nConLvls);
+filename = fileHandler.genPath('staircase.mat');
 
 
 %% Initialise trial information table
 tInfo = table();
 tInfo.trialOnset = zeros(nT, 1);                            % initialise trial onset times
-tInfo.stimContrast = repeatAndShuffle(conLvls, nTrialsPerLvl);
+tInfo.stimContrast = ...
+    repeatAndShuffle(conLvls, st.nTrialsPerLvl);
 tInfo.refImage = repmat({[]}, nT, 1);                       % stimulus images, (cells; indexed with {})
 tInfo.refPhase = 2*pi * rand(nT, 1);                        % Reference (starting?) phases
 
 tInfo.probeImage = repmat({[]}, nT, 1);                     % stimulus images, (cells; indexed with {})
 tInfo.probePhase = 2*pi * rand(nT, 1);                      % Probe Gabor (starting?) phases
-[tInfo.refOrientation, tInfo.probeOrientation] = calcProbeOri(refOri, deltaOri, nT);
+[tInfo.refOrientation, tInfo.probeOrientation] = ...
+    calcProbeOri(st.refOri, st.deltaOri, nT);
+tInfo.timing = repmat({[]}, nT, 1);                         % Timing table for each trial
 
 
 %% Display initial experiment screen
 % First, if skipping the screen entirely, just record experiment start time
-if ~showIntroScreen; sessionStart = GetSecs;
+if ~st.showIntroScreen; sessionStart = GetSecs;
 else
     sy = d.windowRect(4) * 0.55;
     DrawFormattedText(d.windowID, 'Press any key to begin', 'center', sy, 255);
@@ -76,7 +65,7 @@ Screen('Flip', d.windowID);
 
 
 %% Assign trialOnset variables
-tInfo.trialOnset = (sessionStart + tDurPreFix + (0:nT-1)*ev{'onset', 'end'})';
+tInfo.trialOnset = (sessionStart + st.tDurPreFix + (0:nT-1)*ev{'onset', 'end'})';
 [relStimFrametimes, nStimFrames] = getRelativeFrames(ev{'dur', 'ref'}, d.framerate);
 
 
@@ -87,7 +76,7 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
-    tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, refOri, tr.refPhase, 0, opacityMask);
+    tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, st.refOri, tr.refPhase, 0, opacityMask);
     refTextures = createGaborTextures(d.windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, s.stimMeanBrightness, s.stimContrastModulation);
 
     tInfo.probeImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.probeOrientation, tr.probePhase, 0, opacityMask);
@@ -157,7 +146,14 @@ for tIdx = 1 : nT
         break;
     end
 
+
+    %% Finalise trial
+    % Save timing table
+    tInfo.timing{tIdx} = ev;  % Save timing table for this trial
 end
+
+%% Save data
+saveInFolder(filename, tInfo);
 
 end
 

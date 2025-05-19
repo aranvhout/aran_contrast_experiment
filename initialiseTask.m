@@ -24,7 +24,7 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = FileHandler(g.rootSavepath, g.projectNameDefault, g.nSessions, g.nRuns);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, g.nSessions, g.nRuns);
 
 % Show dialogue, allow user to override default values
 p = displayDialogue( ...
@@ -36,7 +36,7 @@ p = displayDialogue( ...
 );
 
 % Generate the filename for saving data
-p.filename = fileHandler.genPath();  
+p.filename = fileHandler.genPath('beh.mat');  
 if exist(p.filename, 'file') && g.showDialogue
     errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;
@@ -74,13 +74,13 @@ ListenChar(2);
 try 
     % Setup eyetracker
     % Eyelink('Shutdown')
-    eyetracker = Eyetracker(p, d, g, g.eyetracking, fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
+    eyetracker = Eyetracker(p, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     % Run staircasing procedure if specified
     if g.runStaircase
         eyetracker.eyetracking = false;  % Disable eyetracking for staircasing
-        runStaircase({g, d, t, s, k}, eyetracker);
+        runStaircase({g, d, t, s, k}, eyetracker, fileHandler);
         return;
     end
 
@@ -102,7 +102,7 @@ catch expError
     % Reset settings
     ShowCursor;
     Screen('Close'); Screen('CloseAll');
-    if g.saveDebug; saveInFolder(fileHandler.genPath(fileHandler.debugPathTemplate)); end
+    if g.saveDebug; saveInFolder(fileHandler.genPath('debug.mat')); end
     ListenChar; ListenChar(0);
     rethrow(expError);
 end
