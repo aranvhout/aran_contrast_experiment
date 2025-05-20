@@ -54,6 +54,9 @@ plot(xValsPlot, yValsPlot, 'r-', 'LineWidth', 2);
 % Plot the actual data
 plot(tInfo.stimContrast, tInfo.correct, 'o', 'MarkerSize', 10, 'LineWidth', 2);
 
+
+%% Now we want to convert this Gaussian CDF into our likelihood function
+
 end
 
 function likelihood = nllGaussianCDF(params, xVals, n, k)
