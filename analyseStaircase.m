@@ -16,11 +16,13 @@ c = config();
 [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
 % Initialise the filename templates according to the BIDS standard.
-sesN = 1; runN = 2;
+sesN = 1; runN = 5;
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'stair.mat');
 path = fileHandler.genPath(runN=runN, sessionN=sesN);
 tInfo = load(path).tInfo;
-fileHandler.genPath()
+
+% Remove trials with no response
+tInfo = tInfo(~isnan(tInfo.correct), :);
 
 % Calculate percentage correct for each contrast level
 % nCon levels = unique values in tInfo.contrast

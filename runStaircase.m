@@ -33,9 +33,9 @@ tInfo.probeImage = repmat({[]}, nT, 1);                     % stimulus images, (
 tInfo.probePhase = 2*pi * rand(nT, 1);                      % Probe Gabor (starting?) phases
 tInfo.timing = repmat({[]}, nT, 1);                         % Timing table for each trial
 
-tInfo.resp = zeros(nT, 1);                                  % Response (left or right)
-tInfo.respTime = zeros(nT, 1);                              % Response time
-tInfo.correct = zeros(nT, 1);                               % Was response correct (0 or 1)
+tInfo.resp = nan(nT, 1);                                  % Response (left or right)
+tInfo.respTime = nan(nT, 1);                              % Response time
+tInfo.correct = nan(nT, 1);                               % Was response correct (0 or 1)
 
 [tInfo.stimContrast, ...
  tInfo.refOrientation, ...
@@ -160,7 +160,10 @@ flashFix(ev{'onset', 'end'}, 0.1, 2, 0.1);  % Flash fixation for 0.1s, twice wit
 
 
 %% Save data
-tInfo.correct = tInfo.resp == tInfo.expResponse;  % Check if response was correct
+% Check if response was correct
+cA = ~isnan(tInfo.resp); cB = tInfo.resp == tInfo.expResponse;
+tInfo.correct(cA) = cB(cA);  % Only assign correct if response was made
+
 saveInFolder(fileHandler.genPath(), {'tInfo'});
 
 
