@@ -43,7 +43,7 @@ tt.ITI = 0.2;
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'stair.mat');
-fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);  % we can call genpath for correct path
+fileHandler = fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);  % we can call genpath for correct path
 % TODO: maybe assign g.filepath and eyetracker path here so they're set once? Would make it easier to change
 
 

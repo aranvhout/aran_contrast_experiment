@@ -21,7 +21,7 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 % Preallocate variables
 ev = createTimingTable(tt);
 nT = st.nConLvls * st.nTrialsPerLvl;  % Total number of trials
-conLvls = linspace(st.contrastLims{1}, st.contrastLims{2}, st.nConLvls);
+ conLvls = linspace(st.contrastLims{1}, st.contrastLims{2}, st.nConLvls);
 
 
 %% Initialise trial information table
