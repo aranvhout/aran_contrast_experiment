@@ -21,15 +21,15 @@ fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'stair.mat')
 path = fileHandler.genPath(runN=runN, sessionN=sesN);
 tInfo = load(path).tInfo;
 
-% Remove trials with no response
-tInfo = tInfo(~isnan(tInfo.correct), :);
+% Calculate correct and remove trials with no response
+tInfo = tInfo(~isnan(tInfo.resp), :);
+tInfo.correct = tInfo.resp == tInfo.expResponse;
 
 % Calculate percentage correct for each contrast level
 % nCon levels = unique values in tInfo.contrast
 conLvls = unique(tInfo.stimContrast);
 sumStats = grpstats(tInfo, 'stimContrast', 'sum', 'DataVars', 'correct');
 meanStats = grpstats(tInfo, 'stimContrast', 'mean', 'DataVars', 'correct');
-
 
 % Run minimisation
 mu = 0.01; sigma = 0.01;

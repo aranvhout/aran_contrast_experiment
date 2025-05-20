@@ -158,12 +158,7 @@ end
 flashFix(ev{'onset', 'end'}, 0.1, 2, 0.1);  % Flash fixation for 0.1s, twice with 0.1s gap
 
 
-
 %% Save data
-% Check if response was correct
-cA = ~isnan(tInfo.resp); cB = tInfo.resp == tInfo.expResponse;
-tInfo.correct(cA) = cB(cA);  % Only assign correct if response was made
-
 saveInFolder(fileHandler.genPath(), {'tInfo'});
 
 
