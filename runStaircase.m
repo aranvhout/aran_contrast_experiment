@@ -88,12 +88,7 @@ for tIdx = 1 : nT
 
 
     %% Present pre-stimulus flash cue
-    % t.onsetFlash is negative, so we're still within the inter-trial-interval (I think?)
-    Screen('DrawTexture', d.windowID, flashTexture, [], fixBb);
-    Screen('Flip', d.windowID, ev{'onset', 'flash'});
-    
-    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
-    Screen('Flip', d.windowID, ev{'onset', 'intro'});
+    flashFix(ev{'onset', 'flash'}, ev{'dur', 'flash'});
 
 
     %% Present first stimulus
@@ -134,11 +129,7 @@ for tIdx = 1 : nT
 
     
     %% Present response flash
-    Screen('DrawTexture', d.windowID, flashTexture, [], fixBb);
-    Screen('Flip', d.windowID, ev{'onset', 'flash2'});
-    
-    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
-    Screen('Flip', d.windowID, ev{'onset', 'resp'});
+    flashFix(ev{'onset', 'flash2'}, ev{'dur', 'flash2'});
 
 
     %% Fixation
@@ -163,9 +154,32 @@ for tIdx = 1 : nT
     tInfo.timing{tIdx} = ev;  % Save timing table for this trial
 end
 
+%% Present double flash to signify end
+flashFix(ev{'onset', 'end'}, 0.1, 2, 0.1);  % Flash fixation for 0.1s, twice with 0.1s gap
+
+
+
 %% Save data
 tInfo.correct = tInfo.resp == tInfo.expResponse;  % Check if response was correct
 saveInFolder(fileHandler.genPath(), {'tInfo'});
+
+
+%% Subfunctions
+function flashFix(startT, duration, n, gap)
+    % Handle arguments (can't use arguments block in nested function)
+    if nargin < 4; gap = 0; end
+    if nargin < 3; n = 1; end
+
+    % Loop through and flash n times
+    for fIdx = 0 : n-1
+        startTime = startT + fIdx * (duration + gap);
+
+        Screen('DrawTexture', d.windowID, flashTexture, [], fixBb);
+        Screen('Flip', d.windowID, startTime);
+        Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+        Screen('Flip', d.windowID, startTime + duration);
+    end
+end
 
 end
 

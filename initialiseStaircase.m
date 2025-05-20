@@ -74,18 +74,18 @@ try
 
     eyetracker.eyetracking = false;  % Disable eyetracking for staircasing
     runStaircase({g, d, t, s, k}, eyetracker, fileHandler, tt, st);
-    endExperiment(eyetracker);
+    endExperiment();
     return;
 
 catch expError
     disp(expError); disp(expError.message); disp(expError.stack);
-    endExperiment(eyetracker);
+    endExperiment();
     rethrow(expError);
 end
 
-end
 
-function endExperiment(eyetracker)
+%% Subfunctions
+function endExperiment()
     % Reload the original lookup table
     try if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
     catch error; end
@@ -98,4 +98,5 @@ function endExperiment(eyetracker)
     Screen('Close'); Screen('CloseAll');
     if g.saveDebug; saveInFolder(fileHandler.genPath('debug.mat')); end
     ListenChar; ListenChar(0);
+end
 end
