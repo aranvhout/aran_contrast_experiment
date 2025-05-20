@@ -17,8 +17,9 @@ c = config();
 
 % Initialise the filename templates according to the BIDS standard.
 sesN = 1; runN = 2;
-fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, sesN, runN, 'stair.mat', false);
-tInfo = load(fileHandler.genPath()).tInfo;
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'stair.mat');
+path = fileHandler.genPath(runN=runN, sessionN=sesN);
+tInfo = load(path).tInfo;
 fileHandler.genPath()
 
 % Calculate percentage correct for each contrast level
@@ -26,4 +27,6 @@ fileHandler.genPath()
 conLvls = unique(tInfo.stimContrast); nConLvls = length(conLvls);
 meanCorrect = grpstats(tInfo, 'stimContrast', 'mean', 'DataVars', 'correct');
 meanCorrect = meanCorrect.mean_correct;
+
+plot(conLvls, meanCorrect, 'o-')
 
