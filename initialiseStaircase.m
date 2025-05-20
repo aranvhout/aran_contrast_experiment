@@ -18,29 +18,32 @@ c = config();
 
 %% INITIALISE EXTRA VARIABLES FOR STAIRCASING
 st = table();
-st.contrastLims = {0.005, 0.02};    % Lowest and highest contrast levels for the Gabor stimulus
-st.nConLvls = 6;                   % Number of contrast levels for the Gabor stimulus
-st.nTrialsPerLvl = 8;             % Number of trials per contrast level
+st.contrastLims = {0, 0};    % 0.02 Lowest and highest contrast levels for the Gabor stimulus
+st.nConLvls = 1;                   % Number of contrast levels for the Gabor stimulus
+st.nTrialsPerLvl = 4;             % Number of trials per contrast level (must be /4)
 st.refOri = -90;                   % Reference orientation for the Gabor stimulus (deg)
 st.deltaOri = 1;                   % Orientation difference for the Gabor stimulus (deg)
 st.showIntroScreen = true;         % Show the intro screen (true) or skip it (false)
-st.tDurPreFix = 1;                 % separate from timing table because it's only once per run
 
 % Timing variables
+st.tDurPreFix = 1;                 % separate from timing table because it's only once per run
 tt = table();
+stimTime = 1;
+
 tt.flash = 0.1;
-tt.intro = 0.4;
-tt.ref = 0.5;
+tt.intro = 0;
+tt.ref = stimTime;
 tt.delay = 0.5;
-tt.probe = 0.5;
-tt.resp = 1;
-tt.ITI = 0.5;
+tt.probe = stimTime;
+tt.flash2 = 0.1;
+tt.resp = 0.6;
+tt.ITI = 0.2;
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'stair.mat');
-fileHandler.findNextAvailableFilepath(nSessions, nRuns);  % we can call genpath for correct path
+fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);  % we can call genpath for correct path
 % TODO: maybe assign g.filepath and eyetracker path here so they're set once? Would make it easier to change
 
 
@@ -66,7 +69,7 @@ ListenChar(2);
 
 %% Call task script
 try 
-    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
+    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath(suffix='eyetracker.edf'));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     eyetracker.eyetracking = false;  % Disable eyetracking for staircasing

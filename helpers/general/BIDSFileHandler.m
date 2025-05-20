@@ -27,8 +27,8 @@ methods
     end
 
     % Iterate through possible files until a unique one is found
-    function [obj] = findNextAvailableFilepath(obj, nSessions, nRuns)
-        while exist(obj.genPath(obj.defaultSuffix, obj.subjectN, obj.sessionN, obj.runN), 'file')
+    function obj = findNextAvailableFilepath(obj, nSessions, nRuns)
+        while exist(obj.genPath(), 'file')
             if obj.runN < nRuns; obj.runN = obj.runN + 1;
             elseif obj.sessionN < nSessions; obj.runN = 1; obj.sessionN = obj.sessionN + 1;
             else; obj.runN = 1; obj.sessionN = 1; obj.subjectN = obj.subjectN + 1;
@@ -40,7 +40,7 @@ methods
     function [paths] = allPathsInSession(obj)
         paths = strings(1, obj.runN);
         for i = 1:obj.runN
-            path = obj.genPath('beh.mat', obj.subjectN, obj.sessionN, i);
+            path = obj.genPath(runN=i);
             if ~exist(path, 'file'); warning('Data for previous run %.1f not found', i); continue; end
             paths(i) = path;
         end

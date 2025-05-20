@@ -132,13 +132,20 @@ for tIdx = 1 : nT
     end
     Screen('Close', probeTextures); % Close stimulus texture to clear up RAM
 
+    
+    %% Present response flash
+    Screen('DrawTexture', d.windowID, flashTexture, [], fixBb);
+    Screen('Flip', d.windowID, ev{'onset', 'flash2'});
+    
+    Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
+    Screen('Flip', d.windowID, ev{'onset', 'resp'});
+
 
     %% Fixation
     % Prepare fixation dot
     Screen('DrawTexture', d.windowID, fixTexture, [], fixBb);
     Screen('Flip', d.windowID, absStimFrametimes(end));
     eyetracker.message(tIdx, 'STIM_OFF');
-
 
     %% Get response
     while ev{'onset', 'ITI'} > GetSecs
