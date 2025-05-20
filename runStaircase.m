@@ -167,18 +167,6 @@ end
 tInfo.correct = tInfo.resp == tInfo.expResponse;  % Check if response was correct
 saveInFolder(fileHandler.genPath(), {'tInfo'});
 
-%% Close eyetracker and screen
-% Reload the original lookup table
-try if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
-catch error; end
-
-% eyetracker.abort();
-% Reset settings
-ShowCursor;
-Screen('Close'); Screen('CloseAll');
-if g.saveDebug; saveInFolder(fileHandler.genPath('debug.mat')); end
-ListenChar; ListenChar(0);
-
 end
 
 function shuffledLvls = repeatAndShuffle(lvls, nTrialsPerLvl)
