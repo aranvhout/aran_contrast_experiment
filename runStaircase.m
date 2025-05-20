@@ -27,17 +27,20 @@ conLvls = linspace(st.contrastLims{1}, st.contrastLims{2}, st.nConLvls);
 %% Initialise trial information table
 tInfo = table();
 tInfo.trialOnset = zeros(nT, 1);                            % initialise trial onset times
-tInfo.stimContrast = ...
-    repeatAndShuffle(conLvls, st.nTrialsPerLvl);
 tInfo.refImage = repmat({[]}, nT, 1);                       % stimulus images, (cells; indexed with {})
 tInfo.refPhase = 2*pi * rand(nT, 1);                        % Reference (starting?) phases
-
 tInfo.probeImage = repmat({[]}, nT, 1);                     % stimulus images, (cells; indexed with {})
 tInfo.probePhase = 2*pi * rand(nT, 1);                      % Probe Gabor (starting?) phases
-[tInfo.refOrientation, tInfo.probeOrientation] = ...
-    calcProbeOri(st.refOri, st.deltaOri, nT);
 tInfo.timing = repmat({[]}, nT, 1);                         % Timing table for each trial
 
+tInfo.resp = zeros(nT, 1);                                  % Response (left or right)
+tInfo.respTime = zeros(nT, 1);                              % Response time
+
+[tInfo.stimContrast, ...
+ tInfo.refOrientation, ...
+ tInfo.probeOrientation, ...
+ tInfo.expResponse] = ...
+calcStimInfo(st.refOri, st.deltaOri, conLvls, st.nTrialsPerLvl);
 
 %% Display initial experiment screen
 % First, if skipping the screen entirely, just record experiment start time
@@ -174,15 +177,39 @@ function shuffledLvls = repeatAndShuffle(lvls, nTrialsPerLvl)
     shuffledLvls = shuffledLvls(randperm(length(shuffledLvls)));
 end
 
-function [refOri, probeOri] = calcProbeOri(defaultOri, deltaOri, nT)
-    % Calculates reference and probe orientations
-    % Default will be either ref or probe with 50% likelihood
-    % Other will be default +- deltaOri
-    ori = repmat(defaultOri, nT, 1);
-    ori(:, 2) = ori(:, 1) + deltaOri*sign(rand(nT, 1)-0.5);
-    shouldFlip = rand(nT, 1) > 0.5;
-    ori(shouldFlip, :) = [ori(shouldFlip, 2), ori(shouldFlip, 1)];
-    refOri = ori(:, 1); probeOri = ori(:, 2); 
+function [contrast, refOri, probeOri, expResp] = calcStimInfo(defaultOri, deltaOri, conLvls, nTrialsPerLvl)
+%CALCPROBEORI Calculates the reference and probe orientations
+%   [refOri, probeOri, expResp] = calcProbeOri(defaultOri, deltaOri, nT)
+%
+%   Calculates the reference and probe orientations for a given number of
+%   trials. On each trial one stimulus has the default orientation (D) and the
+%   other has the default orientation +/- deltaOri (+/-). Therefore there are 
+%   four combinations of orientations: -D, D-, D+, +D. This function ensures 
+%   equal numbers of each combination are presented for each contrast level.
+arguments
+    defaultOri (1, 1) double
+    deltaOri (1, 1) double
+    conLvls (1, :) double
+    nTrialsPerLvl (1, 1) double
+end
+
+% nTrialsPerLvl must be divisible by 4 so each combo exists for each con level
+ if mod(nTrialsPerLvl, 4) ~= 0; error('nTrialsPerLvl must be divisible by 4'); end
+
+% First we generate our (n, 3) matrix of info (contrast, ref, probe, expResp)
+nT = length(conLvls) * nTrialsPerLvl;
+mat = zeros(nT, 4);
+mat(:, 1) = repelem(conLvls, nTrialsPerLvl, 1); % Contrast levels
+
+% Generate the four combinations and repeat them for each contrast level
+possibilities = [defaultOri - deltaOri, defaultOri, defaultOri + deltaOri];
+combinations = possibilities([1, 2; 2, 1; 2, 3; 3, 2]);  % all combinations of orientations
+mat(:, 2:3) = repmat(combinations, nT/4, 1);  % repeat for each contrast level
+mat(:, 4) = sign(mat(:, 2) - mat(:, 3));  % expected response (-1 if probe is AC of ref, 1 if CC)
+
+% Shuffle the rows of the matrix and return as individual variables
+mat = mat(randperm(nT), :);
+[contrast, refOri, probeOri, expResp] = deal(mat(:, 1), mat(:, 2), mat(:, 3), mat(:, 4));
 end
 
 function timingTable = createTimingTable(timingTable, trialOnset)

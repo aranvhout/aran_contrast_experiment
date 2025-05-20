@@ -17,5 +17,4 @@ c = config();
 
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 1, 1, 'stair.mat', false);
-load(fileHandler.genPath())
-a = 2
+tInfo = load(fileHandler.genPath()).tInfo;
