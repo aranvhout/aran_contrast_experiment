@@ -24,6 +24,7 @@ tInfo = load(path).tInfo;
 % Calculate correct and remove trials with no response
 tInfo = tInfo(~isnan(tInfo.resp), :);
 tInfo.correct = tInfo.resp == tInfo.expResponse;
+tInfo.correct
 
 % Calculate percentage correct for each contrast level
 % nCon levels = unique values in tInfo.contrast
@@ -41,9 +42,9 @@ n = sumStats.GroupCount;  k = sumStats.sum_correct;  % need to be in workspace f
 % Include anonymous wrapper function so we can pass fixed variables along with params
 fminVals = fmincon(@(params) nllGaussianCDF(params, conLvls, n, k), x0, [], [], [], [], lb);
 
-
 % Plot our minimised CDF
-xValsPlot = linspace(0, max(conLvls), 100);
+xBuffer = 0.02;
+xValsPlot = linspace(-xBuffer, max(conLvls)+xBuffer, 100);
 yValsPlot = 0.5 + 0.5*normcdf((xValsPlot-fminVals(1))/fminVals(2));
 
 figure; hold on;
