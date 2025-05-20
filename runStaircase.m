@@ -194,12 +194,12 @@ arguments
 end
 
 % nTrialsPerLvl must be divisible by 4 so each combo exists for each con level
- if mod(nTrialsPerLvl, 4) ~= 0; error('nTrialsPerLvl must be divisible by 4'); end
+if mod(nTrialsPerLvl, 4) ~= 0; error('nTrialsPerLvl must be divisible by 4'); end
 
 % First we generate our (n, 3) matrix of info (contrast, ref, probe, expResp)
 nT = length(conLvls) * nTrialsPerLvl;
 mat = zeros(nT, 4);
-mat(:, 1) = repelem(conLvls, nTrialsPerLvl, 1); % Contrast levels
+mat(:, 1) = repelem(conLvls', nTrialsPerLvl, 1); % Contrast levels
 
 % Generate the four combinations and repeat them for each contrast level
 possibilities = [defaultOri - deltaOri, defaultOri, defaultOri + deltaOri];

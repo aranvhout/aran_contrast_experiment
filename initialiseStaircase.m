@@ -19,7 +19,7 @@ c = config();
 %% INITIALISE EXTRA VARIABLES FOR STAIRCASING
 st = table();
 st.contrastLims = {0.008, 0.02};    % Lowest and highest contrast levels for the Gabor stimulus
-st.nConLvls = 1;                   % Number of contrast levels for the Gabor stimulus
+st.nConLvls = 7;                   % Number of contrast levels for the Gabor stimulus
 st.nTrialsPerLvl = 4;             % Number of trials per contrast level
 st.refOri = -90;                   % Reference orientation for the Gabor stimulus (deg)
 st.deltaOri = 1;                   % Orientation difference for the Gabor stimulus (deg)
