@@ -35,12 +35,14 @@ tInfo.timing = repmat({[]}, nT, 1);                         % Timing table for e
 
 tInfo.resp = zeros(nT, 1);                                  % Response (left or right)
 tInfo.respTime = zeros(nT, 1);                              % Response time
+tInfo.correct = zeros(nT, 1);                               % Was response correct (0 or 1)
 
 [tInfo.stimContrast, ...
  tInfo.refOrientation, ...
  tInfo.probeOrientation, ...
  tInfo.expResponse] = ...
 calcStimInfo(st.refOri, st.deltaOri, conLvls, st.nTrialsPerLvl);
+
 
 %% Display initial experiment screen
 % First, if skipping the screen entirely, just record experiment start time
@@ -78,7 +80,7 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
-    tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, st.refOri, tr.refPhase, 0, opacityMask);
+    tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.refOrientation, tr.refPhase, 0, opacityMask);
     refTextures = createGaborTextures(d.windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, s.stimMeanBrightness, s.stimContrastModulation);
 
     tInfo.probeImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.probeOrientation, tr.probePhase, 0, opacityMask);
@@ -155,6 +157,7 @@ for tIdx = 1 : nT
 end
 
 %% Save data
+tInfo.correct = tInfo.resp == tInfo.expResponse;  % Check if response was correct
 saveInFolder(fileHandler.genPath(), {'tInfo'});
 
 %% Close eyetracker and screen
@@ -205,7 +208,7 @@ mat(:, 1) = repelem(conLvls', nTrialsPerLvl, 1); % Contrast levels
 possibilities = [defaultOri - deltaOri, defaultOri, defaultOri + deltaOri];
 combinations = possibilities([1, 2; 2, 1; 2, 3; 3, 2]);  % all combinations of orientations
 mat(:, 2:3) = repmat(combinations, nT/4, 1);  % repeat for each contrast level
-mat(:, 4) = sign(mat(:, 2) - mat(:, 3));  % expected response (-1 if probe is AC of ref, 1 if CC)
+mat(:, 4) = sign(mat(:, 3) - mat(:, 2));  % expected response (-1 if probe is AC of ref, 1 if CC)
 
 % Shuffle the rows of the matrix and return as individual variables
 mat = mat(randperm(nT), :);
