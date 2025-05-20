@@ -16,7 +16,14 @@ c = config();
 [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
 % Initialise the filename templates according to the BIDS standard.
-sesN = 1; runN = 4;
+sesN = 1; runN = 2;
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, sesN, runN, 'stair.mat', false);
 tInfo = load(fileHandler.genPath()).tInfo;
-a = 2
+fileHandler.genPath()
+
+% Calculate percentage correct for each contrast level
+% nCon levels = unique values in tInfo.contrast
+conLvls = unique(tInfo.stimContrast); nConLvls = length(conLvls);
+meanCorrect = grpstats(tInfo, 'stimContrast', 'mean', 'DataVars', 'correct');
+meanCorrect = meanCorrect.mean_correct;
+
