@@ -3,7 +3,7 @@ classdef Monitors
 
 enumeration
     % DCCN office, right monitor
-    officeRight(1, 60, [52.5, 29.5], [2560, 1440], 70, "")
+    officeRight(1, 60, [59.6841, 33.5723], [2560, 1440], 60, "")
 
     % Behavioral lab 2, CRT screen
     bhvLab2    (1, 60, [37.5, 30.0], [1280, 1024], 47, "25.04.14-bhvlab2.csv")
