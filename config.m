@@ -22,9 +22,9 @@ c.g.inScanner = false;                  % whether the experiment is run in the f
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.onlyFeedback = false;                % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
-c.g.saveDebug = false;                   % whether to save debug data on force quit (true/false)
+c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
 
 % Misc settings
@@ -32,7 +32,7 @@ c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'sh
 c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner pulses
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.useConfMapA = true;                 % if true, flips the confidence wedge compared to what it would have been (true/false), FIGURE OUT PURPOSE)
-c.g.bgColor = 127;                      % screen background color (0-255)
+c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
@@ -73,8 +73,9 @@ c.t.onsetConfDim = -1;                  % onset of confidence response dimming (
 
 
 % --- STIMULUS VARIABLES ---
+% LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via the paper)
 % Experimental manipulations
-c.s.stimContrast = [0.1, 0.2];          % stimulus contrast values - INTERLEAVED (0-1)
+c.s.stimContrast = [0.1];               % stimulus contrast values (0-1) *LG
 c.s.rewardThreshold = [5, 10];          % one-directional reward threshold values (degrees, 0-90)
 
 % Initial pre-run screen parameters
@@ -84,21 +85,20 @@ c.s.introTextYPos = 0.8;                % relative y position of the text from t
 c.s.degTextSize = 0.75;                 % default text size (degrees)
 
 % Gabor grating stimulus parameters
-c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per degree)
-c.s.stimOuterRad = 7.5;                 % outer radius (degrees)
-c.s.stimInnerRad = 1.5;                 % inner radius (degrees)
-c.s.stimFadeRange = 1;                  % 0.5 % range over which stimulus contrast decreases linearly (degrees)
-c.s.stimMeanBrightness = c.g.bgColor;   % mean stimulus brightness (0-255)
-c.s.stimContrastModulation = 2;         % temporal frequency of the contrast modulation of the stimulus (Hz)
+c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per degree) *LG
+c.s.stimOuterRad = 7.5;                 % outer radius (degrees) *LG
+c.s.stimInnerRad = 1.5;                 % inner radius (degrees) *LG
+c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (degrees)
+c.s.stimContrastModulation = 2;         % temporal frequency of the contrast modulation of the stimulus (Hz) *LG
 
 % Fixation stimulus parameters
-c.s.fixRad = 0.75/2;                    % fixation bull's eye radius (degrees)
+c.s.fixRad = 0.375;                     % fixation bull's eye radius (degrees) *LG
 c.s.fixTexScaling = 2^1;                % graphical scaling factor for the fixation texture
 
 % Response line stimulus parameters
-c.s.respContrast = 0.4;                 % contrast (0-1)
-c.s.respLineRadius = 1.4;               % radius (not length) of response line (degrees)
-c.s.respLineWidth = 0.1;                % width of response line (degrees)
+c.s.respContrast = 0.4;                 % contrast (0-1) *LG
+c.s.respLineRadius = 1.4;               % radius (not length) of response line (degrees) *LG
+c.s.respLineWidth = 0.1;                % width of response line (degrees) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (degrees, automated)
 
 % Confidence wedge stimulus parameters
