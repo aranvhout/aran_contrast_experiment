@@ -22,10 +22,11 @@ c.g.inScanner = false;                  % whether the experiment is run in the f
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.onlyFeedback = true;                % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = false;                % if true, skips experiment and shows feedback immediately (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                   % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
+c.g.runStaircase = true;                   % whether to run staircases (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -50,6 +51,10 @@ c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monito
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
 c.d = applyOverrides(c.d, c.d.monitor);
+
+% Assigned in initialiseTask.m
+c.d.windowID = nan;                    % window ID of the experimental display (from Screen.m)
+c.d.windowRect = nan;                  % window rectangle of the experimental display (from Screen.m)
 
 
 % --- TIMING VARIABLES ---
@@ -153,8 +158,8 @@ function machineConfigs = genMachineConfigs()
     
     % DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
-    dccn.t.durStim = 0.1;                      % 4.5 % duration of stimulus presentation (s)
-    dccn.t.durDelay = 0;                       % 6 % duration of delay period before response (s)
+    dccn.t.durStim = 1;                      % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
     dccn.t.durResp = 1.5;                      % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 0.5;

@@ -24,7 +24,8 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = FileHandler(g.rootSavepath, g.projectNameDefault, g.nSessions, g.nRuns);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault);
+fileHandler = fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);
 
 % Show dialogue, allow user to override default values
 p = displayDialogue( ...
@@ -36,7 +37,7 @@ p = displayDialogue( ...
 );
 
 % Generate the filename for saving data
-p.filename = fileHandler.genPath();  
+p.filename = fileHandler.genPath('beh.mat');  
 if exist(p.filename, 'file') && g.showDialogue
     errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;
@@ -56,14 +57,14 @@ Screen('Preference', 'DefaultFontName', g.displayFont);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
-[windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor); % Open grey screen
+[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor); % Open grey screen
 
-Screen('BlendFunction', windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-Screen('TextFont', windowID, g.displayFont);
-Screen('TextSize', windowID, d.pixTextSize);
+Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+Screen('TextFont', d.windowID, g.displayFont);
+Screen('TextSize', d.windowID, d.pixTextSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-d.hardwareCLUT = loadScreenCalibration(d.CLUT, windowID);
+d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
 
 % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
 HideCursor;
@@ -71,21 +72,28 @@ ListenChar(2);
 
 
 %% Call task script
-try
+try 
     % Setup eyetracker
     % Eyelink('Shutdown')
-    eyetracker = Eyetracker(p, d, g, windowID, g.eyetracking, fileHandler.genPath(fileHandler.eyetrackerPathTemplate));
+    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
+    % Run staircasing procedure if specified
+    if g.runStaircase
+        eyetracker.eyetracking = false;  % Disable eyetracking for staircasing
+        runStaircase({g, d, t, s, k}, eyetracker, fileHandler);
+        return;
+    end
+
     % Run task, pass in window and all settings arguments
-    runTask(windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
+    runTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
 catch expError
     disp({expError, expError.message, expError.stack});
 
     % Reload the original lookup table
     try
-    if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', windowID, d.hardwareCLUT); end
+    if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
     catch error; disp('error caught')
     end
 
@@ -95,7 +103,7 @@ catch expError
     % Reset settings
     ShowCursor;
     Screen('Close'); Screen('CloseAll');
-    if g.saveDebug; saveInFolder(fileHandler.genPath(fileHandler.debugPathTemplate)); end
+    if g.saveDebug; saveInFolder(fileHandler.genPath('debug.mat')); end
     ListenChar; ListenChar(0);
     rethrow(expError);
 end

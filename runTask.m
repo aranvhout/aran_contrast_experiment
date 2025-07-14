@@ -10,7 +10,6 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
-absStimFrametimes = nan(1, nStimFrames); 
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
 rHandler = ResponseHandler(g.nResponseRows, k); responseTable = table();

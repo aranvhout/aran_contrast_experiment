@@ -2,7 +2,7 @@ classdef Eyetracker
 properties
     eyetracking;  % Flag to indicate if eyetracking is enabled
     windowID;     % Window ID flag to draw to
-    p;            % Parameters object
+    runNumber;    % Run number
     d;            % Display object
     g;            % General settings
     eyelink;      % Eyetracker defaults
@@ -14,10 +14,10 @@ end
 methods
 
 % Constructor
-function obj = Eyetracker(p, d, g, windowID, isEyetracking, filepath)
-    obj.windowID = windowID;
+function obj = Eyetracker(runNumber, d, g, isEyetracking, filepath)
+    obj.windowID = d.windowID;
     obj.eyetracking = isEyetracking;
-    obj.p = p;
+    obj.runNumber = runNumber;
     obj.d = d;
     obj.g = g;
     obj.filepath = filepath;
@@ -93,14 +93,14 @@ end
 function abort(obj)
     if ~obj.eyetracking || ~Eyelink('IsConnected'); return; end
 
-    Eyelink('Message', ['RUN_', sprintf('%03d', obj.p.runNumber), '.SESSION_ABORTED']);
+    Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_ABORTED']);
     if Eyelink('CheckRecording') == 0; Eyelink('StopRecording'); end
     Eyelink('CloseFile');
     Eyelink('Command', 'clear_screen 0');
     Eyelink('Shutdown');
 end
 
-function startSession(obj); if obj.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', obj.p.runNumber), '.SESSION_STARTED']); end; end
+function startSession(obj); if obj.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_STARTED']); end; end
 
 function checkConnection(obj, tIdx)
     if ~obj.eyetracking; return; end
@@ -108,7 +108,7 @@ function checkConnection(obj, tIdx)
     elseif Eyelink('CheckRecording') == -1; error('Eyetracker recording interrupted.'); end
 
     % Doesn't get into the recording afaik, just shows an informative message on the host pc
-    Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(obj.p.runNumber), ', TRIAL: ', num2str(tIdx), '"']);
+    Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(obj.runNumber), ', TRIAL: ', num2str(tIdx), '"']);
 end
 
 function message(obj, tIdx, message)
@@ -118,7 +118,7 @@ end
 
 function endSession(obj, filepath)
     if ~obj.eyetracking; return; end
-    Eyelink('Message', ['RUN_', sprintf('%03d', obj.p.runNumber), '.SESSION_ENDED']);
+    Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_ENDED']);
     Eyelink('StopRecording');
     Eyelink('CloseFile');
     Eyelink('Command', 'clear_screen 0');
