@@ -26,7 +26,6 @@ c.g.onlyFeedback = false;                % if true, skips experiment and shows f
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                   % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
-c.g.runStaircase = true;                   % whether to run staircases (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned

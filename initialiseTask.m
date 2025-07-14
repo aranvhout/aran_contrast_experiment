@@ -37,7 +37,7 @@ p = displayDialogue( ...
 );
 
 % Generate the filename for saving data
-p.filename = fileHandler.genPath('beh.mat');  
+p.filename = fileHandler.genPath(suffix='beh.mat');  
 if exist(p.filename, 'file') && g.showDialogue
     errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
     return;
@@ -75,15 +75,8 @@ ListenChar(2);
 try 
     % Setup eyetracker
     % Eyelink('Shutdown')
-    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath('eyetracker.edf'));
+    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath(suffix='eyetracker.edf'));
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
-
-    % Run staircasing procedure if specified
-    if g.runStaircase
-        eyetracker.eyetracking = false;  % Disable eyetracking for staircasing
-        runStaircase({g, d, t, s, k}, eyetracker, fileHandler);
-        return;
-    end
 
     % Run task, pass in window and all settings arguments
     runTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
@@ -103,7 +96,7 @@ catch expError
     % Reset settings
     ShowCursor;
     Screen('Close'); Screen('CloseAll');
-    if g.saveDebug; saveInFolder(fileHandler.genPath('debug.mat')); end
+    if g.saveDebug; saveInFolder(fileHandler.genPath(suffix='debug.mat')); end
     ListenChar; ListenChar(0);
     rethrow(expError);
 end

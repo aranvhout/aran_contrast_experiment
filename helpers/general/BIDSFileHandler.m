@@ -47,7 +47,8 @@ methods
         paths = paths(~cellfun('isempty', paths));
     end
 
-    
+    % Generate the bids path for a specific file suffix, with optional subject, session, and run numbers
+    % If not explcitly provided, uses the object's current subjectN, sessionN, and runN
     function [path] = genPath(obj, v)
         arguments
             obj (1,1) BIDSFileHandler
