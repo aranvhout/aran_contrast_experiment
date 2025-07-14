@@ -19,7 +19,7 @@ c = config();
 if mod(t.durTrial, g.scanFrequency)
     errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
     return;
-end
+end 
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
@@ -46,8 +46,14 @@ end
 
 %% Optionally, we just go straight to the feedback without doing anything
 if g.onlyFeedback
-    if fileHandler.runN > 1; generateFeedback(fileHandler, g.nTrials, 2, d.pixTextSize); return; end
-    warning('Must be at least one run to show feedback. Continuing experiment');
+    % Generate fake behavioral errors
+    behavErrors = fakeBehavErrors(deg2rad(10), 20, 4);
+    disp(behavErrors)
+    RT = 10;
+
+    % Show feedback with fake data
+    generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize, behavErrors)
+    return
 end
 
 
@@ -101,4 +107,10 @@ catch expError
     rethrow(expError);
 end
 
+end
+
+function behavErrors = fakeBehavErrors(sigma, nTrials, nRuns)
+    % Sample from the von Mises distribution and wrap to the range [-pi, pi)
+    behavErrors = normrnd(0, sigma, [nTrials, nRuns]);
+    behavErrors = max(min(rad2deg(behavErrors), 90), -90);  % limit to the range [-90, 90]
 end

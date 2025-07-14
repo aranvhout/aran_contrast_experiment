@@ -58,8 +58,8 @@ tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
 
 % For now, reward threshold just picks a random value for the whole run
-rndVal = s.rewardThreshold(ceil(rand() * length(s.rewardThreshold)));
-tInfo.rewardThreshold = repmat(rndVal, nT, 1); % reward threshold (degrees)
+RT = s.rewardThreshold(ceil(rand() * length(s.rewardThreshold)));
+tInfo.rewardThreshold = repmat(RT, nT, 1); % reward threshold (degrees)
 
 % Response variables
 tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the response line
@@ -300,7 +300,7 @@ if g.saveData; saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable
 %% Finalise and show feedback
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
-if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, d.pixTextSize); end
+if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize); end
 
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;

@@ -2,58 +2,48 @@
 % Check how it works when only one is considered infinite; does this affect the mean? Maybe it's auto excluded.
 % ALSO WE COULD TURN THIS INTO A CLASS, WITH SPLIT FUNCTIONS 'GETFEEDBACKDATA' AND 'GENERATEFEEDBACK' (OR SIMILAR)
 
-function fig = generateFeedback(fileHandler, nTrials, screenNumber, pixTextSize)
-fakeSampleData = true;
-% TODO turn this to false
+function fig = generateFeedback(fileHandler, nTrials, screenNumber, rewardThreshold, pixTextSize, behavErrors)
+arguments
+    fileHandler  BIDSFileHandler   % File handler to get paths and other info
+    nTrials      double            % Number of trials in the run
+    screenNumber double            % Screen number to display the feedback on
+    rewardThreshold double         % Reward threshold for the current run (degrees)
+    pixTextSize  double            % Font size for text in pixels
+    behavErrors (:, :) double = [] % Provided data, i.e. fake sample data
+end
 
-if ~fakeSampleData
+% --- PROCESS DATA ---
+% Load data from file if not provided
+disp(behavErrors)
+if isempty(behavErrors)
     % First we load data for all runs in the session (INCLUDING current run because data is already saved)
-    paths = fileHandler.allPathsInSession(); nRuns = numel(paths);
-    if nRuns == 0; error('No runs found in session. Please check the file handler and ensure data is saved correctly.'); end
+    paths = fileHandler.allPathsInSession(); n = numel(paths);
+    if n == 0; error('No runs found in session. Please check the file handler and ensure data is saved correctly.'); end
 
     % Load all previous runs and store relevant info in arrays
-    rewardThresholds = NaN(1, nRuns);  % preallocate for reward thresholds
-    behavErrors = NaN(nTrials, nRuns);  % preallocate for behavioral errors
-    for i = 1:nRuns
+    behavErrors = NaN(nTrials, n);  % preallocate for behavioral errors
+    for i = 1:n
         tmpRun = load(paths(i), 'g', 'tInfo');
+        tmpRT = tmpRun.tInfo.rewardThreshold(1);
+
+        if tmpRT ~= rewardThreshold; continue; end  % only plot runs with the same reward threshold
         if nTrials ~= tmpRun.g.nTrials; error('Number of trials in each run is not the same. Please check the data files.'); end
-        rewardThresholds(i) = tmpRun.tInfo.rewardThreshold(1);
+
         behavErrors(:, i) = tmpRun.tInfo.behavioralError;
-
-        if i == nRuns
-            thisBehavError = behavErrors(:, i);  % Current run
-            bgColor = tmpRun.g.bgColor;  % Background color
-        end
     end
-
-    % We only want to load data with the same reward threshold as the current run, so remove all other rows
-    rewardThreshold = rewardThresholds(end);  % get the reward threshold for the current run
-    behavErrors = behavErrors(:, rewardThresholds == rewardThreshold);
-    nRuns = size(behavErrors, 2);  % update the number of runs to the number of runs with the same reward threshold
-
-% OTHERWISE WE FAKE SAMPLE DATA (WILL BE REMOVED)
-else
-    nTrials = 20;
-    rewardThreshold = 10;
-    sigma = deg2rad(10);  % in rad
-    nRuns = 4;
-    bgColor = 127;
-
-    % Sample from the von Mises distribution and wrap to the range [-pi, pi)
-    behavErrors = normrnd(0, sigma, [nTrials, nRuns]);
-    behavErrors = max(min(rad2deg(behavErrors), 90), -90);  % limit to the range [-90, 90]
-    thisBehavError = behavErrors(:, end);  % Current run
 end
+
+% Process the behavioral errors data to get nCorrect
+nRuns = size(behavErrors, 2);
+thisBehavError = behavErrors(:, end);  % get reference to current run
 nCorrect = sum(abs(behavErrors(:)) <= rewardThreshold); nTrials = numel(behavErrors);
 nCorrectThisRun = sum(abs(thisBehavError) <= rewardThreshold); nTrialsThisRun = numel(thisBehavError);
 
-% LOAD FIGURE
-% First we convert bg color to RGB
-bgColor = [bgColor, bgColor, bgColor] / 255;  % Make it RGB
-bgColor = [0.7, 0.7, 0.7];
-fontColor = [0 0 0];  % White font color
 
+% --- GENERATE FIGURE --- 
 % Initialise the figure (displaying fullscreen on experimental screen)
+bgColor = [0.7, 0.7, 0.7];
+fontColor = [0 0 0];  % white font color
 screens = get(0, 'MonitorPositions');
 fig = figure(Position=screens(screenNumber, :), Color=bgColor);
 set(fig,'Visible','off')
@@ -64,7 +54,6 @@ pp.width = 0.55;
 pp.yOffset = -0.15;
 pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1];
 
-% pp.pos = [(1-pp.dim)/2 - [0, 0.1], pp.dim];
 pp.pointSize = 100;
 pp.faceColor = [0.1 0.2 0.4];
 pp.pointOpacity = 0.7;
