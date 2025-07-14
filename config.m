@@ -22,10 +22,12 @@ c.g.inScanner = false;                  % whether the experiment is run in the f
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.onlyFeedback = true;                % if true, skips experiment and shows feedback immediately (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
+
+c.g.onlyFeedback = true;                % if true, skips experiment and shows feedback immediately (true/false)
+c.g.genFakeBehavErrors = true;         % if true, generates fake behavioral errors for feedback (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned

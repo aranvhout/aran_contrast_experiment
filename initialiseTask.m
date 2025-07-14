@@ -47,9 +47,9 @@ end
 %% Optionally, we just go straight to the feedback without doing anything
 if g.onlyFeedback
     % Generate fake behavioral errors
-    behavErrors = fakeBehavErrors(deg2rad(10), 20, 4);
-    disp(behavErrors)
-    RT = 10;
+    RT = 10;  % just a dummy value for now...
+    if g.genFakeBehavErrors; behavErrors = fakeBehavErrors(deg2rad(10), 20, 4);
+    else; behavErrors = []; end
 
     % Show feedback with fake data
     generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize, behavErrors)
