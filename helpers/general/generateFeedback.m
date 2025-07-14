@@ -14,7 +14,6 @@ end
 
 % --- PROCESS DATA ---
 % Load data from file if not provided
-disp(behavErrors)
 if isempty(behavErrors)
     % First we load data for all runs in the session (INCLUDING current run because data is already saved)
     paths = fileHandler.allPathsInSession(); n = numel(paths);
@@ -51,12 +50,12 @@ set(fig,'Visible','off')
 % FIGURE VARIABLES
 % Polar plot parameters
 pp.width = 0.55;
-pp.yOffset = -0.15;
+pp.yOffset = -0.05;
 pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1];
-
 pp.pointSize = 100;
 pp.faceColor = [0.1 0.2 0.4];
 pp.pointOpacity = 0.7;
+annotate(0.5, 0.15, 'Visualization for this run', 'normal', pixTextSize, fontColor);
 
 % Reward threshold parameters 
 rt.color = [0 1 0];
@@ -65,45 +64,44 @@ rt.valRad = deg2rad(rewardThreshold);
 
 % Generate the polar axes and limit to half the circle
 pax = polaraxes(Position = pp.pos); % Expliclty create polar axes
+% set(gcf, 'color', [1 1 0])
 polarscatter(deg2rad(thisBehavError), ones(nTrialsThisRun, 1), ...
     pp.pointSize, pp.faceColor, 'filled', ...
     MarkerFaceAlpha = pp.pointOpacity ...
 );
+pax.Color = [0.8, 0.8, 0.8];
 
 % Limit the axes to half the circle
 pax.ThetaZeroLocation = 'top';
 pax.ThetaDir = 'clockwise';
 pax.ThetaLim = [-90, 90];
 pax.RAxis.TickLabels = [];
-pax.ThetaAxis.TickValues = [-90, 90];          
+pax.ThetaAxis.TickValues = [-90, 90];
+
 
 % Draw the reward threshold wedge
 thetaregion(-rt.valRad, rt.valRad, FaceColor=rt.color, FaceAlpha=rt.opacity);
 rlim([0 1]);
 
 % Genetate the text
-annotate(0.95, sprintf('Run %d of %d', fileHandler.runN, nRuns), 'bold', 20, fontColor);
-genText(0.85, 'Overall performance for this difficulty', nCorrect, nTrials);
-genText(0.75, 'Performance for this run', nCorrectThisRun, nTrialsThisRun);
-annotate(0.65, 'Visualization for this run', 'normal', 16, fontColor);
+annotate(0.5, 0.95, sprintf('Feedback: run %d of %d', fileHandler.runN, nRuns),'bold', pixTextSize*(4/5), fontColor);
+genText(0.3, 'Overall performance for this difficulty', nCorrect, nTrials);
+genText(0.7, 'Performance for this run', nCorrectThisRun, nTrialsThisRun);
 
 % Make the figure visible
 set(fig,'Visible', 'on')
 
 
 % HELPER FUNCTIONS TO GENERATE TEXT
-function genText(yPos, titleText, nCorrect, nTrials)
-    % Initialise variables (can be manually changed)
-    fontWeights = ["normal", "bold"];
-    fontSizes = [16, 20];
+function genText(xPos, titleText, nCorrect, nTrials)
+    subtitleText = sprintf('%.0f%% correct (%d/%d trials)', (nCorrect/nTrials)*100, nCorrect, nTrials);
 
     % Generate title and subtitle
-    annotate(yPos, titleText, fontWeights(1), fontSizes(1), fontColor);
-    subtitleText = sprintf('%.0f%% correct (%d/%d trials)', (nCorrect/nTrials)*100, nCorrect, nTrials);
-    annotate(yPos - 0.03, subtitleText, fontWeights(2), fontSizes(2), fontColor);
+    annotate(xPos, 0.85, titleText, "normal", pixTextSize*(4/5), fontColor);
+    annotate(xPos, 0.80, subtitleText, "bold", pixTextSize, fontColor);
 end
-function ann = annotate(yPos, text, fontWeight, fontSize, fontColor)
-    ann = annotation(fig, 'textbox', [0.5, yPos, 0, 0], ... 
+function ann = annotate(xPos, yPos, text, fontWeight, fontSize, fontColor)
+    ann = annotation(fig, 'textbox', [xPos, yPos, 0, 0], ... 
         String = text, ...
         FontWeight = fontWeight, ...
         FontSize = fontSize, ...
