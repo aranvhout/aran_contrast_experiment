@@ -110,7 +110,11 @@ end
 end
 
 function behavErrors = fakeBehavErrors(sigma, nTrials, nRuns)
-    % Sample from the von Mises distribution and wrap to the range [-pi, pi)
-    behavErrors = normrnd(0, sigma, [nTrials, nRuns]);
+    % Sample from the normal distribution
+    behavErrors = nrmrnd(0, sigma, [nTrials, nRuns]);
     behavErrors = max(min(rad2deg(behavErrors), 90), -90);  % limit to the range [-90, 90]
+end
+
+function nrmmatrix = nrmrnd(mu, sigma, size)
+nrmmatrix = mu+sigma*randn(size);
 end

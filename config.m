@@ -26,8 +26,8 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
 
-c.g.onlyFeedback = true;                % if true, skips experiment and shows feedback immediately (true/false)
-c.g.genFakeBehavErrors = true;         % if true, generates fake behavioral errors for feedback (true/false)
+c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral errors for feedback when only showing feedback (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -66,10 +66,11 @@ c.t.durITI = 1.5;                       % 1.5 % duration of inter-trial interval
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
-c.t.durStim = 4.5;                      % 4.5 % duration of stimulus presentation (s)
+c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentation (s)
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
+
 c.t.durConf = 3;                        % 4.5 % duration of the confidence response window (s)
 c.t.onsetConfDim = -1;                  % onset of confidence response dimming (s wrt confidence offset)
 
@@ -77,7 +78,7 @@ c.t.onsetConfDim = -1;                  % onset of confidence response dimming (
 % --- STIMULUS VARIABLES ---
 % LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via the paper)
 % Experimental manipulations
-c.s.stimContrast = [0.1];               % stimulus contrast values (0-1) *LG
+c.s.stimContrast = 0.1;                 % stimulus contrast values (0-1) *LG
 c.s.rewardThreshold = [5, 10];          % one-directional reward threshold values (degrees, 0-90)
 
 % Initial pre-run screen parameters
@@ -159,11 +160,11 @@ function machineConfigs = genMachineConfigs()
     
     % DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
-    dccn.t.durStim = 1;                      % 4.5 % duration of stimulus presentation (s)
-    dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 1.5;                      % 4.5 % duration of response window (s)
+    dccn.t.durStim = 3;                      % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durDelay = 3;                       % 6 % duration of delay period before response (s)
+    dccn.t.durResp = 3;                      % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
-    dccn.t.durITI = 0.5;
+    dccn.t.durITI = 1;
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quitKeyCode = 10;

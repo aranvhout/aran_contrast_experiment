@@ -128,6 +128,15 @@ function endSession(obj, filepath)
     if Eyelink('ReceiveFile', obj.tmpFilename, obj.filepath) < 0
         fprintf('\nWARNING: Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath)
     end
+
+    % transfer edf to asc file
+    fprintf('\nStart transferring EDF file to ASCII...');
+    [stats, cmdout] = unix(['edf2asc -p ', p.savepath, ' ' fullfile(p.savepath, [p.filename, '.edf'])]);
+    if contains(cmdout, 'Converted successfully')
+        fprintf('Converted sucessfully.');
+    else
+        fprintf('\nWarning: edf file maybe corrupt or not properly transferred.\n');
+    end
 end
 
 end

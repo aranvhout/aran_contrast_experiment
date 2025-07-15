@@ -52,7 +52,7 @@ tInfo = table(); nT = g.nTrials; % Number of trials
 tInfo.stimImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
 tInfo.stimPhase = 2*pi * rand(nT, 1);               % Gabor phases
-tInfo.stimContrast = distribute(s.stimContrast, nT);          % Gabor amplitudes (0-1)
+tInfo.stimContrast = repmat(s.stimContrast, nT, 1);
 tInfo.stimOnsetErrors = NaN(nT, 1);
 tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
