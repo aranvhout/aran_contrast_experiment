@@ -28,8 +28,11 @@ errors.avgProbeLengthError = NaN;
 % Fixation bullseye stimulus
 [fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
 
-% Cue flash stimulus
+% Cue flash fixation stimulus
 [~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
+
+% Cue repsonse fixation stimulus
+[~, respFixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling, [0, 127]);
 
 % Gabor opacity mask (textures made on a trial by trial basis)
 opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
@@ -125,7 +128,8 @@ for tIdx = 1 : nT
     probeTextures = createGaborTextures(windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
 
 
-    %% Present pre-stimulus flash cue
+    %% Present reference flash cue and stimulus
+    % Present pre-stimulus flash cue
     % t.onsetCue is negative, so we're still within the inter-trial-interval (I think?)
     Screen('DrawTexture', windowID, flashTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash);
@@ -133,9 +137,8 @@ for tIdx = 1 : nT
     % Present normal fixation dot after flash
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
-    
 
-    %% Present first stimulus
+    % Present reference stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
         handleQuit(k.quitKeyCode);
@@ -153,9 +156,7 @@ for tIdx = 1 : nT
     end
     Screen('Close', refTextures); % Close stimulus texture to clear up RAM
     
-    
-    %% Fixation
-    % Prepare fixation dot
+    % Present ISI fixation dot and calculate timing errors
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
@@ -168,7 +169,16 @@ for tIdx = 1 : nT
     tInfo.refTruePresentationT(tIdx) = refOffsetTime - refOnsetTime;
 
 
-    %% Present second stimulus
+    %% Present probe flash cue and stimulus
+    % Present pre stimulus flash cue
+    Screen('DrawTexture', windowID, flashTexture, [], fixBb);
+    Screen('Flip', windowID, tr.probeOnset + t.onsetFlash);
+    
+    % Present normal fixation dot after flash
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID, tr.probeOnset + t.onsetFlash + t.durFlash);
+
+    % Present probe stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
         handleQuit(k.quitKeyCode);
@@ -186,10 +196,9 @@ for tIdx = 1 : nT
     end
     Screen('Close', probeTextures); % Close stimulus texture to clear up RAM
     
-    
-    %% Fixation
-    % Prepare fixation dot
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+
+    % Prepare response fixation dot and calculate timing errors
+    Screen('DrawTexture', windowID, respFixTexture, [], fixBb);
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     probeOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
@@ -202,8 +211,6 @@ for tIdx = 1 : nT
 
 
     %% Orientation response 
-    % Initial flip one frame before response onset to record timing
-    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
     % Register left or right key press as response during main loop
@@ -218,6 +225,10 @@ for tIdx = 1 : nT
         eyetracker.message(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
     end
     eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
+
+    % Present normal fixation dot after response
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID);
 
 
 end

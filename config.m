@@ -74,16 +74,16 @@ c.t.durConf = 3;                        % 4.5 % duration of the confidence respo
 c.t.onsetConfDim = -1;                  % onset of confidence response dimming (s wrt confidence offset)
 
 % 2AFC task timing variables
-c.t2afc.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t2afc.durPreFix = 0;                    % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
-c.t2afc.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
-c.t2afc.durITI = 0.5;                       % 1.5 % duration of inter-trial interval (s) *YD
+c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
+c.t2afc.durPreFix = 1;                  % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
+c.t2afc.durPostFix = 0;                 % duration of fixation after experiment ends (s, once per run)
+c.t2afc.durITI = 1;                     % 1.5 % duration of inter-trial interval (s) *YD
 
-c.t2afc.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset) *YD
-c.t2afc.durFlash = 0.1;                     % duration of stimulus flash cue (s)
-c.t2afc.durStim = 0.5;                      % 4.5 % duration of stimulus presentation (s) *YD
-c.t2afc.durISI = 1;                         % duration of the inter-stimulus interval (s) *YD
-c.t2afc.durResp = 1;                        % 4.5 % duration of response window (s)
+c.t2afc.onsetFlash = -0.5;              % onset of stimulus flash cue (s wrt stimulus onset) *YD
+c.t2afc.durFlash = 0.1;                 % duration of stimulus flash cue (s)
+c.t2afc.durStim = 0.5;                  % 4.5 % duration of stimulus presentation (s) *YD
+c.t2afc.durISI = 1;                     % duration of the inter-stimulus interval (s) *YD
+c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
 
 
 % --- STIMULUS VARIABLES ---
