@@ -12,15 +12,14 @@ close all
 % s = stimulus settings
 % k = keycode settings
 c = config();
-[g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
+[g, d, t, t2afc, s, k] = deal(c.g, c.d, c.t, c.t2afc, c.s, c.k);
 
 starting_run_n = 1;  % can be overridden in case of crash
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault);
-fileHandler = fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, '2afc.mat');
 
 % Show dialogue if enabled in config, allowing user to override default values
 p = displayDialogue( ...
@@ -40,24 +39,36 @@ Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
 % Initialise each 2AFC run
-for runNr = starting_run:n_run
-    % Generate the filename for saving data
+for runNr = starting_run_n:n_run
+    % Update filehandler with the current run number
     % CURRENTLY THE FILENAME IS INDEPENDENT FROM THE LOOP, SO MAYBE WANT TO MAKE THIS A WHILE LOOP OR SOMETHING AND RELY MORE HAVILY ON THE FILE HANDLER LOGIC?
-    p.filename = fileHandler.genPath(suffix='2afc.mat'); 
+    fileHandler = fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);
+    p.filename = fileHandler.genPath(); 
+
     disp(p.filename);  % TODO remove this line
     if exist(p.filename, 'file')
         errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
         return;
     end
 
-    initialise2AFCRun(p, g, d, t, s, k);
+    initialise2AFCRun(p, {g, d, t2afc, s, k}, fileHandler);
+
+    % TODO Maybe wait for a key press to continue to the next run? Unsure if it'll detect it with the window closed...
+    % SEE IF YOU CAN allow escape key to quit the experiment
 end
 
 
 
 %% INITIALISE EACH 2AFC RUN
-function initialise2AFCRun(p, g, d, t, s, k)
+function initialise2AFCRun(p, configs, fileHandler)
+arguments
+    p struct;                       % 'Temporary' for the run, including filename
+    configs cell;                   % Cell array containing all configuration settings
+    fileHandler BIDSFileHandler;    % File handler for saving data
+end
 
+% Unpack configuration settings
+[g, d, t2afc, s, k] = configs{:};
 
 % Open screen (can probably be moved into a function)
 [d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor); % Open grey screen
@@ -85,7 +96,7 @@ try
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     % Run task, pass in window and all settings arguments
-    run2AFC(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
+    run2AFCTask(p, {g, d, t2afc, s, k}, eyetracker, fileHandler);
 
 catch expError
     disp({expError, expError.message, expError.stack});
@@ -97,7 +108,7 @@ catch expError
     end
 
     % Abort eyetracking session if running
-    eyetracker.abort();
+    if exist('eyetracker','var'); eyetracker.abort(); end
 
     % Reset settings
     ShowCursor;

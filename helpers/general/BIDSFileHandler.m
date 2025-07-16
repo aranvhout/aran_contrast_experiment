@@ -19,7 +19,7 @@ methods
         arguments
             rootFolder (1,1) string
             projectName (1,1) string
-            defaultSuffix (1,1) string = 'beh.mat'
+            defaultSuffix (1,1) string
         end
         obj.rootFolder = rootFolder;
         obj.projectName = projectName;
