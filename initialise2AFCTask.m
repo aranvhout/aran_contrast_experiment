@@ -97,10 +97,15 @@ try
 
     % Run task, pass in window and all settings arguments
     run2AFCTask(p, {g, d, t2afc, s, k}, eyetracker, fileHandler);
+    gracefulQuit();
 
 catch expError
     disp({expError, expError.message, expError.stack});
+    gracefulQuit();
+    rethrow(expError);
+end
 
+function gracefulQuit()
     % Reload the original lookup table
     try
     if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
@@ -115,7 +120,5 @@ catch expError
     Screen('Close'); Screen('CloseAll');
     if g.saveDebug; saveInFolder(fileHandler.genPath(suffix='debug.mat')); end
     ListenChar; ListenChar(0);
-    rethrow(expError);
 end
-
 end

@@ -117,10 +117,10 @@ methods
             obj;                     % ResponseHandler object
             keys (1,:) double = -1;  % Key code to check for quit key press
         end
-        if keys == -1; [~, ~, keys] = getKey(); end
-        if isscalar(keys) && (keys == obj.k.quitKeyCode); error('Experiment aborted by user.'); end
-    end
 
+        % Call external function to handle quit key press
+        handleQuit(obj.k.quitKeyCode, keys);
+    end
 
     % --- HELPER METHODS, INTERNAL ONLY ---
     % Reset current values
@@ -154,3 +154,12 @@ methods
 end
 end
 
+function handleQuit(quitKeyCode, keys)
+    %HANDLEQUIT Check for quit key press and abort experiment. If nothing passed, performs new check.
+    arguments
+        quitKeyCode (1,1) double;
+        keys (1,:) double = -1;  % Key code to check for quit key press
+    end
+    if keys == -1; [~, ~, keys] = getKey(); end
+    if isscalar(keys) && (keys == quitKeyCode); error('Experiment aborted by user.'); end
+end

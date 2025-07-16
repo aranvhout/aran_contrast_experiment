@@ -19,7 +19,7 @@ c.g.skipSync = 0;                       % whether to skip sync tests (0 = no ski
 c.g.showDialogue = false;               % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = false;                % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
-c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
+c.g.showIntroScreen = false;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
@@ -159,6 +159,9 @@ c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 % Generate trial duration
 c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
+
+% Generate 2AFC trial duration
+c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;

@@ -5,19 +5,23 @@ function run2AFCTask(p, configs, eyetracker, fileHandler)
 windowID = d.windowID;  % get window ID for easy access
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+[fixRad, stimOuterRad, stimInnerRad, stimFadeRange] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
-% Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(g.nResponseRows, k); responseTable = table();
-if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
-    
-% Initialise misc variables
-errors.flipMissCount = 0;
+% Initialise errors struct
+errors = struct();
+errors.refOnsetMisses = NaN; 
+errors.refOffsetMisses = NaN; 
+errors.avgRefLength = NaN;  % in ms
+errors.avgRefLengthError = NaN;
+errors.probeOnsetMisses = NaN; 
+errors.probeOffsetMisses = NaN; 
+errors.avgProbeLength = NaN;  % in ms
+errors.avgProbeLengthError = NaN;
 
 
 %% Generate stimulus images to use
@@ -36,27 +40,34 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 tInfo = table(); nT = g.nTrials; % Number of trials
 
 % Stimulus variables
-tInfo.stimImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
-tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
-tInfo.stimPhase = 2*pi * rand(nT, 1);               % Gabor phases
-tInfo.stimContrast = repmat(s.stimContrast, nT, 1);
-tInfo.stimOnsetErrors = NaN(nT, 1);
-tInfo.stimOffsetErrors = NaN(nT, 1);
-tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
+tInfo.stimContrast = repmat(s.stimContrast, nT, 1); % Single stimulus contrast for ref and probe on all trials
+
+tInfo.refImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
+tInfo.refOrientation   = calcStimAngles(nT);          % Gabor orientations (0-2pi radians)
+tInfo.refPhase   = 2*pi * rand(nT, 1);                % Gabor phases
+tInfo.refOnsetErrors = NaN(nT, 1);
+tInfo.refOffsetErrors = NaN(nT, 1);
+tInfo.refTruePresentationT = NaN(nT, 1);               % actual stimulus presentation time
+
+tInfo.probeImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
+tInfo.probeOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
+tInfo.probePhase = 2*pi * rand(nT, 1);               % Gabor phases
+tInfo.probeOnsetErrors = NaN(nT, 1);
+tInfo.probeOffsetErrors = NaN(nT, 1);
+tInfo.probeTruePresentationT = NaN(nT, 1);             
 
 % Response variables
+tInfo.isClockwise = NaN(nT, 1);                     % WHETHER STIMULUS IS CLOCKWISE - INTEGRATE INTO STIMULUS ANGLE GENERATION.
 tInfo.resp = NaN(nT, 1);                            % whether participants responded clockwise (1) or counterclockwise (0)
-tInfo.respTimeout = false(nT, 1);                   % timeout if key held at end of response time
-tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees)
+tInfo.respTime = NaN(nT, 1);                        % time of response
+tInfo.respCorrect = NaN(nT, 1);                     % whether response was correct
 
-% Confidence variables
-if g.reportConfidence
-    tInfo.confOrientation = 360*rand(nT, 1);        % starting orientation of the confidence wedge
-    tInfo.confDirection = round(rand(nT, 1));       % 0 = clockwise, 1 = counterclockwise
-    tInfo.initialConfVal = 360*rand(nT, 1);         % starting confidence value
-    tInfo.confResponseVal = NaN(nT, 1);             % final confidence value
-    tInfo.confRespTimeout = false(nT, 1);           % timeout if key held at end of response time
-end
+% Trial timing variables (assigned after initial screen)
+tInfo.trialOnset = NaN(nT, 1);
+tInfo.probeOnset = NaN(nT, 1);
+tInfo.responseOnset = NaN(nT, 1);
+tInfo.responseOffset = NaN(nT, 1);
+
 
 
 %% Display initial experiment screen
@@ -66,16 +77,16 @@ else
     % Now we draw the rest of the intro screen
     % Set text y-coordinate to just below bottom of hourglass
     msg = ["Press any key to begin", "Waiting for scanner..."];
-    textY = hgBb(4) + (0.05 * d.windowRect(4)); % 5% of screen height below bottom of hourglass
+    textY = 0.55 * d.windowRect(4);
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
     % Wait for keypress
     while true
-        [keyIsDown, secs, key] = getKey();
-        rHandler.handleQuit(key);
-        if (g.inScanner && any(strcmpi(key, '5%'))) || (~g.inScanner && keyIsDown); break; end
+        [keyIsDown, secs, keys] = getKey();
+        handleQuit(k.quitKeyCode, keys);
+        if (g.inScanner && any(strcmpi(keys, '5%'))) || (~g.inScanner && keyIsDown); break; end
     end
     sessionStart = secs;
 end
@@ -91,16 +102,10 @@ Screen('Flip', windowID);
 % t.durPreFix is the (one-time) duration of the fixation screen before the first trial
 % We also transpose trialOnset it so it fits into the table as a column vector
 tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:nT) - 1)*t.durTrial)';
+tInfo.probeOnset = tInfo.trialOnset + t.durStim + t.durISI;
 
-tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
+tInfo.responseOnset = tInfo.probeOnset + t.durStim;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
-tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
-
-if g.reportConfidence
-    tInfo.confOnset = tInfo.responseOffset;
-    tInfo.confOffset = tInfo.confOnset + t.durConf;
-    tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
-end
 
 
 %% Start trial
@@ -113,15 +118,11 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
-    tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
-    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
-
-    % Initialise response handlers
-    rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
-    if g.reportConfidence
-        confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
-        cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
-    end
+    tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.refOrientation, tr.refPhase, 0, opacityMask);
+    refTextures = createGaborTextures(windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
+    
+    tInfo.probeImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.probeOrientation, tr.probePhase, 0, opacityMask);
+    probeTextures = createGaborTextures(windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
 
 
     %% Present pre-stimulus flash cue
@@ -129,26 +130,28 @@ for tIdx = 1 : nT
     Screen('DrawTexture', windowID, flashTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash);
     
+    % Present normal fixation dot after flash
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
     
-    %% Present stimulus
+
+    %% Present first stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        rHandler.handleQuit();
-        Screen('DrawTexture', windowID, stimTextures(frameIdx));
+        handleQuit();
+        Screen('DrawTexture', windowID, refTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         if firstFlip
-            stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
-            absStimFrametimes = stimOnsetTime + relStimFrametimes;
-            eyetracker.message(tIdx, 'STIM_ON'); % Send message to eyetracker
+            refOnsetTime = Screen('Flip', windowID, tr.trialOnset);
+            absStimFrametimes = refOnsetTime + relStimFrametimes;
+            eyetracker.message(tIdx, 'REF_ON'); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
         end
     end
-    Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
+    Screen('Close', refTextures); % Close stimulus texture to clear up RAM
     
     
     %% Fixation
@@ -156,112 +159,84 @@ for tIdx = 1 : nT
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
-    stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    eyetracker.message(tIdx, 'STIM_OFF');
+    refOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
+    eyetracker.message(tIdx, 'REF_OFF');
 
     % Compute actual stimulus length and stimulus errors
-    tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
-    tInfo.stimOffsetErrors(tIdx) = stimOffsetTime - absStimFrametimes(end);
-    tInfo.truePresentationT(tIdx) = stimOffsetTime - stimOnsetTime;
+    tInfo.refOnsetErrors(tIdx) = refOnsetTime - tr.trialOnset;
+    tInfo.refOffsetErrors(tIdx) = refOffsetTime - absStimFrametimes(end);
+    tInfo.refTruePresentationT(tIdx) = refOffsetTime - refOnsetTime;
+
+
+    %% Present second stimulus
+    firstFlip = true;
+    for frameIdx = 1: nStimFrames
+        handleQuit();
+        Screen('DrawTexture', windowID, refTextures(frameIdx));
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+
+        if firstFlip
+            probeOnsetTime = Screen('Flip', windowID, tr.probeOnset);
+            absStimFrametimes = probeOnsetTime + relStimFrametimes;
+            eyetracker.message(tIdx, 'PROBE_ON'); % Send message to eyetracker
+            firstFlip = false;
+        else
+            Screen('Flip', windowID, absStimFrametimes(frameIdx));
+        end
+    end
+    Screen('Close', probeTextures); % Close stimulus texture to clear up RAM
+    
+    
+    %% Fixation
+    % Prepare fixation dot
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    
+    % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
+    probeOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
+    eyetracker.message(tIdx, 'PROBE_OFF');
+
+    % Compute actual stimulus length and stimulus errors
+    tInfo.probeOnsetErrors(tIdx) = probeOnsetTime - tr.trialOnset;
+    tInfo.probeOffsetErrors(tIdx) = probeOffsetTime - absStimFrametimes(end);
+    tInfo.probeTruePresentationT(tIdx) = probeOffsetTime - probeOnsetTime;
 
 
     %% Orientation response 
     % Initial flip one frame before response onset to record timing
-    orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
     eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
-    % Main while loop (once per frame) to get responses
-    while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
-        tNextFlip = tPreviousFlip + 1/d.framerate;
-        [rHandler, orientation] = rHandler.updateResponse(); % Update the response handler object, and handle quit
+    % Register left or right key press as response during main loop
+    while GetSecs < tr.responseOffset
+        [~, currTime, keys] = getKey();
+        handleQuit(k.quitKeyCode, keys);
+        if length(keys) ~= 1 || ~keys.ismember([k.leftKeyCode, k.rightKeyCode]); continue; end
 
-        % Calculate contrast and draw texture
-        contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
-        Screen('DrawTexture', windowID, respTexture, [], respBb, orientation, [], contrast);
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-
-        % Flip screen and check how far we are from the predicted flip time (tNextFlip)
-        tPreviousFlip = Screen('Flip', windowID);
-        if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
+        tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
+        if keys == k.leftKeyCode; tInfo.resp(tIdx) = -1;
+        elseif keys == k.rightKeyCode; tInfo.resp(tIdx) = 1; end
+        eyetracker.message(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
     end
     eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
-        
-    % Record the final response
-    % If key was still pressed down, record response timeout
-    tInfo.respOrientation(tIdx) = orientation;
-    if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.respTimeout(tIdx) = true; end
 
-
-    %% Confidence response window
-    % TODO figure out how confidence angles are reported - I think that the values might be wrong in the ResponseHandler right now
-    if g.reportConfidence
-        % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
-        % Selects the first texture if they are different, and the second if they are the same
-        confWedgeTexture = confWedgeTextures{(g.useConfMapA == tr.confDirection) + 1};
-        
-        % Set the position of the dot wrt the wedge (dependent on confDirection)
-        if tr.confDirection; orientation = tr.initialConfVal;
-        else; orientation = 360 - tr.initialConfVal; end
-            
-        % Flip frame BEFORE confidence response to get timing
-        % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
-        % This means the eyetracker message will be one frame out, but that's fine
-        eyetracker.message(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
-
-        % Main while loop to get confidence response
-        while (tPreviousFlip + 1/d.framerate) < tr.confOffset
-            tNextFlip = tPreviousFlip + 1/d.framerate;
-            [cHandler, orientation] = cHandler.updateResponse();
-
-            % Calculate contrast and draw textures
-            contrast = 1 - min(1, max(0,tNextFlip - tr.confDimOnset) / (tr.confOffset - tr.confDimOnset));
-            Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation, [], contrast);
-            Screen('DrawTexture', windowID, confDotTexture, [], confRect, tr.confOrientation + orientation, [], contrast);
-            Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-            
-            % Flip screen, check for missed flips and update the tNextFlip predicted value
-            tPreviousFlip = Screen('Flip', windowID);
-            if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
-        end
-        
-        eyetracker.message(tIdx, 'CONFIDENCE_OFF');
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-        Screen('Flip', windowID);
-        
-        % Take final response values
-        % TODO figure out why 360 - x; what does confidence mapping actually do
-        if tr.confDirection; tInfo.confResponseVal(tIdx) = orientation;
-        else; tInfo.confResponseVal(tIdx) = 360 - orientation; end
-        
-        % Should work once we implement the new architecture.
-        if ismember(cHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.confRespTimeout(tIdx) = inf; end
-    end
-
-    %% Use ITI time to process response data as a table
-    [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
-    responseTable = [responseTable; currResponseTable];  % Append the new data to the table
-
-    if g.reportConfidence
-        [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
-        confResponseTable = [confResponseTable; currResponseTable];  % Append the new data to the table
-    end
 
 end
 
 
 %% Calculate timing errors
 % Calculate errors in the timing of the stimulus onsets and offsets (when gap between frames was longer than frame time)
-errors.stimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); 
-errors.stimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate); 
-errors.avgStimLength = mean(tInfo.truePresentationT(:)) * 1000;  % in ms
-errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;  % with respect to requested stimulus length
+errors.refOnsetMisses = sum(tInfo.refOnsetErrors(:) > 1/d.framerate); 
+errors.refOffsetMisses = sum(tInfo.refOffsetErrors(:) > 1/d.framerate); 
+errors.avgRefLength = mean(tInfo.refTruePresentationT(:)) * 1000;  % in ms
+errors.avgRefLengthError = mean(abs(tInfo.refTruePresentationT(:)-t.durStim)) * 1000;  % with respect to requested stimulus length
 
-fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(errors.flipMissCount), ' times during the response windows.\nStimulus on- and offsets were missed a total of ', num2str(errors.stimOnsetMisses), ' and ', num2str(errors.stimOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgStimLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgStimLengthError, '%3.2f'), ' ms.\n\n']);
+errors.probeOnsetMisses = sum(tInfo.probeOnsetErrors(:) > 1/d.framerate); 
+errors.probeOffsetMisses = sum(tInfo.probeOffsetErrors(:) > 1/d.framerate); 
+errors.avgProbeLength = mean(tInfo.probeTruePresentationT(:)) * 1000;  % in ms
+errors.avgProbeLengthError = mean(abs(tInfo.probeTruePresentationT(:)-t.durStim)) * 1000;  % with respect to requested stimulus length
 
-% Also calculate the behavioural error to use for feedback
-tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
+fprintf(['\nReference on- and offsets were missed a total of ', num2str(errors.refOnsetMisses), ' and ', num2str(errors.refOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgRefLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgRefLengthError, '%3.2f'), ' ms.\n\n']);
+fprintf(['\nReference on- and offsets were missed a total of ', num2str(errors.probeOnsetMisses), ' and ', num2str(errors.probeOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgProbeLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgProbeLengthError, '%3.2f'), ' ms.\n\n']);
 
 
 %% Save data
@@ -281,18 +256,6 @@ eyetracker.endSession();
 % Now we can show the feedback
 fig.Visible = 'on';
 drawnow;
-
-
-%% Close everything
-% Unload the calibration
-if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
-
-% Close everything
-ShowCursor;
-Screen('Close');  % close textures before closing screen
-Screen('CloseAll');
-ListenChar;
-ListenChar(0);
 
 
 end
