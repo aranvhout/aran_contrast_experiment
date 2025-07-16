@@ -1,4 +1,4 @@
-function runTask(windowID, p, configs, eyetracker, fileHandler)
+function runMatchTask(windowID, p, configs, eyetracker, fileHandler)
 
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % Unpack parameters

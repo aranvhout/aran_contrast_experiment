@@ -1,7 +1,8 @@
+% COPIED FROM INITIALISETASK.M
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
 % Load in helper packages from folders
 addpath(genpath('helpers'))
-beep off  % turn off annoying MATLAB error noise
+beep off
 close all
 
 % Load initial variables from config file
@@ -13,11 +14,7 @@ close all
 c = config();
 [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
-% Check if trial duration is valid
-if mod(t.durTrial, g.scanFrequency)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
-    return;
-end 
+starting_run_n = 1;  % can be overridden in case of crash
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
@@ -25,45 +22,50 @@ end
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault);
 fileHandler = fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);
 
-% Show dialogue, allow user to override default values
+% Show dialogue if enabled in config, allowing user to override default values
 p = displayDialogue( ...
     "Experiment info", ...
     {"projectName", "subjectNumber", "sessionNumber", "runNumber"}, ...
     {"Project name:", "Subject number:", "Session number:", "Run number:"}, ...
     {g.projectNameDefault, fileHandler.subjectN, fileHandler.sessionN, fileHandler.runN},  ...
-    g.showDialogue ...  % Skip actually displaying and use defaults if true
+    g.showDialogue ...  % Skip actually displaying and use defaults if false
 );
 
-% Generate the filename for saving data
-p.filename = fileHandler.genPath(suffix='beh.mat');  
-if exist(p.filename, 'file') && g.showDialogue
-    errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
-    return;
-end
 
-
-%% Optionally, we just go straight to the feedback without doing anything
-if g.onlyFeedback
-    % Generate fake behavioral errors
-    RT = 10;  % just a dummy value for now...
-    if g.genFakeBehavErrors; behavErrors = fakeBehavErrors(deg2rad(10), 20, 4);
-    else; behavErrors = []; end
-
-    % Show feedback with fake data
-    generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize, behavErrors)
-    return
-end
-
-
-%% Open Screen
+%% Assign settings and initialise the runs
+% Assign screen settings
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 Screen('Preference', 'DefaultFontName', g.displayFont);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
+% Initialise each 2AFC run
+for runNr = starting_run:n_run
+    % Generate the filename for saving data
+    % CURRENTLY THE FILENAME IS INDEPENDENT FROM THE LOOP, SO MAYBE WANT TO MAKE THIS A WHILE LOOP OR SOMETHING AND RELY MORE HAVILY ON THE FILE HANDLER LOGIC?
+    p.filename = fileHandler.genPath(suffix='2afc.mat'); 
+    disp(p.filename);  % TODO remove this line
+    if exist(p.filename, 'file')
+        errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
+        return;
+    end
+
+    initialise2AFCRun(p, g, d, t, s, k);
+end
+
+
+
+%% INITIALISE EACH 2AFC RUN
+function initialise2AFCRun(p, g, d, t, s, k)
+
+
+% Open screen (can probably be moved into a function)
 [d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor); % Open grey screen
 
+% Specify alpha blending 'functions' allowing for transparent objects to be superimposed
 Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+
+% Set text properties for the screen
 Screen('TextFont', d.windowID, g.displayFont);
 Screen('TextSize', d.windowID, d.pixTextSize);
 
@@ -75,7 +77,7 @@ HideCursor;
 ListenChar(2);
 
 
-%% Call task script
+% Call task script and handle exceptions
 try 
     % Setup eyetracker
     % Eyelink('Shutdown')
@@ -83,7 +85,7 @@ try
     eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
 
     % Run task, pass in window and all settings arguments
-    runTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
+    run2AFC(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
 catch expError
     disp({expError, expError.message, expError.stack});
@@ -105,14 +107,4 @@ catch expError
     rethrow(expError);
 end
 
-
-%% SUPPORTING FUNCTIONS
-function behavErrors = fakeBehavErrors(sigma, nTrials, nRuns)
-    % Sample from the normal distribution
-    behavErrors = nrmrnd(0, sigma, [nTrials, nRuns]);
-    behavErrors = max(min(rad2deg(behavErrors), 90), -90);  % limit to the range [-90, 90]
-end
-
-function nrmmatrix = nrmrnd(mu, sigma, size)
-    nrmmatrix = mu+sigma*randn(size);
 end

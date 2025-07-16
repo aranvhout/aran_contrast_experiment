@@ -1,7 +1,4 @@
-function task_contrast_moa(p, windowPtr,windowRect)
-
-% This function runs the confidence task (method-of-adjustment design with
-% circular confidence scale) as implemented for testing 2017/08/04 - LG
+function run2AFC(windowID, p, configs, eyetracker, fileHandler)
 
 %% Generate fixation bull's eye + stimulus cue
 fixRadPixMagn = 2 * p.FixRadPix; % Increase radius by factor 2 to magnify stimulus by 4 for anti-aliasing purposes
@@ -10,13 +7,13 @@ fixRect = CenterRect([0 0 2*p.FixRadPix 2*p.FixRadPix], windowRect);
 fixImg = MakeFixation(0,255,p.BackGrColor, (1/3) * fixRadPixMagn, (2/3) * fixRadPixMagn,fixRadPixMagn);
 fixImg(:,:,2) = (fixImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
 
-fixTexture = Screen('MakeTexture', windowPtr, fixImg);
+fixTexture = Screen('MakeTexture', windowID, fixImg);
 
 % Make stimulus cue (white dot)
 cueImg = MakeFixation(0, 0, p.BackGrColor, (1/3) * fixRadPixMagn, (2/3) * fixRadPixMagn, fixRadPixMagn);
 cueImg(:,:,2) = (cueImg(:,:,1)~=127) * 255; % Make everything that is background color transparent
 
-cueTexture = Screen('MakeTexture', windowPtr, cueImg);
+cueTexture = Screen('MakeTexture', windowID, cueImg);
 
 %% Prepare stimulus + mask
 % Define (variable) properties of the first stimuli
@@ -122,7 +119,7 @@ fun_degangle = @(a,b) angle(exp(1i*bsxfun(@minus, b, a)/90*pi))/pi*90;
         % msg = ['During each trial, if the second grating is\n \n more clockwise than the first one, press k;\n',...
         %          '\n if not, press j.\n \n \n Press any key to begin'];
         [img, ~, alpha] = imread('instruction.png');
-        InstructTexture = Screen('MakeTexture', windowPtr, img);
+        InstructTexture = Screen('MakeTexture', windowID, img);
         else
             msg = 'You can take a break now... \n \n Once you are ready, Press any key to start the next run';
         end
@@ -131,18 +128,18 @@ fun_degangle = @(a,b) angle(exp(1i*bsxfun(@minus, b, a)/90*pi))/pi*90;
 % end
 
 if p.runNr == 1
-    Screen('DrawTexture', windowPtr, InstructTexture, [], windowRect);
-    Screen('Flip', windowPtr); % Display fixation screen
+    Screen('DrawTexture', windowID, InstructTexture, [], windowRect);
+    Screen('Flip', windowID); % Display fixation screen
 else
-    DrawFormattedText(windowPtr, msg, sx, sy, 255);
-    Screen('Flip', windowPtr); % Display text
+    DrawFormattedText(windowID, msg, sx, sy, 255);
+    Screen('Flip', windowID); % Display text
 end
 
 SessStart = waitTrigger(p.Situation); % Wait for keypress or scanner trigger signal
 if p.Eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', p.runNr), '.SESSION_STARTED']); end
 
-Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-Screen('Flip', windowPtr); % Display fixation screen
+Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+Screen('Flip', windowID); % Display fixation screen
 
 TrialOnsets = SessStart + p.PreFixDur + ((1:p.nTrials) - 1) * p.TrialDur; % Exact timing for the first stimulus onset of each trial
 
@@ -181,30 +178,30 @@ for trial_idx  = 0:p.nTrials
         CueOnset = TrialOnsets(trial_idx) + p.StimCueOnset;
         CueOffset = CueOnset + p.StimCueDur;
 
-        Screen('DrawTexture', windowPtr, cueTexture, [], fixRect);
-        Screen('Flip', windowPtr, CueOnset);
-        Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-        Screen('Flip', windowPtr, CueOffset);
+        Screen('DrawTexture', windowID, cueTexture, [], fixRect);
+        Screen('Flip', windowID, CueOnset);
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('Flip', windowID, CueOffset);
 
         %% Present first stimulus
-        Screen('DrawTexture', windowPtr, stimTextures(1));
-        Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-        FirstFrameTime = Screen('Flip', windowPtr, TrialOnsets(trial_idx)); % First frame for the first stimulus % TODO: change variable name
+        Screen('DrawTexture', windowID, stimTextures(1));
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        FirstFrameTime = Screen('Flip', windowID, TrialOnsets(trial_idx)); % First frame for the first stimulus % TODO: change variable name
 
         if p.Eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.FIRST_STIMULUS_ON']); end
 
         TrialFrameTimes = FirstFrameTime + frametimes; % Get timings of other frames
 
         for frame_idx = 2:nStimFrames % Loop over rest of frames
-            Screen('DrawTexture', windowPtr, stimTextures(frame_idx))
-            Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-            Screen('Flip', windowPtr, TrialFrameTimes(frame_idx));
+            Screen('DrawTexture', windowID, stimTextures(frame_idx))
+            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('Flip', windowID, TrialFrameTimes(frame_idx));
 
         end
 
         % Present inter-stimuli fixation
-        Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-        FirstOffsetFrameTime = Screen('Flip', windowPtr, TrialFrameTimes(end) + 2 * 1 / p.FrameRate);
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        FirstOffsetFrameTime = Screen('Flip', windowID, TrialFrameTimes(end) + 2 * 1 / p.FrameRate);
 
         % TODO: add eye-tracking message
 
@@ -216,18 +213,18 @@ for trial_idx  = 0:p.nTrials
 
 
         %% Present second stimulus
-        Screen('DrawTexture', windowPtr, SecStimTextures(1));
-        Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-        SecFirstFrameTime = Screen('Flip', windowPtr, SecTrialOnsets(trial_idx)); % First frame for the second stimulus % TODO: change variable name
+        Screen('DrawTexture', windowID, SecStimTextures(1));
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        SecFirstFrameTime = Screen('Flip', windowID, SecTrialOnsets(trial_idx)); % First frame for the second stimulus % TODO: change variable name
 
         if p.Eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.SECOND_STIMULUS_ON']); end
 
         SecTrialFrameTimes = SecFirstFrameTime + frametimes; % Get timings of other frames
 
         for frame_idx = 2:nStimFrames % Loop over rest of frames
-            Screen('DrawTexture', windowPtr, SecStimTextures(frame_idx))
-            Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-            Screen('Flip', windowPtr, SecTrialFrameTimes(frame_idx));
+            Screen('DrawTexture', windowID, SecStimTextures(frame_idx))
+            Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+            Screen('Flip', windowID, SecTrialFrameTimes(frame_idx));
 
         end
  
@@ -238,10 +235,10 @@ for trial_idx  = 0:p.nTrials
         % for the next trial
 
         % Display fixation dot
-        Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
 
         % change variables according to the second stimulus
-        SecOffsetFrameTime = Screen('Flip', windowPtr, SecTrialFrameTimes(end) + 2 * 1 / p.FrameRate);
+        SecOffsetFrameTime = Screen('Flip', windowID, SecTrialFrameTimes(end) + 2 * 1 / p.FrameRate);
 
         if p.Eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.SECOND_STIMULUS_OFF']); end
 
@@ -315,8 +312,8 @@ for trial_idx  = 0:p.nTrials
         end
 
         % End trial
-        Screen('DrawTexture', windowPtr, fixTexture, [], fixRect);
-        Screen('Flip', windowPtr, RespOffset); % Display fixation screen
+        Screen('DrawTexture', windowID, fixTexture, [], fixRect);
+        Screen('Flip', windowID, RespOffset); % Display fixation screen
         if p.Eyetracking, Eyelink('Message', ['TRIAL_', num2str(trial_idx), '.RESP_OFF']); end
 
     end % if trial_idx > 0
@@ -343,7 +340,6 @@ for trial_idx  = 0:p.nTrials
         trial_info(trial_idx+1).RefMap = list_RefMap(trial_idx+1);
 
         % Create the first stimulus for the next trial  % TODO: change variable names
-
         SineImg = makeSineGrating(p.SineOuterRadPix * 2, p.SineOuterRadPix * 2, p.SineSpatFreqDeg, -pi/180 * list_SineOrisFir(trial_idx+1), list_SinePhases(trial_idx+1), 0, 1, p.ScrPixPerDeg);
         trial_info(trial_idx+1).StimImg = SineImg;
         trial_info(trial_idx+1).StimOri = list_SineOrisFir(trial_idx + 1);
@@ -354,7 +350,7 @@ for trial_idx  = 0:p.nTrials
             ftime = frametimes(frame_idx);
             contrast = sin(2*pi*ftime*p.SineConModTempFreq); %Range [-1, 1] rather than [0, 1] is good because we want counterphasing.
             this_stim = stim * p.SineAmp(trial_idx+1) * contrast + p.SineMean; %Note that sine contrast is determined by Parameters.SineContrast.
-            stimTextures(frame_idx) = Screen('MakeTexture', windowPtr, this_stim);
+            stimTextures(frame_idx) = Screen('MakeTexture', windowID, this_stim);
         end
 
         % Create the second stimulus for the next trial
@@ -369,7 +365,7 @@ for trial_idx  = 0:p.nTrials
             ftime = frametimes(frame_idx);
             contrast = sin(2*pi*ftime*p.SineConModTempFreq); %Range [-1, 1] rather than [0, 1] is good because we want counterphasing.
             this_stim = SecStim * p.SineAmp(trial_idx+1) * contrast + p.SineMean; %Note that sine contrast is determined by Parameters.SineContrast.
-            SecStimTextures(frame_idx) = Screen('MakeTexture', windowPtr, this_stim);
+            SecStimTextures(frame_idx) = Screen('MakeTexture', windowID, this_stim);
         end
 
     end
@@ -401,8 +397,8 @@ fprintf('\n\nThe miss rate of the task is %.3f.\n\n', miss_rate);
 % run_threshold = mean(run_OrisDiff);
 
 fd_msg = sprintf('You accuracy in this run is %.2f.', acc);
-DrawFormattedText(windowPtr, fd_msg, sx, sy, 255);
-fbmsgTime = Screen('Flip', windowPtr); % Display text
+DrawFormattedText(windowID, fd_msg, sx, sy, 255);
+fbmsgTime = Screen('Flip', windowID); % Display text
 
 
 % Now it's time to wrap things up and save our data
