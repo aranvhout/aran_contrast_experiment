@@ -24,15 +24,17 @@ methods
         obj.rootFolder = rootFolder;
         obj.projectName = projectName;
         obj.defaultSuffix = defaultSuffix;
+
+        % Assume new subject every time by default (will be specified in dialogue box)
+        while exist(fileparts(fileparts(fileparts(obj.genPath()))), 'dir')
+            obj.subjectN = obj.subjectN + 1;
+        end
     end
 
-    % Iterate through possible files until a unique one is found
-    function obj = findNextAvailableFilepath(obj, nSessions, nRuns)
+    % Iterate through files in the current folder until a new run number is found
+    function obj = findNextAvailableRun(obj)
         while exist(obj.genPath(), 'file')
-            if obj.runN < nRuns; obj.runN = obj.runN + 1;
-            elseif obj.sessionN < nSessions; obj.runN = 1; obj.sessionN = obj.sessionN + 1;
-            else; obj.runN = 1; obj.sessionN = 1; obj.subjectN = obj.subjectN + 1;
-            end
+            obj.runN = obj.runN + 1;
         end
     end
 

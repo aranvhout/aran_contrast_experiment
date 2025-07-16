@@ -1,4 +1,4 @@
-function run2AFCTask(p, configs, eyetracker, fileHandler)
+function run2AFCTask(filename, configs, eyetracker, fileHandler)
 
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % unpack parameters
@@ -76,7 +76,7 @@ if ~g.showIntroScreen; sessionStart = GetSecs;
 else
     % Now we draw the rest of the intro screen
     % Set text y-coordinate to just below bottom of hourglass
-    msg = ["Press any key to begin", "Waiting for scanner..."];
+    msg = ["Press any key to continue", "Waiting for scanner..."];
     textY = 0.55 * d.windowRect(4);
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
@@ -92,7 +92,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-eyetracker.startSession();
+eyetracker = eyetracker.startSession(fileHandler.runN);
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
@@ -138,7 +138,7 @@ for tIdx = 1 : nT
     %% Present first stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        handleQuit();
+        handleQuit(k.quitKeyCode);
         Screen('DrawTexture', windowID, refTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -171,8 +171,8 @@ for tIdx = 1 : nT
     %% Present second stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        handleQuit();
-        Screen('DrawTexture', windowID, refTextures(frameIdx));
+        handleQuit(k.quitKeyCode);
+        Screen('DrawTexture', windowID, probeTextures(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
         if firstFlip
@@ -210,7 +210,7 @@ for tIdx = 1 : nT
     while GetSecs < tr.responseOffset
         [~, currTime, keys] = getKey();
         handleQuit(k.quitKeyCode, keys);
-        if length(keys) ~= 1 || ~keys.ismember([k.leftKeyCode, k.rightKeyCode]); continue; end
+        if length(keys) ~= 1 || ~ismember(keys, [k.leftKeyCode, k.rightKeyCode]); continue; end
 
         tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
         if keys == k.leftKeyCode; tInfo.resp(tIdx) = -1;
@@ -240,13 +240,13 @@ fprintf(['\nReference on- and offsets were missed a total of ', num2str(errors.p
 
 
 %% Save data
-if g.saveData; saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'}); end
+if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'tInfo', 'errors'}); end
 
 
 %% Finalise and show feedback
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
-if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize); end
+% if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize); end
 
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
@@ -254,8 +254,10 @@ while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 eyetracker.endSession();
 
 % Now we can show the feedback
-fig.Visible = 'on';
-drawnow;
+% if g.showFeedbackScreen
+%     fig.Visible = 'on';
+%     drawnow;
+% end
 
 
 end

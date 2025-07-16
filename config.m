@@ -10,16 +10,15 @@ c.g.rootSavepath = "data";              % root save folder for data (BIDS conven
 c.g.projectNameDefault = "effortPilot"; % default project name, used in BIDS filenames
 
 % Trial numbers
-c.g.nSessions = 1;                      % number of sessions per participant
-c.g.nRuns = 20;                         % number of runs per session
-c.g.nTrials = 2;                       % number of trials per run
+c.g.nRuns = 20;                         % number of runs PER PARTICIPANT 
+c.g.nTrials = 2;                        % number of trials per run
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showDialogue = false;               % whether to show a dialogue box for user input (true/false)
+c.g.showDialogue = true;               % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = false;                % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
-c.g.showIntroScreen = false;             % whether to show intro screen before experiment starts (true/false)
+c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
@@ -76,7 +75,7 @@ c.t.onsetConfDim = -1;                  % onset of confidence response dimming (
 
 % 2AFC task timing variables
 c.t2afc.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t2afc.durPreFix = 4.5;                    % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
+c.t2afc.durPreFix = 0;                    % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
 c.t2afc.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
 c.t2afc.durITI = 0.5;                       % 1.5 % duration of inter-trial interval (s) *YD
 

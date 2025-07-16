@@ -23,7 +23,7 @@ end
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'beh.mat');
-fileHandler = fileHandler.findNextAvailableFilepath(g.nSessions, g.nRuns);
+fileHandler = fileHandler.findNextAvailableRun();
 
 % Show dialogue, allow user to override default values
 p = displayDialogue( ...

@@ -14,15 +14,14 @@ end
 methods
 
 % Constructor
-function obj = Eyetracker(runNumber, d, g, isEyetracking, filepath)
+function obj = Eyetracker(d, g, isEyetracking, filepath)
     obj.windowID = d.windowID;
     obj.eyetracking = isEyetracking;
-    obj.runNumber = runNumber;
     obj.d = d;
     obj.g = g;
     obj.filepath = filepath;
 
-    obj.tmpFilename = 'tmp.edf';
+    obj.tmpFilename = 'tmp.edf';  % TODO check if overwriting is a problem for this
 end
 
 function obj = initialize(obj)
@@ -100,7 +99,11 @@ function abort(obj)
     Eyelink('Shutdown');
 end
 
-function startSession(obj); if obj.eyetracking, Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_STARTED']); end; end
+function obj = startSession(obj, runN)
+    if ~obj.eyetracking; return; end
+    obj.runNumber = runN;
+    Eyelink('Message', ['RUN_', sprintf('%03d', runN), '.SESSION_STARTED']);
+end
 
 function checkConnection(obj, tIdx)
     if ~obj.eyetracking; return; end
@@ -131,7 +134,7 @@ function endSession(obj, filepath)
 
     % transfer edf to asc file
     fprintf('\nStart transferring EDF file to ASCII...');
-    [stats, cmdout] = unix(['edf2asc -p ', p.savepath, ' ' fullfile(p.savepath, [p.filename, '.edf'])]);
+    [~, cmdout] = unix(['edf2asc -p ', p.savepath, ' ' fullfile(p.savepath, [p.filename, '.edf'])]);
     if contains(cmdout, 'Converted successfully')
         fprintf('Converted sucessfully.');
     else
@@ -141,18 +144,3 @@ end
 
 end
 end
-
-
-
-
-%         msg = 'Eyetracker detected. Press ''D'' to perform Drift Correction, or any other key to skip this step.';
-%         DrawFormattedText(wptr, msg, sx, sy, 255, wa);
-%         if Parameters.Situation==1, Screen('DrawTexture', wptr, fixTexture, [], fixRect); end
-%         Screen('Flip', wptr);
-%         [s, keyCode] = KbWait(-1, 2); %-1 ensures only keyboard responses are listened to
-%         if any(strcmp(KbName(keyCode), 'd'))
-%             Screen('DrawTexture', wptr, fixTexture, [], fixRect);
-%             Screen('Flip', wptr);
-%             [fixX, fixY] = RectCenter(fixRect);
-%             EyelinkDoDriftCorrection(el, fixX, fixY, 0); %draw = 0 i.e. we're drawing our own target
-%         end

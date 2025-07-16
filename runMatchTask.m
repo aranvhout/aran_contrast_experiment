@@ -110,7 +110,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-eyetracker.startSession();
+eyetracker = eyetracker.startSession(fileHandler.runN);
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
