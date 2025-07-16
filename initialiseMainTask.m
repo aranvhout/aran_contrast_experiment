@@ -1,6 +1,4 @@
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
-function initialiseTask
-
 % Load in helper packages from folders
 addpath(genpath('helpers'))
 beep off  % turn off annoying MATLAB error noise
@@ -107,8 +105,8 @@ catch expError
     rethrow(expError);
 end
 
-end
 
+%% SUPPORTING FUNCTIONS
 function behavErrors = fakeBehavErrors(sigma, nTrials, nRuns)
     % Sample from the normal distribution
     behavErrors = nrmrnd(0, sigma, [nTrials, nRuns]);
@@ -116,5 +114,5 @@ function behavErrors = fakeBehavErrors(sigma, nTrials, nRuns)
 end
 
 function nrmmatrix = nrmrnd(mu, sigma, size)
-nrmmatrix = mu+sigma*randn(size);
+    nrmmatrix = mu+sigma*randn(size);
 end
