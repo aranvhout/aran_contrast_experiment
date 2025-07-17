@@ -18,21 +18,25 @@ end
 
 methods
     % Constructor
-    function obj = BIDSFileHandler(rootFolder, baseFolder, projectName, defaultSuffix)
+    function obj = BIDSFileHandler(rootFolder, baseFolder, projectName, defaultSuffix, subjectN)
         arguments
             rootFolder (1,1) string
             baseFolder (1,1) string
             projectName (1,1) string
             defaultSuffix (1,1) string
+            subjectN (1,1) double {mustBeInteger, mustBePositive} = -1
         end
         obj.rootFolder = rootFolder;
         obj.baseFolder = baseFolder;
         obj.projectName = projectName;
         obj.defaultSuffix = defaultSuffix;
 
-        % Assume new subject every time by default (will be specified in dialogue box)
-        while exist(fileparts(fileparts(fileparts(obj.genPath()))), 'dir')
-            obj.subjectN = obj.subjectN + 1;
+        % Assume new subject every time by default if not passed explicitly
+        if subjectN ~= -1; obj.subjectN = subjectN;
+        else
+            while exist(fileparts(fileparts(fileparts(obj.genPath()))), 'dir')
+                obj.subjectN = obj.subjectN + 1;
+            end
         end
     end
 

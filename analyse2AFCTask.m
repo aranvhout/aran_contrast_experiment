@@ -8,10 +8,12 @@ beep off
 close all
 
 ppN = 1;
+plotData = true;
+saveSuffix = 'mleResults.mat';
 
 
 %% LOAD IN THE DATA USING THE FILEHANDLER INTO ONE BIG TABLE
-fileHandler = BIDSFileHandler('data', '2AFC', 'effortPilot', '2afc.mat');
+fileHandler = BIDSFileHandler('data', '2AFC', 'effortPilot', '2afc.mat', ppN);
 filePaths = fileHandler.allPathsInSubject(ppN);
 nFiles = length(filePaths);
 if nFiles == 0; error('No files found for the specified participant.'); end
@@ -76,19 +78,25 @@ fprintf('mle fitted sigma = %.3f, fitted mu = %.3f\n', sigma, mu);
 fprintf('95%% CI for sigma: [%.3f, %.3f]\n', sigmaCI(1), sigmaCI(2));
 
 
-%% Plot the data
-nexttile;
-xVals = -12:0.1:12;
-plot(xVals, normcdf(xVals, mu, sigma));
+%% Save the results
+savePath = fileHandler.genSubjectPath(suffix=saveSuffix);
+save(savePath, 'mu', 'sigma', 'sigmaCI', 'MLE', 'levels', 'pClockwise', 'nPerLvl', 'nClockwisePerLvl', 'pCorrect', 'nCorrectPerLvl', 'T');
 
-hold on
-scatter(levels, pClockwise, 30*nPerLvl, 'filled');
-xlim([xVals(1), xVals(end)]);
-xlabel('Orientation difference');
-ylabel('Proportion of report target stimulus more clockwise');
-title(sprintf(...
-    'sigma_{fitted} = %.3f, \\mu_{fitted} = %.3f', sigma, mu ...
-));
-sgtitle(['Subject ' ppN]);
-% saveas(gcf, fullfile(savepath, sprintf('sub%s_fitting_%s.png', ppN, cell2mat(fitting_methods(fit_method)))));
+
+%% Plot the data
+if plotData
+    nexttile;
+    xVals = -12:0.1:12;
+    plot(xVals, normcdf(xVals, mu, sigma));
+
+    hold on
+    scatter(levels, pClockwise, 30*nPerLvl, 'filled');
+    xlim([xVals(1), xVals(end)]);
+    xlabel('Orientation difference');
+    ylabel('Proportion of report target stimulus more clockwise');
+    title(sprintf(...
+        'sigma_{fitted} = %.3f, \\mu_{fitted} = %.3f', sigma, mu ...
+    ));
+    sgtitle(['Subject ' ppN]);
+end
 
