@@ -24,7 +24,7 @@ methods
             baseFolder (1,1) string
             projectName (1,1) string
             defaultSuffix (1,1) string
-            subjectN (1,1) double {mustBeInteger, mustBePositive} = -1
+            subjectN = []
         end
         obj.rootFolder = rootFolder;
         obj.baseFolder = baseFolder;
@@ -32,7 +32,7 @@ methods
         obj.defaultSuffix = defaultSuffix;
 
         % Assume new subject every time by default if not passed explicitly
-        if subjectN ~= -1; obj.subjectN = subjectN;
+        if ~isempty(subjectN); obj.subjectN = subjectN;
         else
             while exist(fileparts(fileparts(fileparts(obj.genPath()))), 'dir')
                 obj.subjectN = obj.subjectN + 1;

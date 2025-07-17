@@ -8,10 +8,11 @@ addpath('helpers')
 % Path variables
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.projectNameDefault = "effortPilot"; % default project name, used in BIDS filenames
+c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nRuns = 20;                         % number of runs PER PARTICIPANT 
-c.g.nTrialsInRun = 2;                   % number of trials per run
+c.g.nRuns = 16;                         % number of runs PER PARTICIPANT 
+c.g.nTrialsInRun = 18;                  % number of trials per run
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
@@ -92,7 +93,6 @@ c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
 % LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via the paper)
 % Experimental manipulations
 c.s.stimContrast = 0.1;                 % stimulus contrast values (0-1) *LG
-c.s.rewardThreshold = [5, 10];          % one-directional reward threshold values (degrees, 0-90)
 
 % Initial pre-run screen parameters
 c.s.introStimOrientation = -90;         % orientation of the intro screen hourglass (degrees)

@@ -9,7 +9,7 @@ close all
 
 ppN = 1;
 plotData = true;
-saveSuffix = 'mleResults.mat';
+saveSuffix = config().g.fit2AFCSuffix;  % general settings
 
 
 %% LOAD IN THE DATA USING THE FILEHANDLER INTO ONE BIG TABLE
@@ -25,7 +25,6 @@ for pathIdx = 1:nFiles
 
     if pathIdx == 1
         % If first path, intialise config variables and table structure
-        [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
         T1 = c.tInfo;
         nRows = height(T1);
 

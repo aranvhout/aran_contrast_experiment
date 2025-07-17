@@ -36,7 +36,7 @@ end
 
 
 %% Load in 2AFC run table or create for each new participant
-runTablePath = fileHandler.genSubjectPath(suffix='runTable.csv');
+runTablePath = fileHandler.genSubjectPath(suffix='2AFCRunTable.csv');
 if exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else
@@ -76,8 +76,7 @@ eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.
 eyetracker.initialize();
 
 
-%%
-% Initialise each 2AFC run
+%% Initialise each 2AFC run
 while fileHandler.trueRunN < max(gRunTable.runN)  
     fileHandler = fileHandler.findNextAvailableRun();
     filename = fileHandler.genPath();

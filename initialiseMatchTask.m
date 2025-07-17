@@ -1,3 +1,4 @@
+function initialiseMatchTask()
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
 % Load in helper packages from folders
 addpath(genpath('helpers'))
@@ -22,23 +23,21 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, 'beh.mat');
-fileHandler = fileHandler.findNextAvailableRun();
+fileHandler = BIDSFileHandler(g.rootSavepath, 'match', g.projectNameDefault, 'match.mat');
 
-% Show dialogue, allow user to override default values
+% Show dialogue if enabled in config, allowing user to override default values
 p = displayDialogue( ...
     "Experiment info", ...
-    {"projectName", "subjectNumber", "sessionNumber", "runNumber"}, ...
-    {"Project name:", "Subject number:", "Session number:", "Run number:"}, ...
-    {g.projectNameDefault, fileHandler.subjectN, fileHandler.sessionN, fileHandler.runN},  ...
-    g.showDialogue ...  % Skip actually displaying and use defaults if true
+    {"subjectN", "sessionN"}, ...
+    {"Subject number:", "Session number:"}, ...
+    {fileHandler.subjectN, fileHandler.sessionN},  ...
+    g.showDialogue ...  % Skip actually displaying and use defaults if false
 );
 
-% Generate the filename for saving data
-p.filename = fileHandler.genPath(suffix='beh.mat');  
-if exist(p.filename, 'file') && g.showDialogue
-    errordlg(sprintf('File %s already exists. Please choose a different filename.', p.filename), 'File Error')
-    return;
+% Update fields with user input
+fields = fieldnames(p); 
+for i = 1:numel(fields)
+    fileHandler.(fields{i}) = p.(fields{i});
 end
 
 
@@ -55,15 +54,65 @@ if g.onlyFeedback
 end
 
 
-%% Open Screen
+%% Figure out which reward thresholds to use from the 2AFC analysis
+% Load the 2AFC results
+filepath = fileHandler.genSubjectPath(suffix=g.fit2AFCSuffix);
+responseSigma = load(filepath, 'sigma').sigma;
+
+% Infer internal sigma from the 2AFC results
+internalSigma = responseSigma / sqrt(2);
+
+% Infer reward thresholds from the internal sigma
+% self.r_t = avg_sigma_0 / avg_alpha_0
+avgAlphaStars = [1/sqrt(6), 1];
+multiplicationFactor = 1;
+predictedAlpha0s = avgAlphaStars * multiplicationFactor;
+
+rewardThresholds = internalSigma ./ predictedAlpha0s;
+if any(rewardThresholds < 0) || any(rewardThresholds > 90)
+    error('Illegal value for reward thresholds: %s', mat2str(rewardThresholds));
+end
+
+% Generate a run table handling the reward thresholds for each run
+% Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
+runTablePath = fileHandler.genSubjectPath(suffix='matchRunTable.csv');
+if exist(runTablePath, 'file'); gRunTable = readtable(runTablePath);
+else
+    gRunTable = table();
+    gRunTable.runN = (1:g.nRuns)';
+    
+    % Create a matrix where each column contains two of each reward threshold, to shuffle
+    % Note nRuns must be divisible by 4
+    RTs = repelem(repmat(rewardThresholds(:), 1, g.nRuns/4), 2, 1);
+    for i = 1:size(RTs, 2); RTs(:, i) = RTs(randperm(size(RTs, 1)), i); end  % shuffle each column
+    gRunTable.rewardThreshold = RTs(:);  % concat columns into longform
+    
+    % Set first block to alternate reward thresholds with counterbalanced starting RTs
+    % Note we're locked into 2 RTs with the current logic
+    firstBlock = [1; 2; 1; 2];
+    startingRTIdx = mod(fileHandler.subjectN-1, 2) + 1;
+    if startingRTIdx == 2; firstBlock = flip(firstBlock); end  % flip if even subject number
+    gRunTable.rewardThreshold(1:4) = rewardThresholds(firstBlock);
+
+    if ~exist(fileparts(runTablePath), 'dir'); mkdir(fileparts(runTablePath)); end
+    writetable(gRunTable, runTablePath);
+end
+
+
+
+%% Assign screen settings and load the screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 Screen('Preference', 'DefaultFontName', g.displayFont);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', d.pixTextSize);
 
-[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor); % Open grey screen
+% Open screen
+[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
 
+% Specify alpha blending 'functions' allowing for transparent objects to be superimposed
 Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+
+% Set text properties for the screen
 Screen('TextFont', d.windowID, g.displayFont);
 Screen('TextSize', d.windowID, d.pixTextSize);
 
@@ -75,34 +124,44 @@ HideCursor;
 ListenChar(2);
 
 
-%% Call task script
-try 
-    % Setup eyetracker
-    % Eyelink('Shutdown')
-    eyetracker = Eyetracker(fileHandler.runN, d, g, g.eyetracking, fileHandler.genPath(suffix='eyetracker.edf'));
-    eyetracker.initialize();  % Do this in two calls so that object can be aborted if error occurs
+%% Initialise eyetracker (if enabled)
+eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.edf'));
+eyetracker.initialize();
 
-    % Run task, pass in window and all settings arguments
-    runMatchTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler);
 
-catch expError
-    disp({expError, expError.message, expError.stack});
+%% Initialise each match run
+while fileHandler.trueRunN < max(g.nRuns)  
+    fileHandler = fileHandler.findNextAvailableRun();
+    filename = fileHandler.genPath();
 
+    if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
+
+    try
+        runMatchTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler, gRunTable(gRunTable.runN == fileHandler.trueRunN, :));
+    catch expError
+        disp({expError, expError.message, expError.stack});
+        gracefulQuit();
+        rethrow(expError);
+    end
+end
+
+function gracefulQuit()
     % Reload the original lookup table
     try
     if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
-    catch error; disp('error caught')
+    catch e; disp('error caught')
     end
 
     % Abort eyetracking session if running
-    eyetracker.abort();
+    if exist('eyetracker','var'); eyetracker.abort(); end
 
     % Reset settings
     ShowCursor;
     Screen('Close'); Screen('CloseAll');
     if g.saveDebug; saveInFolder(fileHandler.genPath(suffix='debug.mat')); end
     ListenChar; ListenChar(0);
-    rethrow(expError);
+end
+
 end
 
 
