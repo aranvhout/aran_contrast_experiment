@@ -17,7 +17,7 @@ c = config();
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.projectNameDefault, '2afc.mat');
+fileHandler = BIDSFileHandler(g.rootSavepath, '2AFC', g.projectNameDefault, '2afc.mat');
 
 % Show dialogue if enabled in config, allowing user to override default values
 p = displayDialogue( ...
@@ -78,14 +78,14 @@ eyetracker.initialize();
 
 %%
 % Initialise each 2AFC run
-while fileHandler.runN < max(gRunTable.runN)
+while fileHandler.trueRunN < max(gRunTable.runN)  
     fileHandler = fileHandler.findNextAvailableRun();
     filename = fileHandler.genPath();
 
     if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
     try
-        runTable = gRunTable(gRunTable.runN == fileHandler.runN, :);
+        runTable = gRunTable(gRunTable.runN == fileHandler.trueRunN, :);
         run2AFCTask(filename, {g, d, t2afc, s, k}, eyetracker, fileHandler, runTable);
     catch expError
         disp({expError, expError.message, expError.stack});

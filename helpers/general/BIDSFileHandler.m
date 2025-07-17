@@ -2,27 +2,31 @@
 classdef BIDSFileHandler
 properties
     rootFolder (1,1) string
+    baseFolder (1,1) string
     projectName (1,1) string
     defaultSuffix (1,1) string
 
     subjectN (1,1) double {mustBeInteger, mustBePositive} = 1
     sessionN (1,1) double {mustBeInteger, mustBePositive} = 1
     runN (1,1) double {mustBeInteger, mustBePositive} = 1
+    trueRunN (1,1) double {mustBeInteger, mustBePositive} = 1  % Used to track the actual run number across all sessions
 
-    folderpathTemplate (1,1) string = "%s/%s/sub-%02d/ses-%02d/beh"
+    folderpathTemplate (1,1) string = "%s/%s/sub-%02d/ses-%02d/%s"
     filepathTemplate (1,1) string = "sub-%02d_ses-%02d_task-%s_run-%02d_"
     subjectTemplate (1,1) string = "%s/%s/sub-%02d/sub-%02d_task-%s_"
 end
 
 methods
     % Constructor
-    function obj = BIDSFileHandler(rootFolder, projectName, defaultSuffix)
+    function obj = BIDSFileHandler(rootFolder, baseFolder, projectName, defaultSuffix)
         arguments
             rootFolder (1,1) string
+            baseFolder (1,1) string
             projectName (1,1) string
             defaultSuffix (1,1) string
         end
         obj.rootFolder = rootFolder;
+        obj.baseFolder = baseFolder;
         obj.projectName = projectName;
         obj.defaultSuffix = defaultSuffix;
 
@@ -37,6 +41,8 @@ methods
         while exist(obj.genPath(), 'file')
             obj.runN = obj.runN + 1;
         end
+        % Update true run number based on number of existing run files
+        obj.trueRunN = length(obj.allPathsInSubject()) + 1;
     end
 
     % Find all behavioural paths in the current session
@@ -50,6 +56,18 @@ methods
         paths = paths(~cellfun('isempty', paths));
     end
 
+    % Generate all paths for the current subject across all sessions and runs
+    function [paths] = allPathsInSubject(obj)
+        paths = strings(0);
+        for i = 1:obj.sessionN
+            for j = 1:obj.runN
+                path = obj.genPath(subjectN=obj.subjectN, sessionN=i, runN=j);
+                if ~exist(path, 'file'); warning('Data for previous run %.1f not found', i); continue; end
+                paths(end+1) = path;
+            end
+        end
+    end
+
     % Generate the bids path for a specific file suffix, with optional subject, session, and run numbers
     % If not explcitly provided, uses the object's current subjectN, sessionN, and runN
     function [path] = genPath(obj, v)
@@ -61,7 +79,7 @@ methods
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
         end
 
-        folderpath = sprintf(obj.folderpathTemplate, obj.rootFolder, obj.projectName, v.subjectN, v.sessionN);
+        folderpath = sprintf(obj.folderpathTemplate, obj.rootFolder, obj.projectName, v.subjectN, v.sessionN, obj.baseFolder);
         filename = sprintf(obj.filepathTemplate, v.subjectN, v.sessionN, obj.projectName, v.runN) + v.suffix;
         path = fullfile(folderpath, filename);
     end
