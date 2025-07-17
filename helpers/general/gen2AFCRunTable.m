@@ -70,7 +70,7 @@ for runIdx = 1:nRuns
     runs{runIdx} = runs{runIdx}(randperm(nTrialsPerRun), :);
 
     % Append run number to the table
-    runs{runIdx}.run = repmat(runIdx, nTrialsPerRun, 1);
+    runs{runIdx}.runN = repmat(runIdx, nTrialsPerRun, 1);
 end
 
 % Concatenate all runs into a single table

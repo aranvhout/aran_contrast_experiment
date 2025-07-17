@@ -1,4 +1,4 @@
-function run2AFCTask(filename, configs, eyetracker, fileHandler)
+function run2AFCTask(filename, configs, eyetracker, fileHandler, runTable)
 
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % unpack parameters

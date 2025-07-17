@@ -11,6 +11,7 @@ properties
 
     folderpathTemplate (1,1) string = "%s/%s/sub-%02d/ses-%02d/beh"
     filepathTemplate (1,1) string = "sub-%02d_ses-%02d_task-%s_run-%02d_"
+    subjectTemplate (1,1) string = "%s/%s/sub-%02d/sub-%02d_task-%s_"
 end
 
 methods
@@ -63,6 +64,16 @@ methods
         folderpath = sprintf(obj.folderpathTemplate, obj.rootFolder, obj.projectName, v.subjectN, v.sessionN);
         filename = sprintf(obj.filepathTemplate, v.subjectN, v.sessionN, obj.projectName, v.runN) + v.suffix;
         path = fullfile(folderpath, filename);
+    end
+
+    function [path] = genSubjectPath(obj, v)
+        arguments
+            obj (1,1) BIDSFileHandler
+            v.suffix (1,1) string = obj.defaultSuffix
+            v.subjectN (1,1) double {mustBeInteger, mustBePositive} = obj.subjectN
+        end
+
+        path = sprintf(obj.subjectTemplate, obj.rootFolder, obj.projectName, v.subjectN, v.subjectN, obj.projectName) + v.suffix;
     end
 end
 end

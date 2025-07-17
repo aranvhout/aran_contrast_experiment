@@ -12,9 +12,7 @@ close all
 % s = stimulus settings
 % k = keycode settings
 c = config();
-[g, d, t, t2afc, s, k] = deal(c.g, c.d, c.t, c.t2afc, c.s, c.k);
-
-starting_run_n = 1;  % can be overridden in case of crash
+[g, d, t2afc, s, k] = deal(c.g, c.d, c.t2afc, c.s, c.k);
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
@@ -34,6 +32,17 @@ p = displayDialogue( ...
 fields = fieldnames(p); 
 for i = 1:numel(fields)
     fileHandler.(fields{i}) = p.(fields{i});
+end
+
+
+%% Load in 2AFC run table or create for each new participant
+runTablePath = fileHandler.genSubjectPath(suffix='runTable.csv');
+if exist(runTablePath, 'file')
+    gRunTable = readtable(runTablePath);
+else
+    gRunTable = gen2AFCRunTable();
+    if ~exist(fileparts(runTablePath), 'dir'); mkdir(fileparts(runTablePath)); end
+    writetable(gRunTable, runTablePath);
 end
 
 
@@ -69,36 +78,28 @@ eyetracker.initialize();
 
 %%
 % Initialise each 2AFC run
-for runNr = starting_run_n:g.nRuns
-    % Update filehandler with the current run number
-    % TODO CURRENTLY THE FILENAME IS INDEPENDENT FROM THE LOOP, SO MAYBE WANT TO MAKE THIS A WHILE LOOP OR SOMETHING AND RELY MORE HAVILY ON THE FILE HANDLER LOGIC?
+while fileHandler.runN < max(gRunTable.runN)
     fileHandler = fileHandler.findNextAvailableRun();
     filename = fileHandler.genPath();
 
-    if exist(filename, 'file')
-        errordlg(sprintf('File %s already exists. Please choose a different filename.', filename), 'File Error')
-        return;
-    end
+    if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
     try
-        run2AFCTask(filename, {g, d, t2afc, s, k}, eyetracker, fileHandler);
+        runTable = gRunTable(gRunTable.runN == fileHandler.runN, :);
+        run2AFCTask(filename, {g, d, t2afc, s, k}, eyetracker, fileHandler, runTable);
     catch expError
         disp({expError, expError.message, expError.stack});
         gracefulQuit();
         rethrow(expError);
     end
-
-    % TODO Maybe wait for a key press to continue to the next run? Unsure if it'll detect it with the window closed...
-    % SEE IF YOU CAN allow escape key to quit the experiment
 end
-gracefulQuit();
 
 
 function gracefulQuit()
     % Reload the original lookup table
     try
     if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
-    catch error; disp('error caught')
+    catch e; disp('error caught')
     end
 
     % Abort eyetracking session if running
