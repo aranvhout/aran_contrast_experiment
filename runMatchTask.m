@@ -1,4 +1,12 @@
-function runMatchTask(windowID, p, configs, eyetracker, fileHandler)
+function runMatchTask(windowID, p, configs, eyetracker, fileHandler, RT)
+arguments
+    windowID (1,1) double {mustBeInteger, mustBePositive}   % Window ID for the PTB window
+    p struct;                                               % Parameters struct
+    configs cell;                                           % Cell array of configurations
+    eyetracker;                                             % Eyetracker object
+    fileHandler;                                            % File handler object
+    RT (1,1) double {mustBePositive};                       % Reward threshold for the run
+end
 
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % Unpack parameters
@@ -58,7 +66,6 @@ tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
 
 % For now, reward threshold just picks a random value for the whole run
-RT = s.rewardThreshold(ceil(rand() * length(s.rewardThreshold)));
 tInfo.rewardThreshold = repmat(RT, nT, 1); % reward threshold (degrees)
 
 % Response variables

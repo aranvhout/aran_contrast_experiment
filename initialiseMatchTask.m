@@ -137,7 +137,7 @@ while fileHandler.trueRunN < max(g.nRuns)
     if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
     try
-        runMatchTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler, gRunTable(gRunTable.runN == fileHandler.trueRunN, :));
+        runMatchTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler, gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN));
     catch expError
         disp({expError, expError.message, expError.stack});
         gracefulQuit();
