@@ -1,8 +1,8 @@
-function [T] = gen2AFCRunTable()
+function [T] = gen2AFCRunTable(nTrialsInRun)
 %% INITIALISE PARAMETERS
 % Define differences in orienation and the number of trials for each difference
 % All numbers must be divisible by 4. This is because we will have two intervals (1 and 2) and for each interval we will have two orientations (positive and negative).
-nTrialsPerRun = 32;  
+% nTrialsInRun = 32;  
 refOrientations = [22.5, 157.5];
 orientationDifferences = [1, 2, 3, 4, 7, 12];
 repeatsPerDif = [4, 8, 28, 28, 8, 4];
@@ -45,7 +45,7 @@ T = T(idx, :);
 
 %% ORDER TABLE INTO RUNS
 % Example value for now
-nRuns = floor(height(T) / nTrialsPerRun);
+nRuns = floor(height(T) / nTrialsInRun);
 
 % Group into different tables for each reference orientation then shuffle
 grouped = arrayfun(@(r) T(T.refOri == r, :), refOrientations, UniformOutput=false);
@@ -54,7 +54,7 @@ grouped = cellfun(@(t) t(randperm(height(t)), :), grouped, UniformOutput=false);
 % Sort grouped and shuffled trials within runs
 runs = cell(nRuns, 1);
 for runIdx = 1:nRuns
-    nPerRunPerRef = nTrialsPerRun / nRefs;  % nTrials per run per reference
+    nPerRunPerRef = nTrialsInRun / nRefs;  % nTrials per run per reference
 
     % Define start and end indices (in EACH table) for the current run
     endIdx = runIdx * nPerRunPerRef;
@@ -67,10 +67,10 @@ for runIdx = 1:nRuns
     runs{runIdx} = vertcat(runParts{:});
 
     % Shuffle the trials within the run
-    runs{runIdx} = runs{runIdx}(randperm(nTrialsPerRun), :);
+    runs{runIdx} = runs{runIdx}(randperm(nTrialsInRun), :);
 
     % Append run number to the table
-    runs{runIdx}.runN = repmat(runIdx, nTrialsPerRun, 1);
+    runs{runIdx}.runN = repmat(runIdx, nTrialsInRun, 1);
 end
 
 % Concatenate all runs into a single table

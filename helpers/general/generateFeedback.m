@@ -26,7 +26,7 @@ if isempty(behavErrors)
         tmpRT = tmpRun.tInfo.rewardThreshold(1);
 
         if tmpRT ~= rewardThreshold; continue; end  % only plot runs with the same reward threshold
-        if nTrials ~= tmpRun.g.nTrials; error('Number of trials in each run is not the same. Please check the data files.'); end
+        if nTrials ~= tmpRun.g.nTrialsInRun; error('Number of trials in each run is not the same. Please check the data files.'); end
 
         behavErrors(:, i) = tmpRun.tInfo.behavioralError;
     end

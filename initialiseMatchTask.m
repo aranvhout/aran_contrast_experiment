@@ -50,7 +50,7 @@ if g.onlyFeedback
     else; behavErrors = []; end
 
     % Show feedback with fake data
-    generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize, behavErrors)
+    generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, d.pixTextSize, behavErrors)
     return
 end
 

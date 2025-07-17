@@ -46,7 +46,7 @@ end
 
 %% Define trialInfo table which will be used to store data
 % Variables with empty values (NaN, {}) will be assigned during the experiment
-tInfo = table(); nT = g.nTrials; % Number of trials
+tInfo = table(); nT = g.nTrialsInRun; % Number of trials
 
 % Stimulus variables
 tInfo.stimImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
@@ -300,7 +300,7 @@ if g.saveData; saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable
 %% Finalise and show feedback
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
-if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrials, d.screenNumber, RT, d.pixTextSize); end
+if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, d.pixTextSize); end
 
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;

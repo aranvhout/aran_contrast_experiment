@@ -40,7 +40,7 @@ runTablePath = fileHandler.genSubjectPath(suffix='runTable.csv');
 if exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else
-    gRunTable = gen2AFCRunTable();
+    gRunTable = gen2AFCRunTable(g.nTrialsInRun2AFC);
     if ~exist(fileparts(runTablePath), 'dir'); mkdir(fileparts(runTablePath)); end
     writetable(gRunTable, runTablePath);
 end

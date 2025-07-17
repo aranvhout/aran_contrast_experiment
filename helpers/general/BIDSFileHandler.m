@@ -58,13 +58,12 @@ methods
 
     % Generate all paths for the current subject across all sessions and runs
     function [paths] = allPathsInSubject(obj)
-        paths = strings(0);
+        paths = string.empty;
         for i = 1:obj.sessionN
-            for j = 1:obj.runN
-                path = obj.genPath(subjectN=obj.subjectN, sessionN=i, runN=j);
-                if ~exist(path, 'file'); warning('Data for previous run %.1f not found', i); continue; end
-                paths(end+1) = path;
-            end
+            path = fileparts(obj.genPath(subjectN=obj.subjectN, sessionN=i));
+            pathsInSession = string(strsplit(genpath(path), pathsep));
+            pathsInSession = pathsInSession(pathsInSession ~= ""); % remove empty entries
+            paths = vertcat(paths, pathsInSession);
         end
     end
 
