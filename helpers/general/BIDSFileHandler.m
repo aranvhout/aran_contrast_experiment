@@ -57,12 +57,25 @@ methods
     end
 
     % Generate all paths for the current subject across all sessions and runs
-    function [paths] = allPathsInSubject(obj)
+    function [paths] = allPathsInSubject(obj, subjectN)
+        arguments
+            obj (1,1) BIDSFileHandler
+            subjectN (1,1) double {mustBeInteger, mustBePositive} = obj.subjectN
+        end
+        
+        % Get list of all subfolders in the subject's folder
+        contents = dir(fileparts(obj.genSubjectPath(subjectN=subjectN)));
+        subFolders = string({contents([contents.isdir] & ~ismember({contents.name}, {'.', '..'})).name});
+
+        % Extract session numbers from folder names
+        sessionNumbers = str2double(string(regexp(subFolders, 'ses-(\d+)', 'tokens')));
+
         paths = string.empty;
-        for i = 1:obj.sessionN
-            path = fileparts(obj.genPath(subjectN=obj.subjectN, sessionN=i));
-            pathsInSession = string(strsplit(genpath(path), pathsep));
-            pathsInSession = pathsInSession(pathsInSession ~= ""); % remove empty entries
+        for sesN = sessionNumbers
+            path = fileparts(obj.genPath(subjectN=subjectN, sessionN=sesN));
+            
+            c = dir(path);
+            pathsInSession = fullfile(path, string({c(~ismember({c.name}, {'.', '..'})).name}));
             paths = vertcat(paths, pathsInSession);
         end
     end
