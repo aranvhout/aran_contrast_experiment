@@ -47,7 +47,7 @@ tInfo.runN = runTable.runN;                             % Run number
 % Stimulus variables
 tInfo.stimContrast = repmat(s.stimContrast, nT, 1);     % Single stimulus contrast for ref and probe on all trials
 
-tInfo.refImage = repmat({[]}, nT, 2);                   % stimulus images, (cells; indexed with {})
+tInfo.refImage = repmat({[]}, nT, 1);                   % stimulus images, (cells; indexed with {})
 tInfo.refOri = runTable.refOri;                         % Gabor orientations (0-2pi radians)
 tInfo.refPhase = 2*pi * rand(nT, 1);                    % Gabor phases
 
@@ -66,8 +66,9 @@ tInfo.secondTruePresentationT = NaN(nT, 1);
 % Response variables
 tInfo.refInterval = runTable.refInterval;               % Interval of the reference stimulus (1 or 2)
 tInfo.orientationDiff = abs(runTable.probeDif);         % Absolute orientation difference between ref and probe (in radians)
+tInfo.intervalOriDiff = runTable.intervalOriChange;     % Difference in orientation from first to second interval
 tInfo.isClockwise = runTable.wasClockwise;              % Whether second interval was clockwise of first interval (true/false)
-tInfo.resp = NaN(nT, 1);                                % whether participants responded clockwise (1) or counterclockwise (0)
+tInfo.respClockwise = NaN(nT, 1);                       % whether participants responded clockwise (1) or counterclockwise (0)
 tInfo.respTime = NaN(nT, 1);                            % time of response
 tInfo.respCorrect = NaN(nT, 1);                         % whether response was correct
 
@@ -236,8 +237,8 @@ for tIdx = 1 : nT
         if length(keys) ~= 1 || ~ismember(keys, [k.leftKeyCode, k.rightKeyCode]); continue; end
 
         tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
-        if keys == k.leftKeyCode; tInfo.resp(tIdx) = -1;
-        elseif keys == k.rightKeyCode; tInfo.resp(tIdx) = 1; end
+        if keys == k.leftKeyCode; tInfo.respClockwise(tIdx) = 0;
+        elseif keys == k.rightKeyCode; tInfo.respClockwise(tIdx) = 1; end
         eyetracker.message(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
     end
     eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
