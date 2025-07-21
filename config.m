@@ -12,14 +12,14 @@ c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
 c.g.nRuns = 16;                         % number of runs PER PARTICIPANT 
-c.g.nTrialsInRun = 18;                  % 18 number of trials per run
+c.g.nTrialsInRun = 2;                  % 18 number of trials per run
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = true;                % whether to use eyetracking (true/false)
+c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
@@ -27,6 +27,7 @@ c.g.showFeedbackScreen = true;          % whether to show feedback screen at the
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
+c.g.overrideRTs = [5, 10];              % whether to override RTs with fake data (either false or a vector of RTs)
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -41,7 +42,8 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-c.d.monitor = Monitors.bhvLab2;     % monitor to use (see Monitors.m for options)
+% c.d.monitor = Monitors.bhvLab2;     % monitor to use (see Monitors.m for options)
+c.d.monitor = Monitors.officeRight;     % monitor to use (see Monitors.m for options)
 
 % Assigned from Monitors enum
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
@@ -181,6 +183,7 @@ function machineConfigs = genMachineConfigs()
     dccn.t.durResp = 3;                      % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 1;
+    dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quitKeyCode = 10;

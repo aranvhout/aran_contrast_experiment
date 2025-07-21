@@ -41,7 +41,31 @@ for i = 1:numel(fields)
 end
 
 
-%% Optionally, we just go straight to the feedback without doing anything
+%% Assign screen settings and load the screen
+KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
+Screen('Preference', 'DefaultFontName', g.displayFont);
+Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
+Screen('Preference', 'DefaultFontSize', d.pixTextSize);
+
+% Open screen
+[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
+
+% Specify alpha blending 'functions' allowing for transparent objects to be superimposed
+Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+
+% Set text properties for the screen
+Screen('TextFont', d.windowID, g.displayFont);
+Screen('TextSize', d.windowID, d.pixTextSize);
+
+% Get gamma-corrected colour lookup table (CLUT) if exists, and load it
+d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
+
+% Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
+HideCursor;
+ListenChar(2);
+
+
+%% OPTIONALLY display feedback directly (for debugging purposes)
 if g.onlyFeedback
     % Generate fake behavioral errors
     RT = 10;  % just a dummy value for now...
@@ -49,11 +73,29 @@ if g.onlyFeedback
     else; behavErrors = []; end
 
     % Show feedback with fake data
-    generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, d.pixTextSize, behavErrors)
+    try
+        figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, d.pixTextSize, behavErrors);
+        figTexture = Screen('MakeTexture', d.windowID, figImage);
+        Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+        Screen('Flip', d.windowID);
+    catch feedbackError
+        disp({feedbackError, feedbackError.message, feedbackError.stack});
+        gracefulQuit();
+        rethrow(feedbackError);
+    end
+
+    while true; if getKey(); break; end; end
+    gracefulQuit();
     return
 end
 
 
+%% Initialise eyetracker (if enabled)
+eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.edf'));
+eyetracker.initialize();
+
+
+%% TODO ONLY READ THE REWARD THRESHOLDS IF THE RUN TABLE DOES NOT EXIST
 %% Figure out which reward thresholds to use from the 2AFC analysis
 % Load the 2AFC results
 filepath = fileHandler.genSubjectPath(suffix=g.fit2AFCSuffix);
@@ -99,36 +141,6 @@ else
 end
 
 
-
-%% Assign screen settings and load the screen
-KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
-Screen('Preference', 'DefaultFontName', g.displayFont);
-Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
-Screen('Preference', 'DefaultFontSize', d.pixTextSize);
-
-% Open screen
-[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
-
-% Specify alpha blending 'functions' allowing for transparent objects to be superimposed
-Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-
-% Set text properties for the screen
-Screen('TextFont', d.windowID, g.displayFont);
-Screen('TextSize', d.windowID, d.pixTextSize);
-
-% Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
-
-% Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
-HideCursor;
-ListenChar(2);
-
-
-%% Initialise eyetracker (if enabled)
-eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.edf'));
-eyetracker.initialize();
-
-
 %% Initialise each match run
 while fileHandler.trueRunN < max(g.nRuns)  
     fileHandler = fileHandler.findNextAvailableRun();
@@ -137,7 +149,7 @@ while fileHandler.trueRunN < max(g.nRuns)
     if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
     try
-        runMatchTask(d.windowID, {g, d, t, s, k}, eyetracker, fileHandler, gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN));
+        runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN));
     catch expError
         disp({expError, expError.message, expError.stack});
         gracefulQuit();

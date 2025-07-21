@@ -1,6 +1,5 @@
-function runMatchTask(windowID, configs, eyetracker, fileHandler, RT)
+function runMatchTask(configs, eyetracker, fileHandler, RT)
 arguments
-    windowID (1,1) double {mustBeInteger, mustBePositive}   % Window ID for the PTB window
     configs cell;                                           % Cell array of configurations
     eyetracker;                                             % Eyetracker object
     fileHandler;                                            % File handler object
@@ -10,6 +9,7 @@ end
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % Unpack parameters
 filename = fileHandler.genPath();  % Generate default filename
+windowID = d.windowID;  % Get the window ID from the parameters
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
@@ -307,20 +307,24 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'responseTable',
 %% Finalise and show feedback
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
-if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, d.pixTextSize); end
+if g.showFeedbackScreen
+    figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, d.pixTextSize);
+    figTexture = Screen('MakeTexture', d.windowID, figImage);
+end
 
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 eyetracker.endSession();
 
-% Now we can show the feedback
-fig.Visible = 'on';
-drawnow;
+% Now we can render the feedback onto the screen
+if g.showFeedbackScreen
+    Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+    Screen('Flip', d.windowID);
+end
 
 % Wait for a button press to continue
-while true; if getKey(); break; end
-end
+while true; if getKey(); break; end; end
 
 
 end

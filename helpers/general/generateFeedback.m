@@ -2,14 +2,15 @@
 % Check how it works when only one is considered infinite; does this affect the mean? Maybe it's auto excluded.
 % ALSO WE COULD TURN THIS INTO A CLASS, WITH SPLIT FUNCTIONS 'GETFEEDBACKDATA' AND 'GENERATEFEEDBACK' (OR SIMILAR)
 
-function fig = generateFeedback(fileHandler, nTrials, screenNumber, rewardThreshold, pixTextSize, behavErrors)
+function figOut = generateFeedback(dimensions, fileHandler, nTrials, rewardThreshold, pixTextSize, behavErrors, asTexture)
 arguments
+    dimensions (1, 2) double       % [width, height] in normalized units
     fileHandler  BIDSFileHandler   % File handler to get paths and other info
     nTrials      double            % Number of trials in the run
-    screenNumber double            % Screen number to display the feedback on
     rewardThreshold double         % Reward threshold for the current run (degrees)
     pixTextSize  double            % Font size for text in pixels
     behavErrors (:, :) double = [] % Provided data, i.e. fake sample data
+    asTexture logical = true       % Whether to render as texture or normal figure
 end
 
 % --- PROCESS DATA ---
@@ -43,8 +44,7 @@ nCorrectThisRun = sum(abs(thisBehavError) <= rewardThreshold); nTrialsThisRun = 
 % Initialise the figure (displaying fullscreen on experimental screen)
 bgColor = [0.7, 0.7, 0.7];
 fontColor = [0 0 0];  % white font color
-screens = get(0, 'MonitorPositions');
-fig = figure(Position=screens(screenNumber, :), Color=bgColor);
+fig = figure(Units='pixels', Position=[0 0 dimensions], Color=bgColor);
 set(fig,'Visible','off')
 
 % FIGURE VARIABLES
@@ -88,8 +88,18 @@ annotate(0.5, 0.95, sprintf('Feedback: run %d of %d', fileHandler.runN, nRuns),'
 genText(0.3, 'Overall performance for this difficulty', nCorrect, nTrials);
 genText(0.7, 'Performance for this run', nCorrectThisRun, nTrialsThisRun);
 
-% Make the figure visible
-set(fig,'Visible', 'on')
+% Convert to texture if a windowID is provided
+% Assumes that the size is set to the entire size of the window
+if asTexture
+    drawnow;  % ensure the figure is drawn before converting to texture
+    figOut = getframe(fig);
+    figOut = figOut.cdata;  % TODO maybe can combine?
+else
+    % Make the figure visible
+    set(fig,'Visible', 'on')
+    figOut = fig;  % return the figure
+end
+
 
 
 % HELPER FUNCTIONS TO GENERATE TEXT
