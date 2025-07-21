@@ -39,6 +39,8 @@ for pathIdx = 1:nFiles
         T(startIdx:startIdx+nRows-1, :) = c.tInfo;
     end
 end
+T.refImage = [];  % remove because it takes up too much space
+T.probeImage = [];  % remove because it takes up too much space
 
 
 %% investigate different contrast level
