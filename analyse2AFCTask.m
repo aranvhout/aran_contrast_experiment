@@ -13,7 +13,7 @@ saveSuffix = config().g.fit2AFCSuffix;  % general settings
 
 
 %% LOAD IN THE DATA USING THE FILEHANDLER INTO ONE BIG TABLE
-fileHandler = BIDSFileHandler('data', '2AFC', 'effortPilot', '2afc.mat', ppN);
+fileHandler = BIDSFileHandler('data', '2AFC', 'selfTesting', '2afc.mat', ppN);
 filePaths = fileHandler.allPathsInSubject(ppN);
 nFiles = length(filePaths);
 if nFiles == 0; error('No files found for the specified participant.'); end

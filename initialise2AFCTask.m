@@ -16,7 +16,7 @@ c = config();
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
-% Initialise the filename templates according to the BIDS standard.
+% Initialise the filename templates acc ording to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, '2AFC', g.projectNameDefault, '2afc.mat');
 
 % Show dialogue if enabled in config, allowing user to override default values
@@ -93,6 +93,7 @@ while fileHandler.trueRunN < max(gRunTable.runN)
         rethrow(expError);
     end
 end
+gracefulQuit();
 
 
 function gracefulQuit()

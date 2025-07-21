@@ -1,7 +1,6 @@
-function runMatchTask(windowID, p, configs, eyetracker, fileHandler, RT)
+function runMatchTask(windowID, configs, eyetracker, fileHandler, RT)
 arguments
     windowID (1,1) double {mustBeInteger, mustBePositive}   % Window ID for the PTB window
-    p struct;                                               % Parameters struct
     configs cell;                                           % Cell array of configurations
     eyetracker;                                             % Eyetracker object
     fileHandler;                                            % File handler object
@@ -10,6 +9,7 @@ end
 
 %% Set up parameters
 [g, d, t, s, k] = configs{:}; % Unpack parameters
+filename = fileHandler.genPath();  % Generate default filename
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
@@ -301,7 +301,7 @@ tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation
 
 
 %% Save data
-if g.saveData; saveInFolder(p.filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'}); end
+if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'}); end
 
 
 %% Finalise and show feedback
@@ -318,17 +318,9 @@ eyetracker.endSession();
 fig.Visible = 'on';
 drawnow;
 
-
-%% Close everything
-% Unload the calibration
-if d.calibrationFilepath ~= ""; Screen('LoadCLUT', p.ScrNum, d.HardwareCLUT); end
-
-% Close everything
-ShowCursor;
-Screen('Close');  % close textures before closing screen
-Screen('CloseAll');
-ListenChar;
-ListenChar(0);
+% Wait for a button press to continue
+while true; if getKey(); break; end
+end
 
 
 end

@@ -85,8 +85,13 @@ function obj = initialize(obj)
     if Eyelink('IsConnected') ~= 1; error('Eyelink connection failed.'); end
 
     % Setup the eyetracker and assign the eye used
+    % I think this function is what calls the calibration / validation etc.
+    % screen
     EyelinkDoTrackerSetup(el);
     obj.eyeUsed = Eyelink('EyeAvailable');
+
+    % Now we can actually start recording
+    Eyelink('StartRecording');
 end
   
 function abort(obj)
@@ -128,18 +133,19 @@ function endSession(obj, filepath)
 
     % Now we get the file from the host PC (log failure)
     fprintf('\nRetrieving eyetracker data file from host pc...');
-    if Eyelink('ReceiveFile', obj.tmpFilename, obj.filepath) < 0
+    % TODO make it so it saves to the object as a char
+    if Eyelink('ReceiveFile', obj.tmpFilename, char(obj.filepath)) < 0
         fprintf('\nWARNING: Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath)
     end
 
     % transfer edf to asc file
-    fprintf('\nStart transferring EDF file to ASCII...');
-    [~, cmdout] = unix(['edf2asc -p ', p.savepath, ' ' fullfile(p.savepath, [p.filename, '.edf'])]);
-    if contains(cmdout, 'Converted successfully')
-        fprintf('Converted sucessfully.');
-    else
-        fprintf('\nWarning: edf file maybe corrupt or not properly transferred.\n');
-    end
+    % fprintf('\nStart transferring EDF file to ASCII...');
+    % [~, cmdout] = unix(['edf2asc -p ', p.savepath, ' ' fullfile(p.savepath, [p.filename, '.edf'])]);
+    % if contains(cmdout, 'Converted successfully')
+    %     fprintf('Converted sucessfully.');
+    % else
+    %     fprintf('\nWarning: edf file maybe corrupt or not properly transferred.\n');
+    % end
 end
 
 end

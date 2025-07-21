@@ -231,17 +231,22 @@ for tIdx = 1 : nT
     eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
     % Register left or right key press as response during main loop
+    hasResponded = false;
     while GetSecs < tr.responseOffset
-        [~, currTime, keys] = getKey();
-        handleQuit(k.quitKeyCode, keys);
-        if length(keys) ~= 1 || ~ismember(keys, [k.leftKeyCode, k.rightKeyCode]); continue; end
-
-        tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
-        if keys == k.leftKeyCode; tInfo.respClockwise(tIdx) = 0;
-        elseif keys == k.rightKeyCode; tInfo.respClockwise(tIdx) = 1; end
-        eyetracker.message(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
+        if hasResponded == false
+            [~, currTime, keys] = getKey();
+            handleQuit(k.quitKeyCode, keys);
+            if length(keys) ~= 1 || ~ismember(keys, [k.leftKeyCode, k.rightKeyCode]); continue; end
+        
+            tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
+            if keys == k.leftKeyCode; tInfo.respClockwise(tIdx) = 0;
+            elseif keys == k.rightKeyCode; tInfo.respClockwise(tIdx) = 1; end
+            eyetracker.message(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
+            hasResponded = true;
+        end
     end
     eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
+    disp(tInfo.respClockwise(tIdx))
 
     % Present normal fixation dot after response
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);

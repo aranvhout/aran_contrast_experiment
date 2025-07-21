@@ -132,12 +132,12 @@ eyetracker.initialize();
 %% Initialise each match run
 while fileHandler.trueRunN < max(g.nRuns)  
     fileHandler = fileHandler.findNextAvailableRun();
-    filename = fileHandler.genPath();
 
+    filename = fileHandler.genPath();
     if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
     try
-        runMatchTask(d.windowID, p, {g, d, t, s, k}, eyetracker, fileHandler, gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN));
+        runMatchTask(d.windowID, {g, d, t, s, k}, eyetracker, fileHandler, gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN));
     catch expError
         disp({expError, expError.message, expError.stack});
         gracefulQuit();

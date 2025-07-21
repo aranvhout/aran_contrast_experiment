@@ -7,19 +7,19 @@ addpath('helpers')
 % --- GENERAL VARIABLES ---
 % Path variables
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
-c.g.projectNameDefault = "effortPilot"; % default project name, used in BIDS filenames
+c.g.projectNameDefault = "selfTesting"; % default project name, used in BIDS filenames
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
 c.g.nRuns = 16;                         % number of runs PER PARTICIPANT 
-c.g.nTrialsInRun = 18;                  % number of trials per run
+c.g.nTrialsInRun = 18;                  % 18 number of trials per run
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = false;                % whether to use eyetracking (true/false)
+c.g.eyetracking = true;                % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
@@ -29,7 +29,7 @@ c.g.saveDebug = false;                  % whether to save debug data on force qu
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
-c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral errors for feedback when only showing feedback (true/false)
+c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
