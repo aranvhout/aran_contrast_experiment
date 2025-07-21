@@ -95,31 +95,32 @@ eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.
 eyetracker.initialize();
 
 
-%% TODO ONLY READ THE REWARD THRESHOLDS IF THE RUN TABLE DOES NOT EXIST
 %% Figure out which reward thresholds to use from the 2AFC analysis
-% Load the 2AFC results
-filepath = fileHandler.genSubjectPath(suffix=g.fit2AFCSuffix);
-responseSigma = load(filepath, 'sigma').sigma;
-
-% Infer internal sigma from the 2AFC results
-internalSigma = responseSigma / sqrt(2);
-
-% Infer reward thresholds from the internal sigma
-% self.r_t = avg_sigma_0 / avg_alpha_0
-avgAlphaStars = [1/sqrt(6), 1];
-multiplicationFactor = 1;
-predictedAlpha0s = avgAlphaStars * multiplicationFactor;
-
-rewardThresholds = internalSigma ./ predictedAlpha0s;
-if any(rewardThresholds < 0) || any(rewardThresholds > 90)
-    error('Illegal value for reward thresholds: %s', mat2str(rewardThresholds));
-end
-
 % Generate a run table handling the reward thresholds for each run
 % Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
 runTablePath = fileHandler.genSubjectPath(suffix='matchRunTable.csv');
-if exist(runTablePath, 'file'); gRunTable = readtable(runTablePath);
+
+if g.overrideRTs  % skip loop if we override RTs
+elseif exist(runTablePath, 'file')
+    gRunTable = readtable(runTablePath);
 else
+    % If the run table does not exist, we generate it from the 2AFC results
+    filepath = fileHandler.genSubjectPath(suffix=g.fit2AFCSuffix);
+    responseSigma = load(filepath, 'sigma').sigma;
+
+    % Infer internal sigma from the 2AFC results
+    internalSigma = responseSigma / sqrt(2);
+
+    % Infer reward thresholds from the internal sigma
+    % self.r_t = avg_sigma_0 / avg_alpha_0
+    avgAlphaStars = [1/sqrt(6), 1];
+    multiplicationFactor = 1;
+    predictedAlpha0s = avgAlphaStars * multiplicationFactor;
+
+    rewardThresholds = internalSigma ./ predictedAlpha0s;
+    if any(rewardThresholds < 0) || any(rewardThresholds > 90)
+        error('Illegal value for reward thresholds: %s', mat2str(rewardThresholds));
+    end
     gRunTable = table();
     gRunTable.runN = (1:g.nRuns)';
     
@@ -149,7 +150,11 @@ while fileHandler.trueRunN < max(g.nRuns)
     if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
     try
-        runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN));
+        % Get reward threshold for this run
+        if g.overrideRTs; RT = g.overrideRTs(1);
+        else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
+
+        runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, RT);
     catch expError
         disp({expError, expError.message, expError.stack});
         gracefulQuit();

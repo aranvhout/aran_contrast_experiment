@@ -324,7 +324,7 @@ if g.showFeedbackScreen
 end
 
 % Wait for a button press to continue
-while true; if getKey(); break; end; end
+while true; if getKey(); WaitSecs(0.1); break; end; end
 
 
 end
