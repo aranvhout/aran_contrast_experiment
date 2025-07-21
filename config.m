@@ -42,8 +42,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-% c.d.monitor = Monitors.bhvLab2;     % monitor to use (see Monitors.m for options)
-c.d.monitor = Monitors.officeRight;     % monitor to use (see Monitors.m for options)
+c.d.monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options)
 
 % Assigned from Monitors enum
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
