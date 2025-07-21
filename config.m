@@ -184,8 +184,8 @@ function machineConfigs = genMachineConfigs()
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quitKeyCode = 10;
-    rembrandt.k.leftKeyCode = 84;
-    rembrandt.k.rightKeyCode = 86;
+    rembrandt.k.leftKeyCode = 114;
+    rembrandt.k.rightKeyCode = 115;
 
     % Prisma test machine (name unknown)
     prisma.k.leftKeyCode = 35;
