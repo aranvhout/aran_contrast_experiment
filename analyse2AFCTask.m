@@ -36,18 +36,14 @@ for pathIdx = 1:nFiles
         T(1:nRows, :) = T1;
     else
         startIdx = nRows*(pathIdx-1)+1;
-        T(startIdx:startIdx+nRows, :) = c.tInfo;
+        T(startIdx:startIdx+nRows-1, :) = c.tInfo;
     end
 end
 
 
 %% investigate different contrast level
-%TODO REMOVE THIS WHEN U HAVE NEW DATA
-T.respClockwise = T.resp;
-T.respClockwise(T.respClockwise == -1) = 0;
-
 % Calculate the miss rate
-missRate = sum(isnan(T.resp))/length(T.resp);
+missRate = sum(isnan(T.respClockwise))/length(T.respClockwise);
 fprintf('Total miss rate = %.3f\n', missRate);
 
 levels = unique(T.intervalOriDiff);
