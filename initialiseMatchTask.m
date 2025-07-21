@@ -10,11 +10,7 @@ close all
 % d = display settings
 % t = trial timing settings
 % s = stimulus settings
-c      
-v      
-
-o
- % k = keycode settings
+% k = keycode settings
 c = config();
 [g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
 
