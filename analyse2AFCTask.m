@@ -10,6 +10,7 @@ close all
 ppN = 1;
 plotData = true;
 saveSuffix = config().g.fit2AFCSuffix;  % general settings
+saveData = false;
 
 
 %% LOAD IN THE DATA USING THE FILEHANDLER INTO ONE BIG TABLE
@@ -76,8 +77,10 @@ fprintf('95%% CI for sigma: [%.3f, %.3f]\n', sigmaCI(1), sigmaCI(2));
 
 
 %% Save the results
-savePath = fileHandler.genSubjectPath(suffix=saveSuffix);
-save(savePath, 'mu', 'sigma', 'sigmaCI', 'MLE', 'levels', 'pClockwise', 'nPerLvl', 'nClockwisePerLvl', 'pCorrect', 'nCorrectPerLvl', 'T');
+if saveData
+    savePath = fileHandler.genSubjectPath(suffix=saveSuffix);
+    save(savePath, 'mu', 'sigma', 'sigmaCI', 'MLE', 'levels', 'pClockwise', 'nPerLvl', 'nClockwisePerLvl', 'pCorrect', 'nCorrectPerLvl', 'T');
+end
 
 
 %% Plot the data
