@@ -315,7 +315,9 @@ end
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
-eyetracker.endSession();
+
+% Save eyetrcker response
+eyetracker.endSession(fileHandler.genPath(suffix='ET.edf'));
 
 % Now we can render the feedback onto the screen
 if g.showFeedbackScreen

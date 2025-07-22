@@ -6,7 +6,6 @@ properties
     d;            % Display object
     g;            % General settings
     eyelink;      % Eyetracker defaults
-    filepath;     % Filename for eyetracker data
     eyeUsed       % Eye used for tracking (left/right)
     tmpFilename   % Filename used on the tracker PC (8 chars max!)
 end
@@ -14,12 +13,11 @@ end
 methods
 
 % Constructor
-function obj = Eyetracker(d, g, isEyetracking, filepath)
+function obj = Eyetracker(d, g, isEyetracking)
     obj.windowID = d.windowID;
     obj.eyetracking = isEyetracking;
     obj.d = d;
     obj.g = g;
-    obj.filepath = filepath;
 
     obj.tmpFilename = 'tmp.edf';  % TODO check if overwriting is a problem for this
 end
@@ -42,9 +40,6 @@ function obj = initialize(obj)
 
     % Check initialization of the connection with the Eyelink Gazetracker.
     if ~EyelinkInit(0); error('Eyelink Init aborted.'); end
-    
-    % Open file to write to
-    Eyelink('OpenFile', obj.tmpFilename);
 
     % Set eyelink settings
     Eyelink('command', 'screen_pixel_coords = %ld %ld %ld %ld', 0, 0, obj.d.screenDimPx(1)-1, obj.d.screenDimPx(2)-1);
@@ -90,7 +85,9 @@ function obj = initialize(obj)
     EyelinkDoTrackerSetup(el);
     obj.eyeUsed = Eyelink('EyeAvailable');
 
-    % Now we can actually start recording
+    % Now we open the file to write to and start recording
+    % Will overwrite any existing files, which is what we want
+    Eyelink('OpenFile', obj.tmpFilename);
     Eyelink('StartRecording');
 end
   
@@ -100,7 +97,7 @@ function abort(obj)
     Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_ABORTED']);
     if Eyelink('CheckRecording') == 0; Eyelink('StopRecording'); end
     Eyelink('CloseFile');
-    Eyelink('Command', 'clear_screen 0');
+    Eyelink('Command', 'clear_screen 0');  % TODO FIGURE THIS OUT
     Eyelink('Shutdown');
 end
 
@@ -124,19 +121,28 @@ function message(obj, tIdx, message)
     Eyelink('Message', ['TRIAL_', num2str(tIdx), '.', message]);
 end
 
+% TODO change the name of this function to endRun
 function endSession(obj, filepath)
+    % Close file WITHOUT stopping recording
     if ~obj.eyetracking; return; end
-    Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_ENDED']);
-    Eyelink('StopRecording');
+    Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.RUN_ENDED']);
+
+    % We stop recording, THEN we close the file, THEN transfer, then start
+    % recording again
+    Eyelink('StartRecording');
     Eyelink('CloseFile');
-    Eyelink('Command', 'clear_screen 0');
+    % Eyelink('Command', 'clear_screen 0');  % not sure if this does
+    % anything?
 
     % Now we get the file from the host PC (log failure)
     fprintf('\nRetrieving eyetracker data file from host pc...');
     % TODO make it so it saves to the object as a char
-    if Eyelink('ReceiveFile', obj.tmpFilename, char(obj.filepath)) < 0
-        fprintf('\nWARNING: Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath)
+    if Eyelink('ReceiveFile', obj.tmpFilename, char(filepath)) < 0
+        error(sprintf('Transfer of eyetracker file from host pc to %s failed!\nPlease make sure you have a secure copy of this file before continuing with the experiment.\n\n', filepath))
     end
+
+    Eyelink('OpenFile', obj.tmpFilename);
+    Eyelink('StartRecording');
 
     % transfer edf to asc file
     % fprintf('\nStart transferring EDF file to ASCII...');

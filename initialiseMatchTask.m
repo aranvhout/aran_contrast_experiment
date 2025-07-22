@@ -39,7 +39,7 @@ fields = fieldnames(p);
 for i = 1:numel(fields)
     fileHandler.(fields{i}) = p.(fields{i});
 end
-
+o
 
 %% Assign screen settings and load the screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
@@ -91,7 +91,7 @@ end
 
 
 %% Initialise eyetracker (if enabled)
-eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.edf'));
+eyetracker = Eyetracker(d, g, g.eyetracking);
 eyetracker.initialize();
 
 
@@ -161,6 +161,7 @@ while fileHandler.trueRunN < max(g.nRuns)
         rethrow(expError);
     end
 end
+gracefulQuit();
 
 function gracefulQuit()
     % Reload the original lookup table
