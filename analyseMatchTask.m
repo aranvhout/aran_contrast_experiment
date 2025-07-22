@@ -17,5 +17,4 @@ ppN = 1;
 % Initialise file handler, generate the table of data
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
-
 end
