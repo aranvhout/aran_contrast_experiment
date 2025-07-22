@@ -11,7 +11,7 @@ c.g.projectNameDefault = "selfTesting"; % default project name, used in BIDS fil
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nRuns = 32;                         % number of runs PER PARTICIPANT 
+c.g.nRuns = 32;                         % number of runs PER PARTICIPANT for the match task
 c.g.nTrialsInRun = 18;                  % 18 number of trials per run
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
@@ -27,7 +27,7 @@ c.g.showFeedbackScreen = true;          % whether to show feedback screen at the
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
-c.g.overrideRTs = false;              % whether to override RTs with fake data (either false or a vector of RTs)
+c.g.overrideRTs = false;                % whether to override RTs with fake data (either false or a vector of RTs)
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -42,8 +42,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-% c.d.monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options)
-c.d.monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options)
+c.d.monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options)
 
 % Assigned from Monitors enum
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
