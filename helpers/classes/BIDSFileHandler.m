@@ -81,7 +81,7 @@ methods
             c = dir(path);
             pathsInSession = fullfile(path, string({c(~ismember({c.name}, {'.', '..'})).name}));
             pathsInSession = pathsInSession(endsWith(pathsInSession, '.mat'));
-            paths = vertcat(paths, pathsInSession);
+            paths = horzcat(paths, pathsInSession);
         end
     end
 

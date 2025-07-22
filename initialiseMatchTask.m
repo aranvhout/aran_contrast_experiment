@@ -89,7 +89,7 @@ end
 
 %% Initialise eyetracker (if enabled)
 targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
-eyetracker = Eyetracker(g.eyetracking, d.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
+eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
 
 
 %% Figure out which reward thresholds to use from the 2AFC analysis
