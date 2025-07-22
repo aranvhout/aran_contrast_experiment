@@ -42,9 +42,10 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-c.d.monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options)
+monitor = Monitors.bhvLab2;             % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Assigned from Monitors enum
+c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
 c.d.framerate = nan;                    % screen refresh rate (Hz, from Monitors.m)
 c.d.screenDimCm = nan;                  % screen dimensions (cm, from Monitors.m)
@@ -54,7 +55,7 @@ c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m
 c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
-c.d = applyOverrides(c.d, c.d.monitor);
+c.d = applyOverrides(c.d, monitor);
 
 % Assigned in initialiseTask.m
 c.d.windowID = nan;                    % window ID of the experimental display (from Screen.m)

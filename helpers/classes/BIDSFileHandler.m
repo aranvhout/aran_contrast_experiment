@@ -61,18 +61,21 @@ methods
     end
 
     % Generate all paths for the current subject across all sessions and runs
-    function [paths] = allPathsInSubject(obj, subjectN)
+    function [paths] = allPathsInSubject(obj, subjectN, suffix)
         arguments
             obj (1,1) BIDSFileHandler
             subjectN (1,1) double {mustBeInteger, mustBePositive} = obj.subjectN
+            suffix (1,1) string = obj.defaultSuffix
         end
         
         % Get list of all subfolders in the subject's folder
         contents = dir(fileparts(obj.genSubjectPath(subjectN=subjectN)));
-        subFolders = string({contents([contents.isdir] & ~ismember({contents.name}, {'.', '..'})).name});
 
-        % Extract session numbers from folder names
-        sessionNumbers = str2double(string(regexp(subFolders, 'ses-(\d+)', 'tokens')));
+        % Because contents is a struct, you can't index with it so you have to use a shitty combination of wrapping things in arrays and cell arrays to output something very basic
+        % In any other language this would look like contents.name[contents.isdir] !!! MATLAB sucks !
+        subFolders = string({contents([contents.isdir]).name});
+        subFolders = subFolders(startsWith(subFolders, 'ses-'));  % we only care about session folders
+        sessionNumbers = str2double(regexp(subFolders, '\d+', 'match', 'once'));  % extract session numbers using regex
 
         paths = string.empty;
         for sesN = sessionNumbers
@@ -80,7 +83,7 @@ methods
             
             c = dir(path);
             pathsInSession = fullfile(path, string({c(~ismember({c.name}, {'.', '..'})).name}));
-            pathsInSession = pathsInSession(endsWith(pathsInSession, '.mat'));
+            pathsInSession = pathsInSession(endsWith(pathsInSession, suffix));
             paths = horzcat(paths, pathsInSession);
         end
     end

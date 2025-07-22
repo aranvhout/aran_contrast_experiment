@@ -3,12 +3,13 @@ classdef Monitors
 
 enumeration
     % DCCN office, right monitor
-    officeRight(2, 60, [59.6841, 33.5723], [2560, 1440], 60, "")
+    officeRight("DCCN Office Right monitor", 2, 60, [59.6841, 33.5723], [2560, 1440], 60, "")
 
     % Behavioral lab 2, CRT screen
-    bhvLab2    (1, 60, [41.0, 30.5], [1024, 768], 40, "25.04.14-bhvlab2.csv")
+    bhvLab2    ("Behavioural lab 2", 1, 60, [41.0, 30.5], [1024, 768], 40, "25.04.14-bhvlab2.csv")
 end
 properties
+    monitorName 
     screenNumber
     framerate
     screenDimCm
@@ -19,8 +20,8 @@ properties
     CLUT
 end
 methods
-    function obj = Monitors(scrNum, fr, dmCm, dmPx, dstCm, calibFP)
-        [obj.screenNumber, obj.framerate, obj.screenDimCm, obj.screenDimPx, obj.screenDistCm, obj.calibrationFilepath] = deal(scrNum, fr, dmCm, dmPx, dstCm, calibFP);
+    function obj = Monitors(monitorName, scrNum, fr, dmCm, dmPx, dstCm, calibFP)
+        [obj.monitorName, obj.screenNumber, obj.framerate, obj.screenDimCm, obj.screenDimPx, obj.screenDistCm, obj.calibrationFilepath] = deal(monitorName, scrNum, fr, dmCm, dmPx, dstCm, calibFP);
         obj.pixPerDeg = getDva(dmCm, dmPx, dstCm);
 
         % Assign c.CLUT if CLUT filepath given
