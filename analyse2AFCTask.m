@@ -8,40 +8,21 @@ beep off
 close all
 
 ppN = 1;
+rootFolder = 'data';
+baseFolder = '2AFC';
+fileSuffix = '2afc.mat';
+projectName = 'selfTesting';
+
+saveSuffix = config().g.fit2AFCSuffix;  % where to save the file to from general settings 
 plotData = true;
-saveSuffix = config().g.fit2AFCSuffix;  % general settings
-saveData = false;
+saveData = true;
 
 
-%% LOAD IN THE DATA USING THE FILEHANDLER INTO ONE BIG TABLE
-fileHandler = BIDSFileHandler('data', '2AFC', 'selfTesting', '2afc.mat', ppN);
-filePaths = fileHandler.allPathsInSubject(ppN);
-nFiles = length(filePaths);
-if nFiles == 0; error('No files found for the specified participant.'); end
-
-T = table();
-for pathIdx = 1:nFiles
-    % TODO check equality of config structs across files
-    c = load(filePaths{pathIdx});
-
-    if pathIdx == 1
-        % If first path, intialise config variables and table structure
-        T1 = c.tInfo;
-        nRows = height(T1);
-
-        % TODO remove once you collect new data
-        T1.refImage = T1.refImage(:, 1);
-
-        % Preallocate table using columns
-        T = table(size=[nRows*nFiles, width(T1)], VariableTypes=T1.Properties.VariableTypes, VariableNames=T1.Properties.VariableNames);
-        T(1:nRows, :) = T1;
-    else
-        startIdx = nRows*(pathIdx-1)+1;
-        T(startIdx:startIdx+nRows-1, :) = c.tInfo;
-    end
-end
-T.refImage = [];  % remove because it takes up too much space
-T.probeImage = [];  % remove because it takes up too much space
+%% LOAD FILEHANDLER and get data
+fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+T.refImage = [];  % remove for now because it takes up too much space
+T.probeImage = [];
 
 
 %% investigate different contrast level
