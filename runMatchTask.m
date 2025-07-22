@@ -117,7 +117,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-eyetracker = eyetracker.startSession(fileHandler.runN);
+eyetracker = eyetracker.startRun(fileHandler.runN);
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
@@ -178,7 +178,7 @@ for tIdx = 1 : nT
         if firstFlip
             stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
             absStimFrametimes = stimOnsetTime + relStimFrametimes;
-            eyetracker.message(tIdx, 'STIM_ON'); % Send message to eyetracker
+            eyetracker.sendMessage(tIdx, 'STIM_ON'); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -193,7 +193,7 @@ for tIdx = 1 : nT
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    eyetracker.message(tIdx, 'STIM_OFF');
+    eyetracker.sendMessage(tIdx, 'STIM_OFF');
 
     % Compute actual stimulus length and stimulus errors
     tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
@@ -206,7 +206,7 @@ for tIdx = 1 : nT
     orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
-    eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
+    eyetracker.sendMessage(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
@@ -222,7 +222,7 @@ for tIdx = 1 : nT
         tPreviousFlip = Screen('Flip', windowID);
         if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
     end
-    eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
+    eyetracker.sendMessage(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
         
     % Record the final response
     % If key was still pressed down, record response timeout
@@ -244,7 +244,7 @@ for tIdx = 1 : nT
         % Flip frame BEFORE confidence response to get timing
         % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
         % This means the eyetracker message will be one frame out, but that's fine
-        eyetracker.message(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
+        eyetracker.sendMessage(tIdx, 'CONFIDENCE_ON'); % Send message to eyetracker
 
         % Main while loop to get confidence response
         while (tPreviousFlip + 1/d.framerate) < tr.confOffset
@@ -262,7 +262,7 @@ for tIdx = 1 : nT
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
         end
         
-        eyetracker.message(tIdx, 'CONFIDENCE_OFF');
+        eyetracker.sendMessage(tIdx, 'CONFIDENCE_OFF');
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
         
@@ -316,8 +316,8 @@ end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 
-% Save eyetrcker response
-eyetracker.endSession(fileHandler.genPath(suffix='ET.edf'));
+% Save eyetracker response
+eyetracker.endRun(fileHandler.genPath(suffix='ET.edf'));
 
 % Now we can render the feedback onto the screen
 if g.showFeedbackScreen

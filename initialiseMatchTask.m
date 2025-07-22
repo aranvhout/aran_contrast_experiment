@@ -39,7 +39,6 @@ fields = fieldnames(p);
 for i = 1:numel(fields)
     fileHandler.(fields{i}) = p.(fields{i});
 end
-o
 
 %% Assign screen settings and load the screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
@@ -78,10 +77,8 @@ if g.onlyFeedback
         figTexture = Screen('MakeTexture', d.windowID, figImage);
         Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
         Screen('Flip', d.windowID);
-    catch feedbackError
-        disp({feedbackError, feedbackError.message, feedbackError.stack});
-        gracefulQuit();
-        rethrow(feedbackError);
+
+    catch feedbackError; gracefulQuit(feedbackError);
     end
 
     while true; if getKey(); break; end; end
@@ -91,8 +88,8 @@ end
 
 
 %% Initialise eyetracker (if enabled)
-eyetracker = Eyetracker(d, g, g.eyetracking);
-eyetracker.initialize();
+targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
+eyetracker = Eyetracker(g.eyetracking, d.windowID, d.screenDimPx, targetOffsetPx, d.bgColor);
 
 
 %% Figure out which reward thresholds to use from the 2AFC analysis
@@ -155,29 +152,34 @@ while fileHandler.trueRunN < max(g.nRuns)
         else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
 
         runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, RT);
-    catch expError
-        disp({expError, expError.message, expError.stack});
-        gracefulQuit();
-        rethrow(expError);
+
+    catch expError; gracefulQuit(expError);
     end
 end
 gracefulQuit();
 
-function gracefulQuit()
+function gracefulQuit(expError)
+    % Display any error that was passed
+    hasError = exist('expError', 'var') && ~isempty(expError);
+    if hasError; disp({expError, expError.message, expError.stack}); end
+
     % Reload the original lookup table
     try
-    if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
-    catch e; disp('error caught')
+        if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
+    catch lookupError; disp('Error when reloading original CLUT!')
     end
 
     % Abort eyetracking session if running
-    if exist('eyetracker','var'); eyetracker.abort(); end
+    if exist('eyetracker','var'); eyetracker.shutdown(); end
 
     % Reset settings
     ShowCursor;
     Screen('Close'); Screen('CloseAll');
     if g.saveDebug; saveInFolder(fileHandler.genPath(suffix='debug.mat')); end
     ListenChar; ListenChar(0);
+
+    % Rethrow any error that occurred
+    if hasError; rethrow(expError); end
 end
 
 end

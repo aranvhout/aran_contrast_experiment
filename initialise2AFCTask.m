@@ -72,8 +72,10 @@ ListenChar(2);
 
 
 %% Initialise eyetracker (if enabled)
-eyetracker = Eyetracker(d, g, g.eyetracking, fileHandler.genPath(suffix='et2AFC.edf'));
-eyetracker.initialize();
+targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
+eyetracker = Eyetracker(g.eyetracking, d.windowID, d.screenDimPx, targetOffsetPx, d.bgColor);
+
+fileHandler.genPath(suffix='et2AFC.edf')
 
 
 %% Initialise each 2AFC run
@@ -104,7 +106,7 @@ function gracefulQuit()
     end
 
     % Abort eyetracking session if running
-    if exist('eyetracker','var'); eyetracker.abort(); end
+    if exist('eyetracker','var'); eyetracker.shutdown(); end
 
     % Reset settings
     ShowCursor;

@@ -11,7 +11,7 @@ c.g.projectNameDefault = "selfTesting"; % default project name, used in BIDS fil
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nRuns = 16;                         % number of runs PER PARTICIPANT 
+c.g.nRuns = 32;                         % number of runs PER PARTICIPANT 
 c.g.nTrialsInRun = 18;                  % 18 number of trials per run
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
@@ -42,7 +42,8 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-c.d.monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options)
+% c.d.monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options)
+c.d.monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options)
 
 % Assigned from Monitors enum
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
@@ -100,6 +101,7 @@ c.s.introStimOrientation = -90;         % orientation of the intro screen hourgl
 c.s.introHourglassBrightness = 200;     % brightness of the intro screen hourglass (1-255)
 c.s.introTextYPos = 0.8;                % relative y position of the text from top of screen (0-1)
 c.s.degTextSize = 0.75;                 % default text size (degrees)
+c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (degrees)
 
 % Gabor grating stimulus parameters
 c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per degree) *LG

@@ -101,7 +101,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-eyetracker = eyetracker.startSession(fileHandler.runN);
+eyetracker = eyetracker.startRun(fileHandler.runN);
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
@@ -164,7 +164,7 @@ for tIdx = 1 : nT
         if firstFlip
             firstOnsetTime = Screen('Flip', windowID, tr.trialOnset);
             absStimFrametimes = firstOnsetTime + relStimFrametimes;
-            eyetracker.message(tIdx, 'FIRST_ON'); % Send message to eyetracker
+            eyetracker.sendMessage(tIdx, 'FIRST_ON'); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -177,7 +177,7 @@ for tIdx = 1 : nT
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     firstOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    eyetracker.message(tIdx, 'FIRST_OFF');
+    eyetracker.sendMessage(tIdx, 'FIRST_OFF');
 
     % Compute actual stimulus length and stimulus errors
     tInfo.firstOnsetErrors(tIdx) = firstOnsetTime - tr.trialOnset;
@@ -205,7 +205,7 @@ for tIdx = 1 : nT
         if firstFlip
             secondOnsetTime = Screen('Flip', windowID, tr.secondOnset);
             absStimFrametimes = secondOnsetTime + relStimFrametimes;
-            eyetracker.message(tIdx, 'SECOND_ON'); % Send message to eyetracker
+            eyetracker.sendMessage(tIdx, 'SECOND_ON'); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -219,7 +219,7 @@ for tIdx = 1 : nT
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     probeOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    eyetracker.message(tIdx, 'SECOND_OFF');
+    eyetracker.sendMessage(tIdx, 'SECOND_OFF');
 
     % Compute actual stimulus length and stimulus errors
     tInfo.secondOnsetErrors(tIdx) = secondOnsetTime - tr.trialOnset;
@@ -228,7 +228,7 @@ for tIdx = 1 : nT
 
 
     %% Orientation response 
-    eyetracker.message(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
+    eyetracker.sendMessage(tIdx, 'RESPONSE_ON'); % Send message to eyetracker
     
     % Register left or right key press as response during main loop
     hasResponded = false;
@@ -241,11 +241,11 @@ for tIdx = 1 : nT
             tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
             if keys == k.leftKeyCode; tInfo.respClockwise(tIdx) = 0;
             elseif keys == k.rightKeyCode; tInfo.respClockwise(tIdx) = 1; end
-            eyetracker.message(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
+            eyetracker.sendMessage(tIdx, 'RESPONSE_RECORDED'); % Send message to eyetracker
             hasResponded = true;
         end
     end
-    eyetracker.message(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
+    eyetracker.sendMessage(tIdx, 'RESPONSE_OFF'); % Send message to eyetracker
     disp(tInfo.respClockwise(tIdx))
 
     % Present normal fixation dot after response
@@ -284,7 +284,7 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'tInfo', 'errors
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
-eyetracker.endSession();
+eyetracker.endRun();
 
 % Now we can show the feedback
 % if g.showFeedbackScreen

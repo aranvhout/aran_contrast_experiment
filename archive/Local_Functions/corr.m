@@ -84,7 +84,7 @@ function [coef, pval] = corr(x, varargin)
 %   the two-tailed test by doubling the smaller of the one-tailed p-values.
 
 if nargin < 1 || isempty(x)
-    error(message('stats:corr:TooFewInputs'));
+    error(sendMessage('stats:corr:TooFewInputs'));
 end
 [n,p1] = size(x);
 
@@ -99,7 +99,7 @@ else
     y = varargin{1};
     varargin = varargin(2:end);
     if size(y,1) ~= n
-        error(message('stats:corr:InputSizeMismatch'));
+        error(sendMessage('stats:corr:InputSizeMismatch'));
     end
     corrXX = false;
     p2 = size(y,2);
@@ -138,7 +138,7 @@ case 'p' % 'pairwise'
     % Missing values are removed pairwise, so each column pair may have a
     % different length, we'll have to see.
 otherwise
-    error(message('stats:corr:UnknownRows'));
+    error(sendMessage('stats:corr:UnknownRows'));
 end
 
 % Can't do anything without at least two observations.
@@ -165,7 +165,7 @@ case 'k' % Kendall rank correlation
 case 's' % Spearman rank correlation
     corrFun = @corrSpearman;
 otherwise
-    error(message('stats:corr:UnknownType'));
+    error(sendMessage('stats:corr:UnknownType'));
 end
 
 % Validate the tail parameter.
@@ -178,10 +178,10 @@ if ischar(tail) && (size(tail,1)==1)
     if isscalar(i)
         tail = tailChoices{i}(1);
     elseif isempty(i)
-        error(message('stats:corr:UnknownTail'));
+        error(sendMessage('stats:corr:UnknownTail'));
     end
 else
-    error(message('stats:corr:UnknownTail'));
+    error(sendMessage('stats:corr:UnknownTail'));
 end
 
 % Some things we just can't do for complex data.
@@ -191,9 +191,9 @@ if ~complexdata && ~corrXX
 end
 if complexdata
     if nargout > 1
-        error(message('stats:corr:PValComplexData'));
+        error(sendMessage('stats:corr:PValComplexData'));
     elseif type ~= 'p'
-        error(message('stats:corr:RankCorComplexData'));
+        error(sendMessage('stats:corr:RankCorComplexData'));
     end
 end
 
