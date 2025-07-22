@@ -151,7 +151,7 @@ while fileHandler.trueRunN < max(g.nRuns)
         if g.overrideRTs; RT = g.overrideRTs(1);
         else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
 
-        runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, RT);
+        runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
 
     catch expError; gracefulQuit(expError);
     end

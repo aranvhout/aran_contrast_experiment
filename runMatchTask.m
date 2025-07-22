@@ -1,9 +1,10 @@
-function runMatchTask(configs, eyetracker, fileHandler, RT)
+function runMatchTask(configs, eyetracker, fileHandler, RT, runNumber)
 arguments
     configs cell;                                           % Cell array of configurations
     eyetracker;                                             % Eyetracker object
     fileHandler;                                            % File handler object
     RT (1,1) double {mustBePositive};                       % Reward threshold for the run
+    runNumber (1,1) int {mustBePositive};                   % Run number
 end
 
 %% Set up parameters
@@ -12,6 +13,7 @@ filename = fileHandler.genPath();  % Generate default filename
 windowID = d.windowID;  % Get the window ID from the parameters
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
+% TODO Save as variable v?
 [fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
@@ -54,7 +56,9 @@ end
 
 %% Define trialInfo table which will be used to store data
 % Variables with empty values (NaN, {}) will be assigned during the experiment
-tInfo = table(); nT = g.nTrialsInRun; % Number of trials
+tInfo = table(); nT = g.nTrialsInRun;               % Number of trials
+tInfo.trialN = (1:nT)';                             % Trial number
+tInfo.runN = repmat(runNumber, nT, 1);              % Run number
 
 % Stimulus variables
 tInfo.stimImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
