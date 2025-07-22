@@ -3,14 +3,20 @@
 % INSTRUCTIONS FOR USE
 %   1. Create an instance of the Eyetracker class with et = Eyetracker(params). This will also initialize the eyetracker.
 %   2. Call et.startRun(runN) at the start of each run to set the run number and start recording.
+%   3. At the start of each trial, call et.checkConnection(tIdx) to ensure the eyetracker is connected and recording.
+%   4. Use et.sendMessage(tIdx, message) to send messages to the eyetracker during the trial.
+%   5. At the end of each run, call et.endRun(filepath) to close the file and transfer the data.
+%   6. Call et.shutdown() to stop recording and close the eyetracker session when the experiment ends, or in 'catch' blocks if an error occurs.
 
 classdef Eyetracker
 properties
+    % Manually set properties
     isEyetracking               % Flag to enable eyetracking. Set this to false and functions can be called as usual without doing anything.
     windowID                    % Window ID flag to draw to
     runNumber                   % Current run number. Assigned in startRun() method at start of each run
-    bgColor                     % Background color for the calibration screen. Defaults to middle gray
+    bgColor                     % Background color for the calibration screen
 
+    % Automatically assigned properties
     eyelink                     % Eyetracker default values. Assigned in initialize()
     eyeUsed                     % Eye used for tracking (left/right). Assigned in initialize()
     tmpFilename = 'tmp.edf'     % Filename used on the tracker PC (8 chars max!). NOT the filepath on the host PC. Defaults to 'tmp.edf'
@@ -18,13 +24,14 @@ end
 
 methods
 % Constructor
-function obj = Eyetracker(isEyetracking, windowID, screenDimensions, calibrationTargetsOffset, bgColor)
+function obj = Eyetracker(isEyetracking, bgColor, windowID, screenDimensions, calibrationTargetsOffset)
     arguments
         isEyetracking (1, 1) logical            % Flag to indicate if eyetracking is enabled. Functions will not run if false
+        bgColor (1, 1) double                   % Background color for the eyetracker calibration screen
+
         windowID (1, 1) double                  % PTB Window ID to draw the calibration screen to
-        screenDimensions (1, 2) double          % Screen dimensions of window to draw to (pixels)
+        screenDimensions (1, 2) double          % Screen dimensions of window to draw calibration to (pixels)
         calibrationTargetsOffset (1, 1) double  % Offset from center for the horizontal/vertical calibration targets (pixels)
-        bgColor (1, 1) double = 127             % Background color for the eyetracker calibration screen    
     end
     obj.isEyetracking = isEyetracking;
     obj.windowID = windowID;
