@@ -14,6 +14,7 @@ fileSuffix = 'match.mat';
 projectName = 'selfTesting';
 ppN = 1;
 
+%% SEE IF NEW MLERESULTS IS DIFFERENT
 % Initialise file handler, generate the table of data
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
