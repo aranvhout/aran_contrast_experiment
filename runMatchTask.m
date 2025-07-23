@@ -22,7 +22,8 @@ rHandler = ResponseHandler(runNumber, g.nResponseRows, k); responseTable = table
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
-errors = struct();
+errors = table();
+errors.runN = runNumber;
 errors.flipMissCount = 0;
 errors.stimOnsetMisses = nan;
 errors.stimOffsetMisses = nan;

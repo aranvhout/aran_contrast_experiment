@@ -47,6 +47,7 @@ KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names
 Screen('Preference', 'DefaultFontName', g.displayFont);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', pix.textSize);
+Screen('Preference', 'Verbosity', 2);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
 
 % Open screen
 [d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);

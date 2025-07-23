@@ -15,12 +15,27 @@ projectName = 'selfTesting';
 ppN = 1;
 
 
-%% LOAD DATA AND WRITE TO CSV
-% Initialise file handler, generate the table of data
+%% TRY NEW METHOD OF ACCESSING TABLES
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 filePaths = fileHandler.allPathsInSubject();
-T = loadDataAsTable(filePaths);
+nFiles = length(filePaths);
 
+% Initialise objects and get values as a cell array
+tInfo = cell(1, nFiles);
+respInfo = cell(1, nFiles);
+errorInfo = cell(1, nFiles);
+for pathIdx = 1:nFiles
+    tmp = load(filePaths{pathIdx});
+    tInfo{pathIdx} = tmp.tInfo;  % Store tInfo from each file
+    respInfo{pathIdx} = tmp.responseTable;  % Store responseInfo from each
+    errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
+end
+
+T1 = joinTables(tInfo);  % Join all tInfo tables into one
+respTable = joinTables(respInfo);  % Join all response tables into one
+
+
+%% MANIPULATE TABLES AND SAVE TO CSVs
 % TODO REMOVE THIS: MANIPULTATE TABLE to add in stuff you've changed in the generation script
 T.stimImage = [];
 % Need to add in trial numbers and run numbers - 32 runs, 18 trials 
@@ -42,4 +57,26 @@ for path = filePaths
     tmp = load(path);
     a = 2
 
+end
+end
+
+function T = joinTables(data)
+%JOINTABLES joins a set of tables given as a cell array into a single table.
+    arguments
+        data (1, :) cell;  % Cell array of tables to concatenate
+    end
+    n = length(data);
+    totalHeight = sum(cellfun(@height, data));  % Total number of rows across all tables
+
+    % Initialise our table using the structure from the first cell array
+    T1 = data{1};
+    T = table(size=[totalHeight, width(T1)], VariableTypes=T1.Properties.VariableTypes, VariableNames=T1.Properties.VariableNames);
+    
+    % Populate the table
+    currIdx = 1;
+    for idx = 1:n
+        nRows = height(data{idx});  % Number of rows in the current table
+        T(currIdx:currIdx+nRows-1, :) = data{idx};
+        currIdx = currIdx + nRows;
+    end
 end
