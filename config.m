@@ -1,6 +1,5 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
-
 function [c] = config()
 addpath('helpers')
 
@@ -181,12 +180,32 @@ c.conf.DotLum = nan;                    % s: luminance of the confidence dot (0-
 c.conf.Lum = calcLum(c.conf.Contrast, c.conf.Brightness, c.g.bgColor);
 c.conf.DotLum = calcLum(c.conf.Contrast, c.conf.DotBrightness, c.g.bgColor);
 if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
-end
+
 
 
 % --- HANDLE WARNINGS ---
 % Warnings are manually given if certain conditions are not met
+% We're just going to do this manually because of problems with variable types
+fprintf(newline);
+warn('nRuns', 32, c.g.nRuns)
+warn('nTrialsInRun', 18, c.g.nTrialsInRun)
+warn('skipSync', 0, c.g.skipSync)
+warn('showDialogue', true, c.g.showDialogue)
+warn('eyetracking', true, c.g.eyetracking)
+warn('showIntroScreen', true, c.g.showIntroScreen)
+warn('showIntroStim', true, c.g.showIntroStim)
+warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
+warn('saveData', true, c.g.saveData)
+warn('RToverride', false, c.g.RToverride)
+warn('onlyFeedback', false, c.g.onlyFeedback)
+warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 
+
+function warn(fieldName, expected, found)
+    if found == expected; return; end
+    fprintf('WARNING: `%s` expected `%s` but found `%s`\n', fieldName, mat2str(expected), mat2str(found));
+end
+end
 
 function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES ---
