@@ -31,7 +31,7 @@ for pathIdx = 1:nFiles
     errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
 end
 
-T1 = joinTables(tInfo);  % Join all tInfo tables into one
+T = joinTables(tInfo);  % Join all tInfo tables into one
 respTable = joinTables(respInfo);  % Join all response tables into one
 
 
@@ -44,20 +44,13 @@ T.trialN = repmat(1:18, 1, 32)';  % 18 trials per run
 T = T(:, [{'runN', 'trialN'}, setdiff(T.Properties.VariableNames, {'runN', 'trialN'}, 'stable')]);
 
 % Generate subject fullpath and take just the filename (and extension)
-[~,filename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); filename = filename + ext;
+[~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); tFilename = tFilename + ext;
+[~,respFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='respTable.csv')); respFilename = respFilename + ext;
 % Generate the path using the raw folder and filename
-rawFolder = fullfile(rootFolder, projectName, 'raw', filename);
 
 % Write table to CSV
-writetable(T, rawFolder);
-
-
-%% CONVERT SETTINGS TO LONGFORM .CSV SO WE CAN COMPARE IF THEY ARE THE SAME
-for path = filePaths
-    tmp = load(path);
-    a = 2
-
-end
+writetable(T, fullfile(rootFolder, projectName, 'raw', tFilename));
+writetable(respTable, fullfile(rootFolder, projectName, 'raw', respFilename));
 end
 
 function T = joinTables(data)
