@@ -1,6 +1,5 @@
-function T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN)
+function T = loadDataAsTable(filePaths)
     % Initialise the BIDSFileHandler and get all file paths for a current subject
-    filePaths = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN).allPathsInSubject();
     nFiles = length(filePaths);
     if nFiles == 0; error('No files found for the specified participant.'); end
 

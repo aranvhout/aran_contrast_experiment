@@ -20,7 +20,8 @@ saveData = true;
 
 %% LOAD FILEHANDLER and get data
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
-T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+filePaths = fileHandler.allPathsInSubject();
+T = loadDataAsTable(filePaths);
 T.refImage = [];  % remove for now because it takes up too much space
 T.probeImage = [];
 

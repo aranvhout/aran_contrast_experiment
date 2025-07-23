@@ -18,7 +18,8 @@ ppN = 1;
 %% LOAD DATA AND WRITE TO CSV
 % Initialise file handler, generate the table of data
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
-T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+filePaths = fileHandler.allPathsInSubject();
+T = loadDataAsTable(filePaths);
 
 % TODO REMOVE THIS: MANIPULTATE TABLE to add in stuff you've changed in the generation script
 T.stimImage = [];
@@ -37,3 +38,8 @@ writetable(T, rawFolder);
 
 
 %% CONVERT SETTINGS TO LONGFORM .CSV SO WE CAN COMPARE IF THEY ARE THE SAME
+for path = filePaths
+    tmp = load(path);
+    a = 2
+
+end

@@ -18,7 +18,7 @@ if exist(filename, 'file'); error('File %s already exists. Please choose a diffe
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(g.nResponseRows, k); responseTable = table();
+rHandler = ResponseHandler(runNumber, g.nResponseRows, k); responseTable = table();
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
