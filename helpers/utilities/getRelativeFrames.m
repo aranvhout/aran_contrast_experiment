@@ -6,7 +6,7 @@ function [relativeFrames, nFrames] = getRelativeFrames(eventLength, framerate)
 %
 %   INCLUDES THE OFFSET FRAME (which should not actually be rendered)
 %
-%   RR 25.04.13
+%   RR 2025.04.13
 
 arguments
     eventLength (1,1) double {mustBeNumeric, mustBeNonnegative}  % Length of the event in seconds

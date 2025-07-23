@@ -14,7 +14,7 @@ function angles = calcStimAngles(n)
 %   Example:
 %       ANGLES = CALCSTIMANGLES(4); % Generates 4 balanced stimulus angles
 %
-%   RR 25.04.09
+%   RR 2025.04.09
 
 arguments
     n (1,1) double {mustBeInteger, mustBePositive} = 2; % Number of trials in the run

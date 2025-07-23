@@ -8,7 +8,7 @@ function dist = degCircDist(angles1, angles2)
 %   Example: 
 %   degCircDist([10, 160], [-70, 40]) = [-80, 60]
 %
-%   R.R 25.04.16
+%   R.R 2025.04.16
 arguments
     angles1 (:, 1) {mustBeNumeric} % First set of angles in degrees as column vector
     angles2 (:, 1) {mustBeNumeric} % Second set of angles in degrees as column vector

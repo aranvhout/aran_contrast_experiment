@@ -14,7 +14,7 @@ function [keyIsDown, currTime, key] = getKey()
     %   [keyIsDown, currTime, key] = GETKEY() returns the key that was pressed
     %   along with the time of the key press.
     %
-    %   RR 25.04.13
+    %   RR 2025.04.13
     
     [keyIsDown, currTime, keyCode] = KbCheck(-3); % Check for button presses
     key = find(keyCode); % Identify pressed key

@@ -17,7 +17,7 @@ function [X, Y] = genCenteredCoords(w, h, nPoints)
 %   [X, Y] = GENCENTREDCOORDS(2, 2) generates 4x4 coordinate matrices centered 
 %   at (0,0) spanning from -1.5 to 1.5 in both dimensions.
 %
-%   RR 25.04.13
+%   RR 2025.04.13
 
 arguments
     w (1,1) double {mustBeNumeric};             % Width of the rectangle in pixels

@@ -4,7 +4,7 @@ function [stimTextures] = createGaborTextures(windowID, gabor, frametimes, stimC
 %   [STIMTEXTURES] = createGaborTextures(WINDOWID, GABOR, S, FRAMETIMES) creates a series of textures for the Gabor stimulus.
 %   The textures are generated based on the provided Gabor image, stimulus settings, and frame times.
 %
-%   R.R 25.04.17
+%   R.R 2025.04.17
 
 arguments
     windowID (1, 1) {mustBeNumeric}             % Window ID for the display

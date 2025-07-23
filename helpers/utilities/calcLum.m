@@ -4,7 +4,7 @@ function lum = calcLum(contrast, brightness, bgColor)
 %   LUM = CALCLUM(CONTRAST, BRIGHTNESS, BGCOLOR) calculates the luminance
 %   based on the given contrast, brightness, and background color values.
 %
-%   RR 25.04.13
+%   RR 2025.04.13
 
 arguments
     contrast (1, 1) {mustBeNumeric, mustBeNonnegative} % Contrast value (0-1)

@@ -9,7 +9,7 @@ function [image] = createGaborImage(frequency, angle, phase, radius, mask, amp, 
 %   IMAGE - Matrix [2*RADIUS x 2*RADIUS]. Gabor grating image with values 
 %         ranging from MEAN-AMP to MEAN+AMP.
 %
-%   RR 25.04.13
+%   RR 2025.04.13
 
 arguments
     frequency (1, 1) {mustBeNumeric}    % Grating frequency (cycles/pixel)

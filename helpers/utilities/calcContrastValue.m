@@ -4,7 +4,7 @@ function contrastVal = calcContrastValue(contrast, bgColor)
 %   CONTRASTVAL = CALCCONTRASTVALUE(CONTRAST, BGCOLOR) calculates a contrast
 %   value by adjusting the background color value based on the given contrast.
 %
-%   RR 25.04.13
+%   RR 2025.04.13
 
 arguments
     contrast (1, 1) {mustBeNumeric, mustBeNonnegative} % Contrast value (0-1)

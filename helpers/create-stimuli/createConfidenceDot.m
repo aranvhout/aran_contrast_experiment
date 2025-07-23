@@ -3,7 +3,7 @@ function confDotTexture = createConfidenceDot(windowID, imageRadius, eccentricit
 %
 %   CONFDOTTEXTURE = createConfidenceDot(WINDOWID, IMAGERADIUS, ECCENTRICITY, DOTRADIUS, COLOR)
 %
-%   Modified by R.R. 25.04.17 to create the texture within the argument
+%   Modified by R.R. 2025.04.17 to create the texture within the argument
 
 arguments
     windowID (1, 1) {mustBeNumeric};            % window ID for the screen to draw on

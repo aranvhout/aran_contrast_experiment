@@ -10,7 +10,7 @@ function pix = deg2pix(deg, pixPerDeg, roundEven)
 %
 %   Default value for ROUNDEVEN is true.
 %
-%   RR 25.04.13
+%   RR 2025.04.13
 
 arguments
     deg (1, :) {mustBeNumeric}  % Degrees to convert
