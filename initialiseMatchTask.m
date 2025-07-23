@@ -26,8 +26,8 @@ end
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, 'match', g.projectNameDefault, 'match.mat');
-if g.showDialogue; fileHandler = fileHandler.initialiseSession(); end
-    
+if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
+
 
 %% Assign screen settings and load the screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
@@ -56,14 +56,15 @@ ListenChar(2);
 
 %% OPTIONALLY display feedback directly (for debugging purposes)
 if g.onlyFeedback
-    % Generate fake behavioral errors
-    RT = 10;  % just a dummy value for now...
-    if g.genFakeBehavErrors; behavErrors = fakeBehavErrors(deg2rad(10), 20, 4);
-    else; behavErrors = []; end
+    % Example subject, sub, run
+    fileHandler.subjectN = 1;
+    fileHandler.sessionN = 3;
+    fileHandler.runN = 6;
 
     % Show feedback with fake data
     try
-        figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, pix.textSize, behavErrors);
+        figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
+
         figTexture = Screen('MakeTexture', d.windowID, figImage);
         Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
         Screen('Flip', d.windowID);
@@ -71,7 +72,10 @@ if g.onlyFeedback
     catch feedbackError; gracefulQuit(feedbackError);
     end
 
-    while true; if getKey(); break; end; end
+    while true
+        [~, ~, keys] = getKey();
+        if isscalar(keys) && keys == k.quitKeyCode; break; end
+    end
     gracefulQuit();
     return
 end
