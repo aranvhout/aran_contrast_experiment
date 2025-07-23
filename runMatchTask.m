@@ -61,7 +61,6 @@ tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(runNumber, nT, 1);              % Run number
 
 % Stimulus variables
-tInfo.stimImage = repmat({[]}, nT, 1);              % stimulus images, (cells; indexed with {})
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
 tInfo.stimPhase = 2*pi * rand(nT, 1);               % Gabor phases
 tInfo.stimContrast = repmat(s.stimContrast, nT, 1);
@@ -153,8 +152,8 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createTextures
-    tInfo.stimImage{tIdx} = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.stimOrientation, tr.stimPhase);
-    stimTextures = gHandler.createTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
+    stimImage = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.stimOrientation, tr.stimPhase);
+    stimTextures = gHandler.createTextures(windowID, stimImage, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);

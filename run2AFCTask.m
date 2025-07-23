@@ -44,11 +44,9 @@ tInfo.runN = runTable.runN;                             % Run number
 % Stimulus variables
 tInfo.stimContrast = repmat(s.stimContrast, nT, 1);     % Single stimulus contrast for ref and probe on all trials
 
-tInfo.refImage = repmat({[]}, nT, 1);                   % stimulus images, (cells; indexed with {})
 tInfo.refOri = runTable.refOri;                         % Gabor orientations (0-2pi radians)
 tInfo.refPhase = 2*pi * rand(nT, 1);                    % Gabor phases
 
-tInfo.probeImage = repmat({[]}, nT, 1);                 % stimulus images, (cells; indexed with {})
 tInfo.probeOri = runTable.probeOri;                     % Gabor orientations (0-2pi radians)
 tInfo.probePhase = 2*pi * rand(nT, 1);                  % Gabor phases
 
@@ -122,7 +120,6 @@ for tIdx = 1 : nT
     % Put relevant variables in a struct so we can index them
     % Put relevant variables into a struct so we can index them
     st = struct();
-    st.image = {tr.refImage, tr.probeImage};
     st.ori = {tr.refOri, tr.probeOri};
     st.phase = {tr.refPhase, tr.probePhase};
     
@@ -131,12 +128,12 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createTextures
-    tInfo.refImage{tIdx} = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.refOri, tr.refPhase);
-    tInfo.probeImage{tIdx} = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.probeOri, tr.probePhase);
+    refImage = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.refOri, tr.refPhase);
+    probeImage = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.probeOri, tr.probePhase);
 
     st.textures = {
-        gHandler.createTextures(windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation), ...
-        gHandler.createTextures(windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation)
+        gHandler.createTextures(windowID, refImage, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation), ...
+        gHandler.createTextures(windowID, probeImage, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation)
     };
 
 
