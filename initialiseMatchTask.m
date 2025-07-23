@@ -145,9 +145,6 @@ end
 while fileHandler.trueRunN < max(g.nRuns)  
     fileHandler = fileHandler.findNextAvailableRun();
 
-    filename = fileHandler.genPath();
-    if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
-
     try
         % Get reward threshold for this run
         if g.RToverride; RT = g.RToverride;

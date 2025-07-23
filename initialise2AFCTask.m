@@ -81,8 +81,6 @@ fileHandler.genPath(suffix='et2AFC.edf')
 %% Initialise each 2AFC run
 while fileHandler.trueRunN < max(gRunTable.runN)  
     fileHandler = fileHandler.findNextAvailableRun();
-
-    if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
     if fileHandler.trueRunN > max(gRunTable.runN); error('Completed all runs specified in run table.'); end
 
     try

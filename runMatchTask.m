@@ -9,8 +9,9 @@ end
 
 %% Set up parameters
 [g, d, t, s, pix, k, conf] = configs{:}; % Unpack parameters
-filename = fileHandler.genPath();  % Generate default filename
 windowID = d.windowID;  % Get the window ID from the parameters
+filename = fileHandler.genPath();  % Generate default filename
+if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
