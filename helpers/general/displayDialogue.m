@@ -30,6 +30,7 @@ function p = displayDialogue(dialogueName, varargin)
     end
     
     % --- Initialisation ---
+    wasCancelled = false;  % Flag to check if the user cancelled the dialogue
     nFields = numel(varargin);
     width = 300;  % default width of window
 
@@ -49,9 +50,6 @@ function p = displayDialogue(dialogueName, varargin)
         
         p.(fieldName) = defaultValue;
     end
-    
-    % Keep a clean copy of the defaults to restore if the user cancels.
-    p_defaults = p;
     
     % --- UI Figure Setup ---
     % Define the height of the figure based on the number of fields.
@@ -96,6 +94,11 @@ function p = displayDialogue(dialogueName, varargin)
     fig.Visible = 'on';  % make it visible again, will now be focused!
     uiwait(fig);  % wait for the user to interact with the dialogue
 
+    % After the user has interacted with the dialogue, we handle a cancel
+    if wasCancelled == true
+        error('displayDialogue:Cancelled', 'User cancelled the dialogue operation.')
+    end
+
     % --- Callback Functions (Nested for Scope Access) ---
     function keyPressCallback(~, event)
         % Treat enter as ok press
@@ -120,11 +123,8 @@ function p = displayDialogue(dialogueName, varargin)
     end
 
     function cancelCallback(~, ~)
-        % User clicked Cancel or closed the window.
-        % Revert the output struct to the original defaults.
-        p = p_defaults;
-        % Resume execution and close the dialogue figure.
-        uiresume(fig);
-        delete(fig);
+        wasCancelled = true;  % Set the cancellation flag
+        uiresume(fig);  % Resume execution to exit the wait state
+        delete(fig);  % Close the dialogue without saving changes
     end
 end
