@@ -14,7 +14,7 @@ windowID = d.windowID;  % Get the window ID from the parameters
 
 % Convert everything that we need to pixels explicitly (also ensures pixel values are even)
 % TODO Save as variable v?
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, s.confRad, s.confMinWidth, s.confMaxWidth, s.confDotRad], d.pixPerDeg));
+[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, conf.Rad, conf.MinWidth, conf.MaxWidth, conf.DotRad], d.pixPerDeg));
 stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
@@ -23,7 +23,7 @@ stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide t
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
 rHandler = ResponseHandler(g.nResponseRows, k); responseTable = table();
-if g.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
+if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise misc variables
 errors.flipMissCount = 0;
@@ -43,14 +43,14 @@ opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [respBb, respTexture] = createResponseLine(windowID, respLineRadius, respLineWidth,respInnerRadius, lineContrast);
 
-if g.reportConfidence
+if conf.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
     confRect = CenterRect([0 0 2*confRad 2*confRad], d.windowRect);
-    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, s.confLum, g.bgColor, s.confSymmetry);
+    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, conf.Lum, g.bgColor, conf.Symmetry);
     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
     % Confidence dot stimulus
-    confDotTexture = createConfidenceDot(windowID, 2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, s.confDotLum);
+    confDotTexture = createConfidenceDot(windowID, 2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, conf.DotLum);
 end
 
 
@@ -79,7 +79,7 @@ tInfo.respTimeout = false(nT, 1);                   % timeout if key held at end
 tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees)
 
 % Confidence variables
-if g.reportConfidence
+if conf.reportConfidence
     tInfo.confOrientation = 360*rand(nT, 1);        % starting orientation of the confidence wedge
     tInfo.confDirection = round(rand(nT, 1));       % 0 = clockwise, 1 = counterclockwise
     tInfo.initialConfVal = 360*rand(nT, 1);         % starting confidence value
@@ -136,10 +136,10 @@ tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
 
-if g.reportConfidence
+if conf.reportConfidence
     tInfo.confOnset = tInfo.responseOffset;
-    tInfo.confOffset = tInfo.confOnset + t.durConf;
-    tInfo.confDimOnset = tInfo.confOffset + t.onsetConfDim;
+    tInfo.confOffset = tInfo.confOnset + conf.durConf;
+    tInfo.confDimOnset = tInfo.confOffset + conf.onsetConfDim;
 end
 
 
@@ -158,7 +158,7 @@ for tIdx = 1 : nT
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
-    if g.reportConfidence
+    if conf.reportConfidence
         confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
         cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
     end
@@ -236,10 +236,10 @@ for tIdx = 1 : nT
 
     %% Confidence response window
     % TODO figure out how confidence angles are reported - I think that the values might be wrong in the ResponseHandler right now
-    if g.reportConfidence
+    if conf.reportConfidence
         % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
         % Selects the first texture if they are different, and the second if they are the same
-        confWedgeTexture = confWedgeTextures{(g.useConfMapA == tr.confDirection) + 1};
+        confWedgeTexture = confWedgeTextures{(conf.useConfMapA == tr.confDirection) + 1};
         
         % Set the position of the dot wrt the wedge (dependent on confDirection)
         if tr.confDirection; orientation = tr.initialConfVal;
@@ -283,7 +283,7 @@ for tIdx = 1 : nT
     [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
     responseTable = [responseTable; currResponseTable];  % Append the new data to the table
 
-    if g.reportConfidence
+    if conf.reportConfidence
         [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
         confResponseTable = [confResponseTable; currResponseTable];  % Append the new data to the table
     end

@@ -26,7 +26,6 @@ c.g.showIntroStim = true;               % whether to show example reward thresho
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.reportConfidence = false;           % whether to report confidence at the end of the trial (true/false)
 c.g.overrideRTs = false;                % whether to override RTs with fake data (either false or a vector of RTs)
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
@@ -36,7 +35,6 @@ c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral err
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
 c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner pulses
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
-c.g.useConfMapA = true;                 % if true, flips the confidence wedge compared to what it would have been (true/false), FIGURE OUT PURPOSE)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
 
@@ -58,8 +56,8 @@ c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (
 c.d = applyOverrides(c.d, monitor);
 
 % Assigned in initialiseTask.m
-c.d.windowID = nan;                    % window ID of the experimental display (from Screen.m)
-c.d.windowRect = nan;                  % window rectangle of the experimental display (from Screen.m)
+c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
+c.d.windowRect = nan;                   % window rectangle of the experimental display (from Screen.m)
 
 
 % --- TIMING VARIABLES ---
@@ -74,9 +72,6 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
-
-c.t.durConf = 3;                        % 4.5 % duration of the confidence response window (s)
-c.t.onsetConfDim = -1;                  % onset of confidence response dimming (s wrt confidence offset)
 
 % 2AFC task timing variables
 c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
@@ -100,46 +95,30 @@ c.s.stimContrast = 0.1;                 % stimulus contrast values (0-1) *LG
 c.s.introStimOrientation = -90;         % orientation of the intro screen hourglass (degrees)
 c.s.introHourglassBrightness = 200;     % brightness of the intro screen hourglass (1-255)
 c.s.introTextYPos = 0.8;                % relative y position of the text from top of screen (0-1)
-c.s.degTextSize = 0.75;                 % default text size (degrees)
-c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (degrees)
+c.s.degTextSize = 0.75;                 % default text size (dva)
+c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
 
 % Gabor grating stimulus parameters
-c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per degree) *LG
-c.s.stimOuterRad = 7.5;                 % outer radius (degrees) *LG
-c.s.stimInnerRad = 1.5;                 % inner radius (degrees) *LG
-c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (degrees)
+c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per dva) *LG
+c.s.stimOuterRad = 7.5;                 % outer radius (dva) *LG
+c.s.stimInnerRad = 1.5;                 % inner radius (dva) *LG
+c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (dva)
 c.s.stimContrastModulation = 2;         % temporal frequency of the contrast modulation of the stimulus (Hz) *LG
 
 % Fixation stimulus parameters
-c.s.fixRad = 0.375;                     % fixation bull's eye radius (degrees) *LG
+c.s.fixRad = 0.375;                     % fixation bull's eye radius (dva) *LG
 c.s.fixTexScaling = 2^1;                % graphical scaling factor for the fixation texture
 
 % Response line stimulus parameters
 c.s.respContrast = 0.4;                 % contrast (0-1) *LG
-c.s.respLineRadius = 1.4;               % radius (not length) of response line (degrees) *LG
-c.s.respLineWidth = 0.1;                % width of response line (degrees) *LG
-c.s.respInnerRadius = nan;              % inner radius of the response line (degrees, automated)
-
-% Confidence wedge stimulus parameters
-c.s.confRad = 1.4;                      % radius of confidence wedge (degrees)
-c.s.confMinWidth = 0.1;                 % minimum width of the confidence wedge (degrees)
-c.s.confMaxWidth = 0.5;                 % maximum width of the confidence wedge (degrees)
-c.s.confSymmetry = 1;                   % 1 for symmetrical size increase (outside / inside of circle) (0/1)
-c.s.confContrast = 0.4;                 % contrast of the confidence wedge (0-1)
-c.s.confBrightness = 0;                 % brightness of the confidence wedge (0-255)
-c.s.confDotBrightness = 255;            % brightness of the confidence dot (0-255)
-c.s.confLum = nan;                      % luminance of the confidence wedge (0-255, automated)
-
-% Confidence dot stimulus parameters
-c.s.confDotRad = 0.1/2;                 % radius of the confidence dot (degrees)
-c.s.confDotLum = nan;                   % luminance of the confidence dot (0-255, automated)
+c.s.respLineRadius = 1.4;               % radius (not length) of response line (dva) *LG
+c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
+c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
 c.k.quitKeyCode = 27;                    % Keycode to quit the experiment (usually esc)
 c.k.leftKeyCode = 37;                   % Keycode for 'rotate left' (usually left arrow)
 c.k.rightKeyCode = 39;                  % Keycode for 'rotate right' (usually right arrow)
-
-
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
@@ -148,40 +127,70 @@ machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
 
 
+% --- PIXEL VALUE VARIABLES ---
+% There are many ways to do this, but for future ease convering to table we just do it manually like this
+% These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
+c.s.degTextSize = 0.75;                 % default text size (dva)
+c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
+c.s.stimOuterRad = 7.5;                 % outer radius (dva) *LG
+c.s.stimInnerRad = 1.5;                 % inner radius (dva) *LG
+c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (dva)
+c.s.fixRad = 0.375;                     % fixation bull's eye radius (dva) *LG
+c.s.respLineRadius = 1.4;               % radius (not length) of response line (dva) *LG
+c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
+c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
+
+c.d.pixTextSize = round(c.s.degTextSize * c.d.pixPerDeg);
+
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-c.d.pixTextSize = round(c.s.degTextSize * c.d.pixPerDeg);
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
-
-% Set confidence luminance values
-c.s.confLum = calcLum(c.s.confContrast, c.s.confBrightness, c.g.bgColor);
-c.s.confDotLum = calcLum(c.s.confContrast, c.s.confDotBrightness, c.g.bgColor);
 
 % respInnerRadius set to diagonal of fixation bounding box from 0
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
-% Generate trial duration
-c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
-if c.g.reportConfidence; c.t.durTrial = (c.t.durTrial + c.t.durConf); end
-
-% Generate 2AFC trial duration
+% Generate trial duration for 2AFC and match tasks
 c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
+c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
+% No randomness has happened yet so this is fine
 rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
+
+
+
+% --- ALL CONFIDENCE VARIABLES ---
+% DEFINED AT END SO WE DON'T HAVE TO SAVE FOR THE FIRST VERSION OF THE EXPERIMENT
+c.conf.reportConfidence = false;           % g: whether to report confidence at the end of the trial (true/false)
+c.conf.useConfMapA = true;                 % g: if true, flips the confidence wedge compared to what it would have been (true/false)
+
+c.conf.durConf = 4.5;                      % t: duration of the confidence response window (s)
+c.conf.onsetConfDim = -1;                  % t: onset of confidence response dimming (s wrt confidence offset)
+
+c.conf.Rad = 1.4;                       % s: radius of confidence wedge (dva)
+c.conf.DotRad = 0.1/2;                  % s: radius of the confidence dot (dva)
+c.conf.MinWidth = 0.1;                  % s: minimum width of the confidence wedge (dva)
+c.conf.MaxWidth = 0.5;                  % s: maximum width of the confidence wedge (dva)
+c.conf.Symmetry = 1;                    % s: 1 for symmetrical size increase (outside / inside of circle) (0/1)
+c.conf.Contrast = 0.4;                  % s: contrast of the confidence wedge (0-1)
+c.conf.Brightness = 0;                  % s: brightness of the confidence wedge (0-255)
+c.conf.DotBrightness = 255;             % s: brightness of the confidence dot (0-255)
+c.conf.Lum = nan;                       % s: luminance of the confidence wedge (0-255, automated)
+c.conf.DotLum = nan;                    % s: luminance of the confidence dot (0-255, automated)
+
+c.conf.Lum = calcLum(c.conf.Contrast, c.conf.Brightness, c.g.bgColor);
+c.conf.DotLum = calcLum(c.conf.Contrast, c.conf.DotBrightness, c.g.bgColor);
+if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 end
 
 
 function machineConfigs = genMachineConfigs()
-    % --- MACHINE-SPECIFIC OVERRIDES  ---
-    % Rio home PC (DESKTOP-PKES4IQ)
-    rh.g.skipSync = 2;
-    
-    % DCCN Laptop (DCCNLPT185)
+    % --- MACHINE-SPECIFIC OVERRIDES ---
+    % Rio DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
-    dccn.t.durStim = 3;                      % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durStim = 3;                        % 4.5 % duration of stimulus presentation (s)
     dccn.t.durDelay = 3;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 3;                      % 4.5 % duration of response window (s)
+    dccn.t.durResp = 3;                        % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 1;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
@@ -197,7 +206,7 @@ function machineConfigs = genMachineConfigs()
     prisma.t.durPreFix = 4.5;
     prisma.t.durPostFix = 15;
     
-    % Define machine conf
+    % Assign the structs we have created to a map of the machine names, so they can be recognised automatically
     machineConfigs = containers.Map();
     machineConfigs('DESKTOP-PKES4IQ') = rh;
     machineConfigs('prisma') = prisma;
@@ -205,8 +214,10 @@ function machineConfigs = genMachineConfigs()
     machineConfigs('viscomp-GL502VMK') = rembrandt;
 end
 
+
 % --- HELPER FUNCTIONS ---
 function [c] = applyOverrides(c, machineSettings)
+    % Loops recursively through a given struct c and applies overrides from machineSettings. Overrides can be many levels deep.
     fields = fieldnames(machineSettings);
     for i = 1:numel(fields)
         fieldName = fields{i};
