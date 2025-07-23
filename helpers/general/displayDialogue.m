@@ -1,63 +1,130 @@
-function p = displayDialogue(dialogueName, fieldNames, prompts, defaults, showDialogue)
+function p = displayDialogue(dialogueName, varargin)
+%DISPLAYDIALOGUE Creates and displays a modal dialogue box with various controls.
+% Syntax: p = DISPLAYDIALOGUE(DIALOGUENAME, control1, control2, ...)
+%
+% Inputs:
+%   dialogueName - The text to display in the dialogue's title bar.
+%   varargin     - A variable number of cell arrays, each defining one UI control.
+%                  Each cell array must be in the format:
+%                  {prompt, fieldName, defaultValue}
+%
+%                  - prompt [string]: Text label displayed to the left of the control.
+%                  - fieldName [string]: A valid MATLAB variable name used as the field
+%                                        name in the output struct.
+%                  - defaultValue: The initial value of the control. Its data type
+%                                  determines the type of control created:
+%                                  - logical -> checkbox
+%                                  - numeric -> numeric edit field
+%                                  - string/char -> text edit field
+%
+% Outputs:
+%   p - A struct where each field corresponds to a 'fieldName' from the input.
+%       The value of each field is the value set by the user in the dialogue.
+%       If the user cancels, the struct contains the original default values.
+
     arguments
         dialogueName (1, :) {mustBeText}
-        fieldNames (1,:) cell
-        prompts (1,:) cell
-        defaults (1,:) cell
-        showDialogue (1,1) logical
+    end
+    arguments (Repeating)
+        varargin (1,3) cell
     end
     
-% Check that all arguments are the same size
-n = numel(fieldNames);
-if n ~= numel(prompts) || n ~= numel(defaults); error('fieldNames, prompts, and defaults must have the same number of elements.'); end
+    % --- Initialisation ---
+    nFields = numel(varargin);
+    width = 300;  % default width of window
 
-% Initialise struct with default values; return struct if skip is set to true
-p = struct();
-for i = 1:n; p.(fieldNames{i}) = defaults{i}; end
-if showDialogue == false; return; end
-
-% Iterate through each element (column) of paramConfig and assign types
-[types, defaultDisplays] = deal(cell(1, n));
-for i = 1:n
-    if isnumeric(defaults{i})
-        defaultDisplays{i} = num2str(defaults{i});
-        types{i} = "double";
-    elseif islogical(defaults{i})
-        types{i} = "logical";
-        if defaults{i}; defaultDisplays{i} = 'y';
-        else; defaultDisplays{i} = 'n'; end
-    else
-        types{i} = "string";
-        defaultDisplays{i} = char(defaults{i});
-    end
-end
-
-% --- Open Initial Settings Dialogue ---
-% Have to pass the struct fields explicitly as cell arrays or each value is passed as distinct argument
-rsp = inputdlg(prompts, dialogueName, 1, defaultDisplays);
-
-% Return defaults if user quit out
-if isempty(rsp); return; end  
+    % Calculate
     
-% User clicked OK, process each field
-for i = 1:n
-    responseStr = string(strtrim(rsp{i})); % Trim whitespace
-    if isempty(responseStr) || (responseStr == defaultDisplays{i}); continue; end
-
-    % Convert back to correct format
-    if types{i} == "logical"
-        if ismember(lower(responseStr), ["true", "y"])
-            p.(fieldNames{i}) = true;
-        elseif ismember(lower(responseStr), ["false", "n"])
-            p.(fieldNames{i}) = false;
-        else
-            % Handle invalid input (e.g., throw an error or use a default value)
-            error('Invalid logical input string: %s', responseStr);
+    % Initialise the output struct with default values.
+    % This ensures that if the user cancels, the defaults are returned.
+    p = struct();
+    for i = 1:nFields
+        fieldName = varargin{i}{2}; defaultValue = varargin{i}{3};
+        
+        % Check that the provided fieldName is a valid variable name.
+        if ~isvarname(fieldName)
+            error('displayDialogue:InvalidFieldName', ...
+                'The fieldName "%s" is not a valid MATLAB variable name.', fieldName);
         end
-    elseif types{i} == "double"
-        p.(fieldNames{i}) = str2double(responseStr);
-    else
-        p.(fieldNames{i}) = responseStr;
+        
+        p.(fieldName) = defaultValue;
     end
-end
+    
+    % Keep a clean copy of the defaults to restore if the user cancels.
+    p_defaults = p;
+    
+    % --- UI Figure Setup ---
+    % Define the height of the figure based on the number of fields.
+    figHeight = (nFields * 35);
+    fig = uifigure(Name = dialogueName, ...
+                   Position = [-500 -500 width figHeight], ...
+                   WindowStyle ='alwaysontop', ...
+                   CloseRequestFcn = @cancelCallback, ...
+                   Resize = 'off', ...
+                   KeyPressFcn = @keyPressCallback);
+    drawnow; fig.Visible = 'off'; drawnow;
+    movegui(fig, 'center');
+                   
+    % Use a grid layout manager for robust and automatic alignment.
+    gl = uigridlayout(fig, [nFields + 1, 2]);
+    gl.RowHeight = [repmat({'fit'}, 1, nFields), {25}];
+    gl.ColumnWidth = {'fit', '1x'};
+    gl.Padding = [10 10 10 10];
+    gl.RowSpacing = 10;
+
+    % --- Create UI Controls ---
+    % Loop through each input argument and create a label and a control.
+    for i = 1:nFields
+        prompt = varargin{i}{1}; fieldName = varargin{i}{2}; defaultValue = varargin{i}{3};
+        
+        % Create the prompt label on the left column.
+        uilabel(gl, 'Text', prompt, 'HorizontalAlignment', 'right');
+        
+        % Create the appropriate input control based on the default value's type.
+        % boolean -> checkbox, numeric -> numeric edit field, otherwise text edit field.
+        if islogical(defaultValue); control = uicheckbox(gl, 'Text', '', 'Value', defaultValue); 
+        elseif isnumeric(defaultValue); control = uieditfield(gl, 'numeric', 'Value', defaultValue);
+        else; control = uieditfield(gl, 'text', 'Value', string(defaultValue)); 
+        end
+
+        % Assign the fieldName to the Tag property for easy retrieval later.
+        control.Tag = fieldName;
+    end
+
+    % This weird double flicker is NECESSARY to ensure the focus works
+    drawnow;
+    fig.Visible = 'on';  % make it visible again, will now be focused!
+    uiwait(fig);  % wait for the user to interact with the dialogue
+
+    % --- Callback Functions (Nested for Scope Access) ---
+    function keyPressCallback(~, event)
+        % Treat enter as ok press
+        if strcmp(event.Key, 'return'); okCallback(); end
+
+        % Treat escape as cancel press
+        if strcmp(event.Key, 'escape'); cancelCallback(); end
+    end
+    
+    function okCallback(~, ~)
+        % User clicked OK, so process each field to update the struct.
+        for idx = 1:nFields
+            fName = varargin{idx}{2};
+            % Find the control using the Tag we assigned it.
+            hControl = findobj(fig, 'Tag', fName);
+            % Update the struct with the control's current value.
+            p.(fName) = hControl.Value;
+        end
+        % Resume execution and close the dialogue figure.
+        uiresume(fig);
+        delete(fig);
+    end
+
+    function cancelCallback(~, ~)
+        % User clicked Cancel or closed the window.
+        % Revert the output struct to the original defaults.
+        p = p_defaults;
+        % Resume execution and close the dialogue figure.
+        uiresume(fig);
+        delete(fig);
+    end
 end

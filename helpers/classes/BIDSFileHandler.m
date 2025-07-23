@@ -31,12 +31,24 @@ methods
         obj.projectName = projectName;
         obj.defaultSuffix = defaultSuffix;
 
-        % Assume new subject every time by default if not passed explicitly
-        if ~isempty(subjectN); obj.subjectN = subjectN;
-        else
-            while exist(fileparts(fileparts(fileparts(obj.genPath()))), 'dir')
-                obj.subjectN = obj.subjectN + 1;
-            end
+        % Default to a new subject if subjectN is not provided to prevent overwriting
+        if isempty(subjectN); obj = obj.newSubject;
+        else; obj.subjectN = subjectN; end
+    end
+
+    function obj = newSubject(obj)
+        % Create a new subject by incrementing the subject number
+        obj.subjectN = 1; obj.sessionN = 1; obj.runN = 1; obj.trueRunN = 1;
+        while exist(fileparts(fileparts(fileparts(obj.genPath()))), 'dir')
+            obj.subjectN = obj.subjectN + 1;
+        end
+    end
+
+    function obj = newSession(obj)
+        % Create a new session by incrementing the session number
+        obj.sessionN = obj.sessionN + 1; obj.runN = 1; obj.trueRunN = 1;
+        while exist(fileparts(fileparts(obj.genPath())), 'dir')
+            obj.sessionN = obj.sessionN + 1;
         end
     end
 
