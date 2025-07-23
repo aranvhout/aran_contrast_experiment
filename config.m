@@ -99,7 +99,7 @@ c.s.degTextSize = 0.75;                 % default text size (dva)
 c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
 
 % Gabor grating stimulus parameters
-c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per dva) *LG
+c.pix.stimSpatialFrequency = 1;           % spatial frequency (cycles per dva) *LG
 c.s.stimOuterRad = 7.5;                 % outer radius (dva) *LG
 c.s.stimInnerRad = 1.5;                 % inner radius (dva) *LG
 c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (dva)
@@ -154,9 +154,9 @@ c.pix.stimInnerRad = deg2pix(c.s.stimInnerRad, ppd);
 c.pix.stimFadeRange = deg2pix(c.s.stimFadeRange, ppd);
 c.pix.fixRad = deg2pix(c.s.fixRad, ppd);
 c.pix.respLineRadius = deg2pix(c.s.respLineRadius, ppd);
-c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
+c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);s
 c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
-c.s.stimSpatialFrequency = c.s.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
+c.pix.stimSpatialFrequency = c.pix.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
 
 
 % --- ALL CONFIDENCE VARIABLES ---
