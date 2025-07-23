@@ -154,7 +154,7 @@ c.pix.stimInnerRad = deg2pix(c.s.stimInnerRad, ppd);
 c.pix.stimFadeRange = deg2pix(c.s.stimFadeRange, ppd);
 c.pix.fixRad = deg2pix(c.s.fixRad, ppd);
 c.pix.respLineRadius = deg2pix(c.s.respLineRadius, ppd);
-c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);s
+c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
 c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
 c.pix.stimSpatialFrequency = c.pix.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
 
