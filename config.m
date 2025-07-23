@@ -25,10 +25,10 @@ c.g.showIntroStim = true;               % whether to show example reward thresho
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.RToverride = 10;                    % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
+c.g.RToverride = false;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
-c.g.genFakeBehavErrors = false;          % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
+c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -252,7 +252,13 @@ function [c] = applyOverrides(c, machineSettings)
             c.(fieldName) = applyOverrides(c.(fieldName), machineSettings.(fieldName));
         else
             c.(fieldName) = machineSettings.(fieldName);
-            fprintf('OVERRIDE: `%s` -> %s\n', fieldName, mat2str(c.(fieldName)));
+
+            % Limit to 50 characters
+            fieldValue = mat2str(c.(fieldName));
+            l = length(fieldValue);
+            if l > 50; fieldValue = [fieldValue(1:50), '...']; end
+            
+            fprintf('OVERRIDE: `%s` -> %s\n', fieldName, fieldValue);
         end
     end
 end

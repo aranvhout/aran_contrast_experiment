@@ -57,9 +57,9 @@ genText(0.5, 0.2, 'Performance for this reward level this session', nCorrect, nT
 pp.width = 0.4;
 pp.yOffset = +0.1;  % from the centre of the figure, weirdly
 pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1];
-pp.pointSize = 100;
+pp.pointSize = pixTextSize*3;
 pp.faceColor = [0.1 0.2 0.4];
-pp.pointOpacity = 0.7;
+pp.pointOpacity = 0.5;
 
 % Reward threshold parameters 
 rt.color = [0 1 0];
