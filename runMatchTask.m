@@ -20,8 +20,13 @@ windowID = d.windowID;  % Get the window ID from the parameters
 rHandler = ResponseHandler(g.nResponseRows, k); responseTable = table();
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
-% Initialise misc variables
+% Initialise errors struct (ms for all values except flipMissCount)
+errors = struct();
 errors.flipMissCount = 0;
+errors.stimOnsetMisses = nan;
+errors.stimOffsetMisses = nan;
+errors.avgStimLength = nan;
+errors.avgStimLengthError = nan;
 
 
 %% Generate stimulus images to use
