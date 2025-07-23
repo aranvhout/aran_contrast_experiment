@@ -12,8 +12,9 @@ close all
 % s = stimulus settings
 % pix = pixel values (derived from degree settings)
 % k = keycode settings
+% conf = confidence settings
 c = config();
-[g, d, t, s, pix, k] = deal(c.g, c.d, c.t, c.s, c.pix, c.k);
+[g, d, t, s, pix, k, conf] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.conf);
 
 % Check if trial duration is valid
 if mod(t.durTrial, g.scanFrequency)
@@ -98,7 +99,7 @@ eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, tar
 % Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
 runTablePath = fileHandler.genSubjectPath(suffix='matchRunTable.csv');
 
-if g.overrideRTs  % skip loop if we override RTs
+if isnumeric(g.RToverride)  % skip loop if we have an RT override
 elseif exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else
@@ -149,10 +150,10 @@ while fileHandler.trueRunN < max(g.nRuns)
 
     try
         % Get reward threshold for this run
-        if g.overrideRTs; RT = g.overrideRTs(1);
+        if g.RToverride; RT = g.RToverride;
         else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
 
-        runMatchTask({g, d, t, s, pix, k}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
+        runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
 
     catch expError; gracefulQuit(expError);
     end

@@ -26,7 +26,7 @@ c.g.showIntroStim = true;               % whether to show example reward thresho
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.overrideRTs = false;                % whether to override RTs with fake data (either false or a vector of RTs)
+c.g.RToverride = 10;                    % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = true;          % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -40,7 +40,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-monitor = Monitors.bhvLab2;             % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
@@ -127,6 +127,22 @@ machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
 
 
+% --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
+if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
+
+% pix.respInnerRadius set to diagonal of fixation bounding box from 0
+c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
+
+% Generate trial duration for 2AFC and match tasks
+c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
+c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
+
+% Finally we set RNG (and reassign seed if random) using twister algorithm
+% No randomness has happened yet so this is fine
+rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
+
+
+
 % --- PIXEL VALUE VARIABLES ---
 % There are many ways to do this, but for future ease convering to table we just do it manually like this
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
@@ -141,21 +157,6 @@ c.pix.respLineRadius = deg2pix(c.s.respLineRadius, ppd);
 c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
 c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
 c.s.stimSpatialFrequency = c.s.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
-
-
-% --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
-
-% pix.respInnerRadius set to diagonal of fixation bounding box from 0
-c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
-
-% Generate trial duration for 2AFC and match tasks
-c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
-c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
-
-% Finally we set RNG (and reassign seed if random) using twister algorithm
-% No randomness has happened yet so this is fine
-rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 
 
 % --- ALL CONFIDENCE VARIABLES ---
@@ -207,7 +208,6 @@ function machineConfigs = genMachineConfigs()
     
     % Assign the structs we have created to a map of the machine names, so they can be recognised automatically
     machineConfigs = containers.Map();
-    machineConfigs('DESKTOP-PKES4IQ') = rh;
     machineConfigs('prisma') = prisma;
     machineConfigs('DCCNLPT185') = dccn;
     machineConfigs('viscomp-GL502VMK') = rembrandt;

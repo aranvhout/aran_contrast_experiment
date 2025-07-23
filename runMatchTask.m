@@ -4,11 +4,11 @@ arguments
     eyetracker;                                             % Eyetracker object
     fileHandler;                                            % File handler object
     RT (1,1) double {mustBePositive};                       % Reward threshold for the run
-    runNumber (1,1) int {mustBePositive};                   % Run number
+    runNumber (1,1) double {mustBePositive};                   % Run number
 end
 
 %% Set up parameters
-[g, d, t, s, pix, k] = configs{:}; % Unpack parameters
+[g, d, t, s, pix, k, conf] = configs{:}; % Unpack parameters
 filename = fileHandler.genPath();  % Generate default filename
 windowID = d.windowID;  % Get the window ID from the parameters
 
