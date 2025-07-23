@@ -14,16 +14,23 @@ fileSuffix = 'match.mat';
 projectName = 'selfTesting';
 ppN = 1;
 
-%% SEE IF NEW MLERESULTS IS DIFFERENT
+
+%% LOAD DATA AND WRITE TO CSV
 % Initialise file handler, generate the table of data
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 
+% MANIPULTATE TABLE to add in stuff you've changed in the generation script
+% TODO remove this when you have new data
+T.stimImage = [];
+
+% Generate subject fullpath and take just the filename (and extension)
+[~,filename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); filename = filename + ext;
+% Generate the path using the raw folder and filename
+rawFolder = fullfile(rootFolder, projectName, 'raw', filename);
+
+% Write table to CSV
+writetable(T, rawFolder);
 
 
-%% CHECK IF WE CAN RECREATE THE IMAGE FILES
-paths = fileHandler.allPathsInSubject();
-
-% For the first run
-tmp1 = T(1, :);  % get reference to trial and settings
-tmp = load(paths(1));  % reference to settings
+%% CONVERT SETTINGS TO LONGFORM .CSV SO WE CAN COMPARE IF THEY ARE THE SAME

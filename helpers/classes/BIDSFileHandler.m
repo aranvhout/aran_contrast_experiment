@@ -107,11 +107,13 @@ methods
     function [path] = genSubjectPath(obj, v)
         arguments
             obj (1,1) BIDSFileHandler
+            v.justFolder (1,1) logical = false  % if true, returns only the folder path without the file name
             v.suffix (1,1) string = obj.defaultSuffix
             v.subjectN (1,1) double {mustBeInteger, mustBePositive} = obj.subjectN
         end
 
         path = sprintf(obj.subjectTemplate, obj.rootFolder, obj.projectName, v.subjectN, v.subjectN, obj.projectName) + v.suffix;
+        if v.justFolder; path = fileparts(path); end
     end
 end
 end
