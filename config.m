@@ -211,9 +211,9 @@ function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES ---
     % Rio DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
-    dccn.t.durStim = 3;                        % 4.5 % duration of stimulus presentation (s)
-    dccn.t.durDelay = 3;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 3;                        % 4.5 % duration of response window (s)
+    dccn.t.durStim = 1;                        % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durDelay = 1;                       % 6 % duration of delay period before response (s)
+    dccn.t.durResp = 1;                        % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 1;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop

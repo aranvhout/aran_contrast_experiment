@@ -32,7 +32,7 @@ errors.avgSecondLengthError = NaN;
 [~, respFixTexture] = createFixation(windowID, pix.fixRad, 3, s.fixTexScaling, [0, 127]);
 
 % Gabor opacity mask (textures made on a trial by trial basis)
-opacityMask = createGaborOpacityMask(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+gHandler = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
 
 
 %% Define trialInfo table which will be used to store data
@@ -130,13 +130,13 @@ for tIdx = 1 : nT
     eyetracker.checkConnection(tIdx);
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
-    % Note we exclude offset frame when calling createGaborTextures
-    tInfo.refImage{tIdx} = createGaborImage(pix.stimSpatialFrequency, tr.refOri, tr.refPhase, 0, opacityMask);
-    tInfo.probeImage{tIdx} = createGaborImage(pix.stimSpatialFrequency, tr.probeOri, tr.probePhase, 0, opacityMask);
+    % Note we exclude offset frame when calling createTextures
+    tInfo.refImage{tIdx} = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.refOri, tr.refPhase);
+    tInfo.probeImage{tIdx} = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.probeOri, tr.probePhase);
 
     st.textures = {
-        createGaborTextures(windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation), ...
-        createGaborTextures(windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation)
+        gHandler.createTextures(windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation), ...
+        gHandler.createTextures(windowID, tInfo.probeImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation)
     };
 
 

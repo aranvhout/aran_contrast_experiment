@@ -37,7 +37,7 @@ errors.avgStimLengthError = nan;
 [~, flashTexture] = createFixation(windowID, pix.fixRad, 1, s.fixTexScaling);
 
 % Gabor opacity mask (textures made on a trial by trial basis)
-opacityMask = createGaborOpacityMask(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+gHandler = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
 
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
@@ -152,9 +152,9 @@ for tIdx = 1 : nT
     eyetracker.checkConnection(tIdx);
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
-    % Note we exclude offset frame when calling createGaborTextures
-    tInfo.stimImage{tIdx} = createGaborImage(pix.stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
-    stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
+    % Note we exclude offset frame when calling createTextures
+    tInfo.stimImage{tIdx} = gHandler.imageFromMask(pix.stimSpatialFrequency, tr.stimOrientation, tr.stimPhase);
+    stimTextures = gHandler.createTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
