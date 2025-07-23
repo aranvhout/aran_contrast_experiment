@@ -10,9 +10,10 @@ close all
 % d = display settings
 % t = trial timing settings
 % s = stimulus settings
+% pix = pixel values (derived from degree settings)
 % k = keycode settings
 c = config();
-[g, d, t, s, k] = deal(c.g, c.d, c.t, c.s, c.k);
+[g, d, t, s, pix, k] = deal(c.g, c.d, c.t, c.s, c.pix, c.k);
 
 % Check if trial duration is valid
 if mod(t.durTrial, g.scanFrequency)
@@ -151,7 +152,7 @@ while fileHandler.trueRunN < max(g.nRuns)
         if g.overrideRTs; RT = g.overrideRTs(1);
         else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
 
-        runMatchTask({g, d, t, s, k}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
+        runMatchTask({g, d, t, s, pix, k}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
 
     catch expError; gracefulQuit(expError);
     end

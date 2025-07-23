@@ -146,7 +146,7 @@ c.s.stimSpatialFrequency = c.s.stimSpatialFrequency / ppd;  % have to divide to 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 
-% respInnerRadius set to diagonal of fixation bounding box from 0
+% pix.respInnerRadius set to diagonal of fixation bounding box from 0
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration for 2AFC and match tasks

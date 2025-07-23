@@ -8,14 +8,9 @@ arguments
 end
 
 %% Set up parameters
-[g, d, t, s, k] = configs{:}; % Unpack parameters
+[g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 filename = fileHandler.genPath();  % Generate default filename
 windowID = d.windowID;  % Get the window ID from the parameters
-
-% Convert everything that we need to pixels explicitly (also ensures pixel values are even)
-% TODO Save as variable v?
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange, respLineRadius, respLineWidth, respInnerRadius, confRad, confMinWidth, confMaxWidth, confDotRad] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange, s.respLineRadius, s.respLineWidth, s.respInnerRadius, conf.Rad, conf.MinWidth, conf.MaxWidth, conf.DotRad], d.pixPerDeg));
-stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
@@ -31,26 +26,26 @@ errors.flipMissCount = 0;
 
 %% Generate stimulus images to use
 % Fixation bullseye stimulus
-[fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
+[fixBb, fixTexture] = createFixation(windowID, pix.fixRad, 3, s.fixTexScaling);
 
 % Cue flash stimulus
-[~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
+[~, flashTexture] = createFixation(windowID, pix.fixRad, 1, s.fixTexScaling);
 
 % Gabor opacity mask (textures made on a trial by trial basis)
-opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
+opacityMask = createGaborOpacityMask(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
 
 % Response line stimulus
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
-[respBb, respTexture] = createResponseLine(windowID, respLineRadius, respLineWidth,respInnerRadius, lineContrast);
+[respBb, respTexture] = createResponseLine(windowID, pix.respLineRadius, pix.respLineWidth,pix.respInnerRadius, lineContrast);
 
 if conf.reportConfidence
     % Confidence wedge stimulus, including normal and flipped textures
-    confRect = CenterRect([0 0 2*confRad 2*confRad], d.windowRect);
-    confWedgeImage = makeCircWedge(confRad, confMinWidth, confMaxWidth, conf.Lum, g.bgColor, conf.Symmetry);
+    confRect = CenterRect([0 0 2*pix.confRad 2*pix.confRad], d.windowRect);
+    confWedgeImage = makeCircWedge(pix.confRad, pix.confMinWidth, pix.confMaxWidth, conf.Lum, g.bgColor, conf.Symmetry);
     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
 
     % Confidence dot stimulus
-    confDotTexture = createConfidenceDot(windowID, 2*confRad, 2*confRad - confMaxWidth, 2*confDotRad, conf.DotLum);
+    confDotTexture = createConfidenceDot(windowID, 2*pix.confRad, 2*pix.confRad - pix.confMaxWidth, 2*pix.confDotRad, conf.DotLum);
 end
 
 
@@ -95,7 +90,7 @@ else
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
     if g.showIntroStim
         % Define hourglass textures
-        [hgBb, hgTexture] = createHourglass(windowID, stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, respInnerRadius, 1, stimFadeRange*2);
+        [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.rewardThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
 
         % Draw textures to the screen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
@@ -153,7 +148,7 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
-    tInfo.stimImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
+    tInfo.stimImage{tIdx} = createGaborImage(pix.stimSpatialFrequency, tr.stimOrientation, tr.stimPhase, 0, opacityMask);
     stimTextures = createGaborTextures(windowID, tInfo.stimImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
 
     % Initialise response handlers

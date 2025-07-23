@@ -1,12 +1,9 @@
-function run2AFCTask(filename, configs, eyetracker, fileHandler, runTable)
+function run2AFCTask(configs, eyetracker, fileHandler, runTable)
 
 %% Set up parameters
-[g, d, t, s, k] = configs{:}; % unpack parameters
+[g, d, t, s, pix, k] = configs{:}; % unpack parameters
 windowID = d.windowID;  % get window ID for easy access
-
-% Convert everything that we need to pixels explicitly (also ensures pixel values are even)
-[fixRad, stimOuterRad, stimInnerRad, stimFadeRange] = matsplit(deg2pix([s.fixRad, s.stimOuterRad, s.stimInnerRad, s.stimFadeRange], d.pixPerDeg));
-stimSpatialFrequency = s.stimSpatialFrequency / d.pixPerDeg;  % Have to divide to convert to cycles / pixel
+filename = fileHandler.genPath();
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
@@ -26,16 +23,16 @@ errors.avgSecondLengthError = NaN;
 
 %% Generate stimulus images to use
 % Fixation bullseye stimulus
-[fixBb, fixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling);
+[fixBb, fixTexture] = createFixation(windowID, pix.fixRad, 3, s.fixTexScaling);
 
 % Cue flash fixation stimulus
-[~, flashTexture] = createFixation(windowID, fixRad, 1, s.fixTexScaling);
+[~, flashTexture] = createFixation(windowID, pix.fixRad, 1, s.fixTexScaling);
 
 % Cue repsonse fixation stimulus
-[~, respFixTexture] = createFixation(windowID, fixRad, 3, s.fixTexScaling, [0, 127]);
+[~, respFixTexture] = createFixation(windowID, pix.fixRad, 3, s.fixTexScaling, [0, 127]);
 
 % Gabor opacity mask (textures made on a trial by trial basis)
-opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
+opacityMask = createGaborOpacityMask(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
 
 
 %% Define trialInfo table which will be used to store data
@@ -134,8 +131,8 @@ for tIdx = 1 : nT
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createGaborTextures
-    tInfo.refImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.refOri, tr.refPhase, 0, opacityMask);
-    tInfo.probeImage{tIdx} = createGaborImage(stimSpatialFrequency, tr.probeOri, tr.probePhase, 0, opacityMask);
+    tInfo.refImage{tIdx} = createGaborImage(pix.stimSpatialFrequency, tr.refOri, tr.refPhase, 0, opacityMask);
+    tInfo.probeImage{tIdx} = createGaborImage(pix.stimSpatialFrequency, tr.probeOri, tr.probePhase, 0, opacityMask);
 
     st.textures = {
         createGaborTextures(windowID, tInfo.refImage{tIdx}, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation), ...

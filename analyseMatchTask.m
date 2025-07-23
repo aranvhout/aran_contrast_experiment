@@ -28,10 +28,10 @@ paths = fileHandler.allPathsInSubject();
 tmp1 = T(1, :);  % get reference to trial and settings
 tmp = load(paths(1));  % reference to settings
 
-[stimOuterRad, stimInnerRad, stimFadeRange] = matsplit(deg2pix([tmp.s.stimOuterRad, tmp.s.stimInnerRad, tmp.s.stimFadeRange], tmp.d.pixPerDeg));
-opacityMask = createGaborOpacityMask(stimOuterRad, stimInnerRad, stimFadeRange);
-stimSpatialFrequency = tmp.s.stimSpatialFrequency / tmp.d.pixPerDeg;
-image = createGaborImage(stimSpatialFrequency, tmp1.stimOrientation, tmp1.stimPhase, 0, opacityMask);
+[pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange] = matsplit(deg2pix([tmp.s.stimOuterRad, tmp.s.stimInnerRad, tmp.s.stimFadeRange], tmp.d.pixPerDeg));
+opacityMask = createGaborOpacityMask(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+pix.stimSpatialFrequency = tmp.s.stimSpatialFrequency / tmp.d.pixPerDeg;
+image = createGaborImage(pix.stimSpatialFrequency, tmp1.stimOrientation, tmp1.stimPhase, 0, opacityMask);
 
 find(tmp1.stimImage{1} ~= image)  % this returns an empty vector, so the images are identical! Now just have to operationalise this!
 

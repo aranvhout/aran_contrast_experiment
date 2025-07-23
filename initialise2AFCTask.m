@@ -12,7 +12,7 @@ close all
 % s = stimulus settings
 % k = keycode settings
 c = config();
-[g, d, t2afc, s, k] = deal(c.g, c.d, c.t2afc, c.s, c.k);
+[g, d, t2afc, s, pix, k] = deal(c.g, c.d, c.t2afc, c.s, c.pix, c.k);
 
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
@@ -81,14 +81,13 @@ fileHandler.genPath(suffix='et2AFC.edf')
 %% Initialise each 2AFC run
 while fileHandler.trueRunN < max(gRunTable.runN)  
     fileHandler = fileHandler.findNextAvailableRun();
-    filename = fileHandler.genPath();
 
     if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
     if fileHandler.trueRunN > max(gRunTable.runN); error('Completed all runs specified in run table.'); end
 
     try
         runTable = gRunTable(gRunTable.runN == fileHandler.trueRunN, :);
-        run2AFCTask(filename, {g, d, t2afc, s, k}, eyetracker, fileHandler, runTable);
+        run2AFCTask({g, d, t2afc, s, pix, k}, eyetracker, fileHandler, runTable);
     catch expError
         disp({expError, expError.message, expError.stack});
         gracefulQuit();
