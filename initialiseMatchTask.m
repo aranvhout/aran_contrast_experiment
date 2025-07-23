@@ -26,21 +26,8 @@ end
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, 'match', g.projectNameDefault, 'match.mat');
-
-% Show dialogue if enabled in config, allowing user to override default values
-if g.showDialogue
-    defaultSubjectN = max(1, fileHandler.subjectN -1);  % default to previous subject if exists
-    p = displayDialogue( ...
-        "Experiment info", ...
-        {"New subject?", "newSub", false}, ...
-        {"Subject number:", "subN", defaultSubjectN}, ...
-        {"New session?", "newSes", true} ...
-    );
-
-    if p.newSub; fileHandler = fileHandler.newSubject();
-    else; fileHandler.subjectN = p.subN; fileHandler = fileHandler.newSession(); end
-    if ~p.newSes; fileHandler.sessionN = max(1, fileHandler.sessionN - 1); end
-end
+if g.showDialogue; fileHandler = fileHandler.initialiseSession(); end
+    
 
 %% Assign screen settings and load the screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems

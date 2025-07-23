@@ -18,21 +18,7 @@ c = config();
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates acc ording to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, '2AFC', g.projectNameDefault, '2afc.mat');
-
-% Show dialogue if enabled in config, allowing user to override default values
-p = displayDialogue( ...
-    "Experiment info", ...
-    {"subjectN", "sessionN"}, ...
-    {"Subject number:", "Session number:"}, ...
-    {fileHandler.subjectN, fileHandler.sessionN},  ...
-    g.showDialogue ...  % Skip actually displaying and use defaults if false
-);
-
-% Update fields with user input
-fields = fieldnames(p); 
-for i = 1:numel(fields)
-    fileHandler.(fields{i}) = p.(fields{i});
-end
+if g.showDialogue; fileHandler = fileHandler.initialiseSession(); end  % Launch the new session dialogue
 
 
 %% Load in 2AFC run table or create for each new participant

@@ -36,6 +36,20 @@ methods
         else; obj.subjectN = subjectN; end
     end
 
+    function obj = initialiseSession(obj)
+        defaultSubjectN = max(1, obj.subjectN -1);  % default to previous subject if exists
+        p = displayDialogue( ...
+            "Experiment info", ...
+            {"New subject?", "newSub", false}, ...
+            {"Subject number:", "subN", defaultSubjectN}, ...
+            {"New session?", "newSes", true} ...
+        );
+
+        if p.newSub; obj = obj.newSubject();
+        else; obj.subjectN = p.subN; obj = obj.newSession(); end
+        if ~p.newSes; obj.sessionN = max(1, obj.sessionN - 1); end
+    end
+
     function obj = newSubject(obj)
         % Create a new subject by incrementing the subject number
         obj.subjectN = 1; obj.sessionN = 1; obj.runN = 1; obj.trueRunN = 1;

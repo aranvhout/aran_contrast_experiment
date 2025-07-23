@@ -33,8 +33,6 @@ function p = displayDialogue(dialogueName, varargin)
     wasCancelled = false;  % Flag to check if the user cancelled the dialogue
     nFields = numel(varargin);
     width = 300;  % default width of window
-
-    % Calculate
     
     % Initialise the output struct with default values.
     % This ensures that if the user cancels, the defaults are returned.
@@ -53,7 +51,7 @@ function p = displayDialogue(dialogueName, varargin)
     
     % --- UI Figure Setup ---
     % Define the height of the figure based on the number of fields.
-    figHeight = (nFields * 35);
+    figHeight = ((nFields+1) * 35);
     fig = uifigure(Name = dialogueName, ...
                    Position = [-500 -500 width figHeight], ...
                    WindowStyle ='alwaysontop', ...
@@ -65,7 +63,7 @@ function p = displayDialogue(dialogueName, varargin)
                    
     % Use a grid layout manager for robust and automatic alignment.
     gl = uigridlayout(fig, [nFields + 1, 2]);
-    gl.RowHeight = [repmat({'fit'}, 1, nFields), {25}];
+    gl.RowHeight = [repmat({'fit'}, 1, nFields), {'fit'}];
     gl.ColumnWidth = {'fit', '1x'};
     gl.Padding = [10 10 10 10];
     gl.RowSpacing = 10;
@@ -88,6 +86,12 @@ function p = displayDialogue(dialogueName, varargin)
         % Assign the fieldName to the Tag property for easy retrieval later.
         control.Tag = fieldName;
     end
+
+    % Create an OK button
+    buttonGL = uigridlayout(gl, [1, 3], 'Padding', [0 0 0 0]);
+    buttonGL.Layout.Column = 2; % Place it in the right-hand column.
+    buttonGL.ColumnWidth = {'1x', 'fit', '1x'};
+    uibutton(buttonGL, 'Text', 'OK', 'ButtonPushedFcn', @okCallback);
 
     % This weird double flicker is NECESSARY to ensure the focus works
     drawnow;
