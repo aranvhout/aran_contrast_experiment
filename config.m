@@ -130,17 +130,17 @@ if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs
 % --- PIXEL VALUE VARIABLES ---
 % There are many ways to do this, but for future ease convering to table we just do it manually like this
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
-c.s.degTextSize = 0.75;                 % default text size (dva)
-c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
-c.s.stimOuterRad = 7.5;                 % outer radius (dva) *LG
-c.s.stimInnerRad = 1.5;                 % inner radius (dva) *LG
-c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (dva)
-c.s.fixRad = 0.375;                     % fixation bull's eye radius (dva) *LG
-c.s.respLineRadius = 1.4;               % radius (not length) of response line (dva) *LG
-c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
-c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
-
-c.d.pixTextSize = round(c.s.degTextSize * c.d.pixPerDeg);
+ppd = c.d.pixPerDeg;
+c.pix.textSize = deg2pix(c.s.degTextSize, ppd, false);     % don't need to round to even number of pixels
+c.pix.ETCalibTargetOffset = deg2pix(c.s.ETCalibTargetOffset, ppd, false);
+c.pix.stimOuterRad = deg2pix(c.s.stimOuterRad, ppd);
+c.pix.stimInnerRad = deg2pix(c.s.stimInnerRad, ppd);
+c.pix.stimFadeRange = deg2pix(c.s.stimFadeRange, ppd);
+c.pix.fixRad = deg2pix(c.s.fixRad, ppd);
+c.pix.respLineRadius = deg2pix(c.s.respLineRadius, ppd);
+c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
+c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
+c.s.stimSpatialFrequency = c.s.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
 
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
@@ -156,7 +156,6 @@ c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
 rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
-
 
 
 % --- ALL CONFIDENCE VARIABLES ---
@@ -231,5 +230,29 @@ function [c] = applyOverrides(c, machineSettings)
             c.(fieldName) = machineSettings.(fieldName);
         end
     end
+end
+
+function pix = deg2pix(deg, pixPerDeg, roundEven)
+%DEG2PIX Convert visual angle in degrees to pixels.
+%
+%   PIX = DEG2PIX(DEG, PIXPERDEG) converts from dva to pixels, using the provided 
+%   ratio PIXPERDEG. Rounds to the nearest even integer, ensuring stimuli can be
+%   positioned at the center of the screen (which also has an even number of pixels).
+%
+%   PIX = DEG2PIX(DEG, PIXPERDEG, ROUNDEVEN) allows you to specify whether to round to
+%   an even number of pixels (true) or to the nearest integer (false).
+%
+%   Default value for ROUNDEVEN is true.
+%
+%   RR 25.04.13
+
+arguments
+    deg (1, :) {mustBeNumeric}  % Degrees to convert
+    pixPerDeg (1, 1) {mustBeNumeric}  % Pixels per degree of visual angle
+    roundEven (1, 1) logical = true  % Whether to round to even number of pixels
+end
+if roundEven; pix = round(deg * pixPerDeg / 2) * 2;
+else; pix = round(deg * pixPerDeg); end
+
 end
 

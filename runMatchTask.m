@@ -312,7 +312,7 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'responseTable',
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
 if g.showFeedbackScreen
-    figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, d.pixTextSize);
+    figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, pix.textSize);
     figTexture = Screen('MakeTexture', d.windowID, figImage);
 end
 

@@ -279,7 +279,7 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'tInfo', 'errors
 %% Finalise and show feedback
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
-% if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, d.pixTextSize); end
+% if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, pix.textSize); end
 
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;

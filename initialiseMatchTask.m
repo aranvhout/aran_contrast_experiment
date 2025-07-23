@@ -44,7 +44,7 @@ end
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 Screen('Preference', 'DefaultFontName', g.displayFont);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
-Screen('Preference', 'DefaultFontSize', d.pixTextSize);
+Screen('Preference', 'DefaultFontSize', pix.textSize);
 
 % Open screen
 [d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
@@ -54,7 +54,7 @@ Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
 
 % Set text properties for the screen
 Screen('TextFont', d.windowID, g.displayFont);
-Screen('TextSize', d.windowID, d.pixTextSize);
+Screen('TextSize', d.windowID, pix.textSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
 d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
@@ -73,7 +73,7 @@ if g.onlyFeedback
 
     % Show feedback with fake data
     try
-        figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, d.pixTextSize, behavErrors);
+        figImage = generateFeedback(d.screenDimPx, fileHandler, g.nTrialsInRun, RT, pix.textSize, behavErrors);
         figTexture = Screen('MakeTexture', d.windowID, figImage);
         Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
         Screen('Flip', d.windowID);
