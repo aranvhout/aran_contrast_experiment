@@ -305,7 +305,7 @@ tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation
 
 
 %% Save data
-if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'responseTable', 'tInfo', 'errors'}); end
+if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'pix', 'responseTable', 'tInfo', 'errors'}); end
 
 
 %% Finalise and show feedback

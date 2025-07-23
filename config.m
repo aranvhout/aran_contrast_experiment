@@ -121,7 +121,7 @@ c.k.leftKeyCode = 37;                   % Keycode for 'rotate left' (usually lef
 c.k.rightKeyCode = 39;                  % Keycode for 'rotate right' (usually right arrow)
 
 
-% --- APPLY MACHINE-SPECIFIC OVERRIDES --- 
+% --- APPLY MACHINE-SPECIFIC OVERRIDES ---
 c.g.computerName = string(java.net.InetAddress.getLocalHost().getHostName());
 machineConfigs = genMachineConfigs();
 if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
@@ -184,6 +184,10 @@ if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 end
 
 
+% --- HANDLE WARNINGS ---
+% Warnings are manually given if certain conditions are not met
+
+
 function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES ---
     % Rio DCCN Laptop (DCCNLPT185)
@@ -217,6 +221,7 @@ end
 % --- HELPER FUNCTIONS ---
 function [c] = applyOverrides(c, machineSettings)
     % Loops recursively through a given struct c and applies overrides from machineSettings. Overrides can be many levels deep.
+    % Includes warnings about applied overrides
     fields = fieldnames(machineSettings);
     for i = 1:numel(fields)
         fieldName = fields{i};
@@ -228,6 +233,7 @@ function [c] = applyOverrides(c, machineSettings)
             c.(fieldName) = applyOverrides(c.(fieldName), machineSettings.(fieldName));
         else
             c.(fieldName) = machineSettings.(fieldName);
+            fprintf('OVERRIDE: `%s` -> %s\n', fieldName, mat2str(c.(fieldName)));
         end
     end
 end
