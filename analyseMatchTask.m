@@ -20,9 +20,12 @@ ppN = 1;
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 T = loadDataAsTable(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 
-% MANIPULTATE TABLE to add in stuff you've changed in the generation script
-% TODO remove this when you have new data
+% TODO REMOVE THIS: MANIPULTATE TABLE to add in stuff you've changed in the generation script
 T.stimImage = [];
+% Need to add in trial numbers and run numbers - 32 runs, 18 trials 
+T.runN = repelem(1:32, 18)';  % 32 runs, each with 18 trials
+T.trialN = repmat(1:18, 1, 32)';  % 18 trials per run
+T = T(:, [{'runN', 'trialN'}, setdiff(T.Properties.VariableNames, {'runN', 'trialN'}, 'stable')]);
 
 % Generate subject fullpath and take just the filename (and extension)
 [~,filename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); filename = filename + ext;
