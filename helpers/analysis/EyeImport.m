@@ -27,9 +27,9 @@ EyeData.Nblink = nan;       % Number of blinks
 EyeData.Nfix = nan;         % Number of fixations (not sure exactly what a fixation is?)
 EyeData.Nsacc = nan;        % Number of saccades made
 EyeData.msg = struct;       % Struct containing `time` (timestamp) and `str` (message content) fields
-EyeData.blink = [];         % Blink events, 3 columns [Tstart Tend Duration]  % (CHECK CORRECT)
-EyeData.sacc = [];          % Saccade events, 7 columns [Tstart Tend Duration Xstart Ystart Xend Yend] % (CHECK CORRECT)
-EyeData.fix = [];           % Fixation events, 5 columns [Tstart Tend Duration Xmean Ymean] % (CHECK CORRECT)
+EyeData.blink = [];         % Blink events, 3 columns [tStart tEnd dur]
+EyeData.sacc = [];          % Saccade events, 9 columns [tStart Tend Duration Xstart Ystart Xend Yend saccAmplitude peakVelocity]
+EyeData.fix = [];           % Fixation events, 6 columns [tStart tEnd dur avgXPos avgYPos avgPupilSize]
 
 EyeData.time = [];          % Timestamp of each sample
 EyeData.gaze = [];          % Gaze position for each sample, 2 columns (X & Y)
@@ -42,118 +42,126 @@ EyeData.blinkInd = [];      % Logical array indicating whether a sample is part 
 fprintf(['\n***Importing eyetracker data from ', infile, '***']);
 
 % Open the file and read its contents into a cell array of lines
+% Using a cell array at this stage is the fastest way to read the file
 fid = fopen(infile, 'r');
 rawData = textscan(fid, '%s', 'Delimiter', '\n');
 rawData = rawData{1};
 fclose(fid);
-
-% Add str
-rawDataStr = readlines(infile);  
 
 
 %% Extract raw gaze position 
 % This takes longest of all scan operations
 fprintf('\nExtracting raw gaze positions...');
 
-% Convert each line starting with an integer (%d) to numerical vals, store in cell array
-% SURELY these should be stored as a single matrix?
-ParsedLines = cellfun(@(X) sscanf(X, '%d %f %f %f')', rawData, UniformOutput=0); %Only lines starting with an integer will be successfully parsed here, the rest produces empty results
-gazeLineIdxs = cellfun(@(X) ~isempty(X), ParsedLines);  % logical array of lines that contain gaze data
-ParsedGazeLines = ParsedLines(gazeLineIdxs);  % keep only non-empty lines
+% Find the line containing the start of the run
+runStartLine = -1;
 
-% Store variables from parsedgazelines as column vectors
-% Should be 4 ([time, x, y, pupilSize], but lines with missing data will be 1
-lengths = cellfun(@(X) length(X), ParsedGazeLines);
-time = cellfun(@(X) X(1), ParsedGazeLines);
-gaze = nan(length(time), 2);
+% Iterate through the lines and extract the gaze lines into a (n, 4) matrix
+n = numel(rawData);
+gazeInfo = nan(n, 4);
+gazeInfoIdxs = false(n, 1);  % Logical array to keep track of lines with gaze data
+for i = 1:n
+    % Check for the run start line
+    if runStartLine == -1
+        if contains(rawData{i}, startRunID); runStartLine = i; end
+        continue;
+    end
 
-t = cell2mat(ParsedGazeLines(lengths==4));
-gaze(lengths==4, :) = t(:, [2 3]);
+    % Scan for gaze data line format
+    vals = sscanf(rawData{i}, '%d %f %f %f')';
+    if isempty(vals) || numel(vals) > 4; continue; end  % skip lines in the wrong format
+    gazeInfoIdxs(i) = true;  % Mark this line as containing gaze data
+    gazeInfo(i, 1:numel(vals)) = vals;  % Store the values in the gazeInfo matrix
+end
+
+% Confirm start of run has been found
+if runStartLine == -1; error('No run start line found in the file. Please check the provided ID.'); end
+
+% Convert to a table for easier handling
+gazeInfoTable = array2table(gazeInfo(gazeInfoIdxs, :), 'VariableNames', {'time', 'gazeX', 'gazeY', 'pupilSize'});
 
 
 %% Parse Header
-% From here on, things are sped up as we can remove the lines with raw
-% samples
-
+% From here on, things are sped up as we can remove the lines with raw sample data
 fprintf('\nParsing header information...');
 
 % Remove all lines that don't contain gaze data, so only 'metadata' lines really
-M = rawData(~gazeLineIdxs);
+metadata = rawData(~gazeInfoIdxs);
 
-% Extract the gaze coordinates using the identifier
-line = findStrInCellArray(M, gazeCoordsID);
-t = sscanf(line{1}, '%s %d %s %f %f %f %f');
-Resolution = t(end-3:end)';
-
+% Process gaze coordinates using the provided ID
+% We keep only the last two floats, containing the res, and store as vector
+gazeCoordsLines = findStrInCellArray(metadata, gazeCoordsID);
+resolution = cell2mat(textscan(gazeCoordsLines{1}, '%*s %*d %*s %*f %*f %f %f'));
 
 % Extract the sample rate from the header (line )
-line = M{cellfun(@(X) ~isempty(X), strfind(M, 'RATE'))};  % this is not a message so does not need to be initialised at the top
-t = sscanf(line, '%s %s %s %s %d %s %s %s %d');
-SampleRate = max(t); %This is assuming that the rest will all be letters, which end up as 2-digit numbers, so they will always be lower than the sample rate (which is at least 250 Hz)
-
-HeaderEnd = find(cellfun(@(X) ~isempty(X), strfind(M, startRunID)), 1, 'first')-1;
+sampleRateLines = findStrInCellArray(metadata, 'RATE'); % not a message so we can hard code the string
+sampleRate = cell2mat(textscan(sampleRateLines{1}, '%*s %*s %*s %*s %d %*s %*s %*s %*d'));
 
 
 %% Extract Events
-% This is faster as we only have to search through a fraction of the
-% original lines
-
+% This is faster as we only have to search through a fraction of the original lines
 fprintf('\nExtracting events...');
 
-% Fixations are easy, just find the EFIX lines and parse their contents
-FixLineInds = cellfun(@(X) ~isempty(X), strfind(M, 'EFIX'));
-FixLines = M(FixLineInds);
-ParsedFixLines = cellfun(@(X) sscanf(X, '%s %s %d %d %d %f %f %f'), FixLines, 'UniformOutput', 0);
-fix = cell2mat(cellfun(@(X) X(6:10)', ParsedFixLines, 'UniformOutput', 0));
+% --- HANDLE FIXATIONS ---
+% Find all lines that start with 'EFIX'
+fixLines = findStrInCellArray(metadata, 'EFIX');
 
-% Saccades are a little more tricky. We want to first find all ESACC lines
-% and determine all possible saccades. However, we then want to figure out
-% which of those are actually blinks. To do this, we need to find all
-% blinks that start in between the start and end of these 'proto-saccades'.
-SaccLines = M(cellfun(@(X) ~isempty(X), strfind(M, 'ESACC')));
-ParsedSaccLines = cellfun(@(X) sscanf(X, '%s %s %d %d %d %f %f %f %f %d %d'), SaccLines, 'UniformOutput', 0); 
-lengths = cellfun(@(X) length(X), ParsedSaccLines);
-% if length(unique(lengths)) > 1, keyboard; end %In case of "missing data", which the old code alluded to
+% Extract the final 6 floats from each line (code at top of file) as matrix
+% Then convert to single matrix, where each row is a fixation
+fix = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f')), fixLines, UniformOutput=false);
+fix = cell2mat(fix');
 
-protosacc = nan(length(lengths), 7);
-protosacc(lengths==14,:) = cell2mat(cellfun(@(X) X(7:13)', ParsedSaccLines(lengths==14), 'UniformOutput', 0));
-protosacc(lengths<14,1:3) = cell2mat(cellfun(@(X) X(7:9)', ParsedSaccLines(lengths<14), 'UniformOutput', 0)); %In this case, we only record the start, end and duration of the saccade. Start and end point may be available, but not relevant.
 
-BlinkLines = M(cellfun(@(X) ~isempty(X), strfind(M, 'EBLINK')));
-ParsedBlinkLines = cellfun(@(X) sscanf(X, '%s %s %d %d %d'), BlinkLines, 'UniformOutput', 0);
-blinkstarts = cell2mat(cellfun(@(X) X(end-2)', ParsedBlinkLines, 'UniformOutput', 0));
+% --- HANDLE BLINKS ---
+% Find all lines that start with 'EBLINK'
+blinkLines = findStrInCellArray(metadata, 'EBLINK');
+blinks = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %d %d %d')), blinkLines, UniformOutput=false);
+blinks = cell2mat(blinks');
 
-SaccIsBlink = zeros(size(protosacc,1),1);
-for s_idx = 1:length(SaccIsBlink)
-    % For each saccade, check whether it's actually a blink
-    if any(blinkstarts >= protosacc(s_idx,1) & blinkstarts <= protosacc(s_idx,2)) 
-        %Note: It is possible that more than 2 blinks fall within one
-        %saccade, if blinks follow each other rapidly. So discrepancies,
-        %between the number of blinkstarts and the number of saccades that
-        %are blinks, don't necessarily point to a bug.
-        SaccIsBlink(s_idx) = 1;
+
+% --- HANDLE SACCADES ---
+% First find all lines that start with 'ESACC'
+saccadeLines = findStrInCellArray(metadata, 'ESACC');
+protosaccades = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f %f %f %f')), saccadeLines, UniformOutput=false);
+protosaccades = cell2mat(protosaccades');
+
+% It is possible that some of these saccades are actually blinks, so we need to check for that
+% We want to find all blinks that start in between the start and end of these 'proto-saccades'.
+% Note that it is possible for more than 2 blinks to fall within one saccade, if they follow each other rapidly.
+% So discrepancies between the number of blink starts and the number of saccades that are blinks don't necessarily point to a bug.
+
+% Iterate through all protosaccades and check if they overlap with any blink start
+n = height(protosaccades);
+isBlink = false(n, 1);
+blinkStarts = blinks(:, 1);
+for sIdx = 1:n
+    if any(blinkStarts >= protosaccades(sIdx, 1) & blinkStarts <= protosaccades(sIdx, 2)) 
+        isBlink(sIdx) = true;
     end
 end
 
-sacc = protosacc(SaccIsBlink==0, :);
-blink = protosacc(SaccIsBlink==1, 1:3);
+saccades = protosaccades(~isBlink, :);
+blinks = protosaccades(isBlink, 1:3);  % apparently all blinks register as saccades so we can replace them?
 
-% Messages are easy to spot
-MSGLines = M(vertcat(zeros(HeaderEnd,1)==1, cellfun(@(X) ~isempty(X), strfind(M(HeaderEnd+1:end), 'MSG')))); %We skip the header because it also contains MSG lines, but they aren't relevant
-ParsedMSGLines = cellfun(@(X) sscanf(X, '%s %d %s'), MSGLines, 'UniformOutput', 0);
+% -- EXTRACT MESSAGES --
+% Skip header because the messages here are irrelevant
+msgLines = findStrInCellArray(metadata(runStartLine+1:end), 'MSG')';
+msgLines = cellfun(@(X) textscan(X, '%*s %d %s'), msgLines, UniformOutput=false);
 
-msg{length(ParsedMSGLines), 1} = struct;
-msgtimes = cellfun(@(X) X(4), ParsedMSGLines);
-msgstrs = cellfun(@(X) char(X(5:end)'), ParsedMSGLines, 'UniformOutput', 0);
+times = zeros(length(msgLines), 1);
+msgs = strings(length(msgLines), 1);
+for idx = 1:length(msgLines)
+    times(idx) = msgLines{idx}{1};  % Extract the timestamp
+    msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
+end
+msgTable = table(times, msgs, 'VariableNames', {'time', 'message'});
 
-msg = cellfun(@(x, y) setfield(x, 'str', y), msg, msgstrs); %This happens to also make msg into a struct array (because UniformOutput is 1)
-msg = arrayfun(@(x, y) setfield(x, 'time', y), msg, msgtimes); %Which opens the way to use arrayfun here
 
 %% Generate logical arrays 
-Nfix = size(fix,1);
-Nsacc = size(sacc,1);
-Nblink = size(blink,1);
-Nmsg = length(msg);
+Nfix = size(fix, 1);
+Nsacc = size(saccades, 1);
+Nblink = size(blinks, 1);
+Nmsg = height(msgTable);
 
 fixInd = time < 0;
 saccInd = time < 0;
@@ -168,229 +176,6 @@ for blink_idx = 1:Nblink
     blinkInd(time>=blink(blink_idx,1) & time<=blink(blink_idx,2)) = 1;            
 end
 
-%% Generate output
-
-
-
-if nargout == 0
-    fprintf('\nSaving data...');
-    save(outfile, 'time', 'gaze', 'fix', 'sacc', 'blink', 'msg', 'fixInd', 'saccInd', 'blinkInd', 'Nmsg', 'Nblink', 'Nfix', 'Nsacc', 'SampleRate', 'Resolution');    
-else    
-    EyeData.time = time;
-    EyeData.gaze = gaze;
-    EyeData.fix = fix;
-    EyeData.sacc = sacc;
-    EyeData.blink = blink;
-    EyeData.msg = msg;
-    EyeData.fixInd = fixInd;
-    EyeData.saccInd = saccInd;
-    EyeData.blinkInd = blinkInd;
-    EyeData.Nmsg = Nmsg;
-    EyeData.Nblink = Nblink;
-    EyeData.Nsacc = Nsacc;
-    EyeData.SampleRate = SampleRate;    
-end
-
-
-%% Legacy code
-% if 1==0
-
-% if nargin < 2
-%     gaze = [];
-%     time = [];
-%     fix = [];
-%     blink = [];
-%     sacc = [];
-% else
-%     gaze = nan(Nlines, 2);
-%     time = nan(Nlines, 1);    
-% end
-
-% msg = struct;
-% Nmsg = 0;
-
-% LastLine = false;
-% Header = true;
-% IsBlink = false;
-
-% Nblink = 0;
-% Nfix = 0;
-% Nsacc = 0;
-% Nsamp = 0;
-
-
-
-% try
-    
-% while Header    
-%     line = fgetl(fid);
-%     if length(line)>=5
-%         if strcmp(line(1:5), 'INPUT')
-%             Header = false;
-%         end
-%         if ~isempty(strfind(line, 'GAZE_COORDS'))
-%             %Gives us the extent of the screen in pixels
-%             t = sscanf(line, '%s %d %s %f %f %f %f');
-%             Resolution = t(end-3:end)';                        
-%         end
-%         if length(line)>=7
-%             if strcmp(line(1:7), 'SAMPLES')
-%                 t = sscanf(line, '%s %s %s %s %d %s %s %s %d');
-%                 SampleRate = max(t); %This is assuming that the rest will all be letters, which end up as 2-digit numbers, so they will always be lower than the sample rate (which is at least 250 Hz)
-%                 RecDur = Nlines/SampleRate; %Estimated duration of recording in seconds;
-%                 fix = nan(ceil(10*RecDur), 5); %This assumes a maximum of 10 events per second (on average)
-%                 sacc = nan(ceil(10*RecDur), 7);
-%                 blink = nan(ceil(10*RecDur), 3);
-%                 msg = struct;
-%                 msg(ceil(RecDur)).time = []; %This assumes a maximum of 1 message per second (on average)
-%                 msg(ceil(RecDur)).str = [];
-%             end
-%         end
-%     end        
-% end
-
-% for l_idx = 1:Nlines
-%     if length(line) >=4
-%         if any(strcmp(line(1), {'E', 'S'}))
-%             %Start or end of event. We don't need to anything when it's
-%             %the start, because all information about the event is
-%             %encoded in the 'E-line'. The exception to this is the
-%             %start of a saccade, which we do need to record, so we can
-%             %use it to determine the real start of a blink.
-            
-%             if strcmp(line(1:3), 'END')                
-%                 %End of recording
-%                 LastLine = true;                
-%             end
-
-%             if strcmp(line(1), 'S')
-%                 if strcmp(line(1:5), 'SSACC')
-%                     t = sscanf(line, '%s %s %d');
-%                     LastSaccStart = t(end);                        
-%                 elseif strcmp(line(1:6), 'SBLINK')
-%                     IsBlink = true;               
-
-%                 end
-%             else
-%                 if strcmp(line(1:4), 'EFIX')
-%                     %Fixation
-%                     Nfix = Nfix + 1;
-%                     t = sscanf(line, '%s %s %d %d %d %f %f %f');
-%                     fix(Nfix,:) =  t(6:10)';                        
-%                 elseif strcmp(line(1:5), 'ESACC')
-%                     if IsBlink
-%                         %End of blink
-%                         Nblink = Nblink + 1;
-%                         t = sscanf(line, '%s %s %d %d');
-%                         blink(Nblink,:) = [LastSaccStart, t(8) t(8)-LastSaccStart+1];
-%                         IsBlink = false;                                                                
-%                     else
-%                         %Actual Saccade
-%                         Nsacc = Nsacc + 1;
-%                         t = sscanf(line, '%s %s %d %d %d %f %f %f %f %d %d');
-%                         if length(t) < 15
-%                             %This means there are misssing data. Either the
-%                             %start or end point of the saccade is missing.
-%                             if length(t) == 11
-%                                 t = sscanf(line, '%s %s %d %d %f %f %f %s %s %f %f');
-%                             elseif length(t) == 9
-%                                 t = sscanf(line, '%s %s %d %d %f %s %s %f %f %f %f');
-%                             end
-%                             t(t==46)=NaN; %Missing data are indicated by periods, which have character code 46
-%                         end
-%                         sacc(Nsacc, :) =t(7:13)';                            
-%                     end                    
-%                 end
-%             end
-
-
-%         elseif strcmp(line(1:3), 'MSG')
-%             %Message                
-%             Nmsg = Nmsg + 1;
-%             nums = sscanf(line, '%s %d'); 
-%             t = nums(4); %Because the first 3 correspond to the letters of 'MSG';
-%             line = sscanf(line, '%s'); %Deblank                
-%             idx = 3+length(num2str(t))+1;
-%             str = line(idx:end);                
-%             msg(Nmsg).time = t;
-%             msg(Nmsg).str = str;
-
-%         elseif ~isempty(sscanf(line, '%f'))
-%             %Sample
-%             Nsamp = Nsamp + 1;
-%             nums = sscanf(line, '%f');
-%             time(Nsamp) = nums(1);            
-%             if length(nums) > 1                
-%                 gaze(Nsamp, :) = nums(2:3)';                
-%             else
-%                 %No gaze information
-%                 gaze(Nsamp, :) = nan(1, 2);
-%             end
-%         end        
-%     end    
-%     line = fgetl(fid);    
-    
-%     if line == -1, LastLine = true; end    
-%     if isempty(line), LastLine = false; end
-%     if LastLine, break, end
-%     if l_idx > 0 && ~mod(l_idx, 1000)
-%         fprintf(['Line: ', num2str(l_idx), ', Nfix ', num2str(Nfix), ', Nsacc ', num2str(Nsacc), ', Nblink: ', num2str(Nblink), ' \n']); 
-%     end
-% end
-
-% fclose(fid);
-
-% if ~LastLine
-%     warning(['Last line in file wasn''t reached after scanning the specified ', num2str(Nlines), ' lines.'])
-% end
-
-% %Crop variables
-% msg(Nmsg+1:end) = [];
-% time(Nsamp+1:end) = [];
-% gaze(Nsamp+1:end, :) = [];
-% fix(Nfix+1:end, :) = [];
-% blink(Nblink+1:end, :) = [];
-% sacc(Nsacc+1:end, :) = [];
-
-% %Generate logical arrays 
-% fixInd = time < 0;
-% saccInd = time < 0;
-% blinkInd = time < 0;
-% for fix_idx = 1:Nfix    
-%     fixInd(time>=fix(fix_idx,1) & time<=fix(fix_idx,2)) = 1;
-% end
-% for sacc_idx = 1:Nsacc
-%     saccInd(time>=sacc(sacc_idx,1) & time<=sacc(sacc_idx,2)) = 1;        
-% end
-% for blink_idx = 1:Nblink
-%     blinkInd(time>=blink(blink_idx,1) & time<=blink(blink_idx,2)) = 1;            
-% end
-
-% catch ME
-%     rand;
-%     rethrow(ME);
-% end
-
-
-% if nargout == 0
-%     save(outfile, 'time', 'gaze', 'fix', 'sacc', 'blink', 'msg', 'fixInd', 'saccInd', 'blinkInd', 'Nmsg', 'Nblink', 'Nfix', 'Nsacc', 'SampleRate', 'Resolution');    
-% else
-%     EyeData.time = time;
-%     EyeData.gaze = gaze;
-%     EyeData.fix = fix;
-%     EyeData.sacc = sacc;
-%     EyeData.blink = blink;
-%     EyeData.msg = msg;
-%     EyeData.fixInd = fixInd;
-%     EyeData.saccInd = saccInd;
-%     EyeData.blinkInd = blinkInd;
-%     EyeData.Nmsg = Nmsg;
-%     EyeData.Nblink = Nblink;
-%     EyeData.Nsacc = Nsacc;
-%     EyeData.SampleRate = SampleRate;
-% end
-
-% end
 
 end
 
