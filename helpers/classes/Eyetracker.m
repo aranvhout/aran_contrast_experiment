@@ -102,15 +102,6 @@ function endRun(obj, filepath)
 
     Eyelink('OpenFile', obj.tmpFilename);
     Eyelink('StartRecording');
-
-    % transfer edf to asc file
-    % fprintf('\nStart transferring EDF file to ASCII...');
-    % [~, cmdout] = unix(['edf2asc -p ', p.savepath, ' ' fullfile(p.savepath, [p.filename, '.edf'])]);
-    % if contains(cmdout, 'Converted successfully')
-    %     fprintf('Converted sucessfully.');
-    % else
-    %     fprintf('\nWarning: edf file maybe corrupt or not properly transferred.\n');
-    % end
 end
 
 

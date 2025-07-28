@@ -11,6 +11,7 @@ close all
 rootFolder = 'data';
 baseFolder = 'match';
 fileSuffix = 'match.mat';
+eyetrackerSuffix = 'ET.edf';
 projectName = 'selfTesting';
 ppN = 1;
 
@@ -33,6 +34,21 @@ end
 
 T = joinTables(tInfo);  % Join all tInfo tables into one
 respTable = joinTables(respInfo);  % Join all response tables into one
+
+
+%% CONVERT EYETRACKING DATA TO .ASC
+eyetrackerFilePaths = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN).allPathsInSubject();
+
+for path = eyetrackerFilePaths
+    [t1, cmdout] = unix(['edf2asc -p ', 'test', ' ' char(path)]);
+end
+
+% Convert to .asc format
+% if contains(cmdout, 'Converted successfully')
+%     fprintf('Converted sucessfully.');
+% else
+%     fprintf('\nWarning: edf file maybe corrupt or not properly transferred.\n');
+% end
 
 
 %% MANIPULATE TABLES AND SAVE TO CSVs

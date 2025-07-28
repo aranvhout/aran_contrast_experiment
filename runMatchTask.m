@@ -4,7 +4,7 @@ arguments
     eyetracker;                                             % Eyetracker object
     fileHandler;                                            % File handler object
     RT (1,1) double {mustBePositive};                       % Reward threshold for the run
-    runNumber (1,1) double {mustBePositive};                   % Run number
+    runNumber (1,1) double {mustBePositive};                % Run number
 end
 
 %% Set up parameters
@@ -61,6 +61,7 @@ end
 tInfo = table(); nT = g.nTrialsInRun;               % Number of trials
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(runNumber, nT, 1);              % Run number
+tInfo.rewardThreshold = repmat(RT, nT, 1);          % Reward threshold (degrees)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
@@ -69,9 +70,6 @@ tInfo.stimContrast = repmat(s.stimContrast, nT, 1);
 tInfo.stimOnsetErrors = NaN(nT, 1);
 tInfo.stimOffsetErrors = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
-
-% For now, reward threshold just picks a random value for the whole run
-tInfo.rewardThreshold = repmat(RT, nT, 1); % reward threshold (degrees)
 
 % Response variables
 tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the response line
