@@ -68,6 +68,15 @@ if ~exist(outFolder, 'dir')
     end
 end
 
+% Get filepaths in outfolder
+files = dir(fullfile(outFolder, '**', '*'));
+files = files(~[files.isdir]);
+paths = string(fullfile({files.folder}, {files.name}));
+
+test = EyeImport(char(paths(1)));
+a =2 
+b =3
+
 
 
 %% MANIPULATE TABLES AND SAVE TO CSVs
