@@ -15,6 +15,8 @@ eyetrackerSuffix = 'ET.edf';
 projectName = 'selfTesting';
 ppN = 1;
 
+saveFolder = 'raw';
+
 
 %% TRY NEW METHOD OF ACCESSING TABLES
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
@@ -37,18 +39,30 @@ respTable = joinTables(respInfo);  % Join all response tables into one
 
 
 %% CONVERT EYETRACKING DATA TO .ASC
-eyetrackerFilePaths = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN).allPathsInSubject();
+% Warning - if the file already exists, it seems that this script runs forever
+eyetrackerHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN);
+eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
+
+outFolder = fullfile(rootFolder, projectName, saveFolder, 'asc-ET');
+if ~exist(outFolder, 'dir'); mkdir(outFolder); end
 
 for path = eyetrackerFilePaths
-    [t1, cmdout] = unix(['edf2asc -p ', 'test', ' ' char(path)]);
+    % Get the subject, sesion and run number from the file path
+    [~, name, ~] = fileparts(path);
+    tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
+    codes = [tokens{:}];
+    idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
+    
+    % Run the conversion command (must have edf2asc.exe installed and in PATH)
+    [~, cmdout] = unix(['edf2asc -p ', outFolder, ' ', char(path)]);
+
+    if contains(cmdout, 'Converted successfully')
+        fprintf([idStr, ' converted sucessfully.\n']);
+    else
+        fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
+    end
 end
 
-% Convert to .asc format
-% if contains(cmdout, 'Converted successfully')
-%     fprintf('Converted sucessfully.');
-% else
-%     fprintf('\nWarning: edf file maybe corrupt or not properly transferred.\n');
-% end
 
 
 %% MANIPULATE TABLES AND SAVE TO CSVs
@@ -65,8 +79,8 @@ T = T(:, [{'runN', 'trialN'}, setdiff(T.Properties.VariableNames, {'runN', 'tria
 % Generate the path using the raw folder and filename
 
 % Write table to CSV
-writetable(T, fullfile(rootFolder, projectName, 'raw', tFilename));
-writetable(respTable, fullfile(rootFolder, projectName, 'raw', respFilename));
+writetable(T, fullfile(rootFolder, projectName, saveFolder, tFilename));
+writetable(respTable, fullfile(rootFolder, projectName, saveFolder, respFilename));
 end
 
 function T = joinTables(data)
