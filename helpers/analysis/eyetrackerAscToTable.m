@@ -24,6 +24,7 @@ end
 % CHECK THESE ARE PASSED AS MESSAGES TO EYELINK BY YOUR EXPERIMENT SCRIPT
 gazeCoordsID = "GAZE_COORDS";
 startRunID = "SESSION_STARTED";
+endRunID = "SESSION_ENDED";
 
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
@@ -56,17 +57,17 @@ fclose(fid);
 % This takes longest of all scan operations
 fprintf('\nExtracting raw gaze positions...');
 
-% Find the line containing the start of the run
-runStartLine = -1;
+% Initialise indices for the run start and end lines in the RAW data
+rawRunStartLine = -1;  
 
 % Iterate through the lines and extract the gaze lines into a (n, 4) matrix
 n = numel(rawData);
-gazeInfo = nan(n, 4);
+gazeInfo = nan(n, 4);  % time, gazeX, gazeY, pupilSize
 gazeInfoIdxs = false(n, 1);  % Logical array to keep track of lines with gaze data
 for i = 1:n
-    % Check for the run start line
-    if runStartLine == -1
-        if contains(rawData{i}, startRunID); runStartLine = i; end
+    % Skip before the run start line has been found
+    if rawRunStartLine == -1
+        if contains(rawData{i}, startRunID); rawRunStartLine = i; end
         continue;
     end
 
@@ -76,10 +77,11 @@ for i = 1:n
     gazeInfoIdxs(i) = true;  % Mark this line as containing gaze data
     gazeInfo(i, 1:numel(vals)) = vals;  % Store the values in the gazeInfo matrix
 end
+% Remove invalid indices - but first we have to shift start and end lines
 gazeInfo = gazeInfo(gazeInfoIdxs, :);  % remove invalid indices
 
-% Confirm start of run has been found
-if runStartLine == -1; error('No run start line found in the file. Please check the provided ID.'); end
+% Confirm run start/end lines have been found
+if rawRunStartLine == -1; error('No run start line found in the file. Please check the provided ID.'); end
 
 
 %% Parse Header
@@ -87,6 +89,8 @@ if runStartLine == -1; error('No run start line found in the file. Please check 
 fprintf('\nParsing header information...');
 
 % Remove all lines that don't contain gaze data, so only 'metadata' lines really
+% First we have to shift the start and end lines
+metadataRunStartLine = sum(~gazeInfoIdxs(1:rawRunStartLine));
 metadata = rawData(~gazeInfoIdxs);
 
 % Process gaze coordinates using the provided ID
@@ -96,7 +100,71 @@ dataStruct.resolution = cell2mat(textscan(gazeCoordsLines{1}, '%*s %*d %*s %*f %
 
 % Extract the sample rate from the header (line )
 sampleRateLines = findStrInCellArray(metadata, 'RATE'); % not a message so we can hard code the string
-dataStruct.sampleRate = cell2mat(textscan(sampleRateLines{1}, '%*s %*s %*s %*s %d %*s %*s %*s %*d'));
+dataStruct.sampleRate = cell2mat(textscan(sampleRateLines{1}, '%*s %*s %*s %*s %f %*s %*s %*s %*d'));
+
+
+%% CONSIDER APPLYING HIGH AND LOW PASS FILTERS
+if false
+    % --- APPLY HIGH PASS FILTER ---
+    % PLOT RAW DATA
+    t = tiledlayout(1, 3);
+    time = gazeInfo(:, 1)/dataStruct.sampleRate;
+
+    highpassCutoffHz = 1/100;  % remove any events lasting longer than 100s
+    lowPassCutoffHz = 10;      % remove any events shorter than 0.1s 
+
+    gazeXY = gazeInfo(:, 2:3);
+
+    % PLOT RAWDATA
+    nexttile;
+    plot(time, gazeXY);
+    set(gca, 'Box', 'off')
+    legend({'X', 'Y'}, 'Box', 'off')
+    legend boxoff
+    title(['Raw data'], 'FontSize', 18, 'FontWeight', 'b');
+    xlabel('Time (s)', 'FontSize', 16)
+    ylabel('Gaze Position (pixels)', 'FontSize', 16)
+
+    % To do a highpass filter, we basically take a low pass filter and SUBTRACT IT from the data - very cool!
+    % A low pass filter is functionally just a rolling average, so we calc this and subtract
+    windowSize = round(dataStruct.sampleRate / highpassCutoffHz);
+    gazeXY = gazeXY - movmean(gazeXY, windowSize, 'omitnan');
+
+    % PLOT HIGH PASS
+    nexttile
+    plot(time, gazeXY);
+    set(gca, 'Box', 'off')
+    legend({'X', 'Y'}, 'Box', 'off')
+    legend boxoff
+    title(['Highpass Filtered Data (window size = ', num2str(windowSize), ' s)'], 'FontSize', 18, 'FontWeight', 'b');
+    xlabel('Time (s)', 'FontSize', 16)
+    ylabel('Gaze Position (pixels)', 'FontSize', 16)
+
+    % --- APPLY LOW PASS FILTER ---
+    % This is even simpler than our highpass filter
+    windowSize = round(dataStruct.sampleRate / lowPassCutoffHz);
+    gazeXY = movmean(gazeXY, windowSize, 'omitnan');
+
+    % Now we reinsert the nans
+    gazeXY(any(isnan(gazeInfo(:, 2:3)), 2), :) = NaN;
+
+
+    % PLOT LOW PASS
+    nexttile
+    plot(time, gazeXY);
+    set(gca, 'Box', 'off')
+    legend({'X', 'Y'}, 'Box', 'off')
+    legend boxoff
+    title(['Low-Pass Filtered Data (window size = ', num2str(windowSize), ' s)'], 'FontSize', 18, 'FontWeight', 'b');
+    xlabel('Time (s)', 'FontSize', 16)
+    ylabel('Gaze Position (pixels)', 'FontSize', 16)
+
+end
+
+
+
+
+
 
 
 %% Extract Events
@@ -175,7 +243,7 @@ end
 
 %% EXTRACT MESSAGES
 % Skip header because the messages here are irrelevant
-msgLinesRaw = findStrInCellArray(metadata(runStartLine:end), 'MSG')';
+msgLinesRaw = findStrInCellArray(metadata(metadataRunStartLine:end), 'MSG')';
 msgLines = cellfun(@(X) textscan(X, '%*s %d %[^\n]'), msgLinesRaw, UniformOutput=false);
 
 % Store messages as two arrays of times and msgs, then combine into a table
@@ -191,6 +259,7 @@ dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStru
 % Find the indices of when all messages appear in the table
 % Each message should be matched to a sample time
 % CURRENTLY THIS WILL OVERWRITE IF MULTIPLE MESSAGES HAVE THE EXACT SAME SAMPLE TIME
+runEndIdx = -1;
 msgInfoIdxs = zeros(height(msgTable), 1);
 for mIdx = 1:height(msgTable)
     result = find(gazeInfo(:, 1) == msgTable.time(mIdx));
@@ -199,6 +268,9 @@ for mIdx = 1:height(msgTable)
         continue
     end
     msgInfoIdxs(mIdx) = find(gazeInfo(:, 1) == msgTable.time(mIdx));
+
+    % Store end index so we can crop it
+    if contains(msgTable.message(mIdx), endRunID); runEndIdx = msgInfoIdxs(mIdx); end
 end
 
 % Generate the msgInfo array
@@ -216,6 +288,78 @@ eyeInfoTable = [
     array2table(msgInfo, VariableNames= {'message'})
 ];
 
+% Crop it to the final msgEnd row
+if runEndIdx == -1; error('No run end line found in the file. Please check the provided ID.'); end
+eyeInfoTable = eyeInfoTable(1:runEndIdx, :);
+
+
+
+% %% APPLY THE HIGH PASS FILTER AS REQUESTED
+% %% High-pass filter
+% if p.HPCutOff > 0
+%     % We used to do this in a very slow, memory-heavy way based on matrix
+%     % operations. While these are usually fast in matlab, this is no longer
+%     % true when the matrices involved become very large, and esp. when a
+%     % lot of reshaping (esp. repmat's) is required.
+%     % This new, lean method is optimized in a different way, such that it
+%     % performs the minimum number of computations. It exploits the fact
+%     % that moving averages are correlated over time. That is, the moving
+%     % average at time t is based on the same data as the moving
+%     % average at time t-1, except for 2 data points. This method simply 
+%     % updates the moving average by only computing that difference (and 
+%     % keeping track of the number of (non-NaN) entries in the window).
+     
+%     nsamples = size(gaze, 1);    
+%     filtered_gaze = nan(nsamples,2);    
+%     windowsize = round(p.HPCutOff * D.SampleRate); %Size of window in samples    
+%     if ~mod(windowsize,2), windowsize = windowsize+1; end %Odd window is easier
+    
+% %     deb_estwinsize = nan(nsamples,1);
+% %     deb_actwinsize = nan(nsamples,1);
+        
+%     curr_winsize = windowsize/2+0.5;%First average is based on half a window 
+%     curr_winsize = sum(any(~isnan(gaze(1:curr_winsize, :)),2));    
+%     curr_sum = nansum(gaze(1:windowsize/2+0.5,:)); 
+%     filtered_gaze(1,:) = curr_sum/curr_winsize; 
+    
+% %     deb_estwinsize(1) = curr_winsize;
+% %     deb_actwinsize = sum(~isnan( gaze(1:windowsize/2+0.5, 1)));
+
+%     for i = 2:nsamples        
+%         trailing_ind = i - (windowsize-1)/2; %Index of earliest sample to fall in the window        
+%         leading_ind = i + (windowsize-1)/2; %Index of the latest sample to fall in the window        
+%         if trailing_ind-1 > 0            
+%             if isnan(gaze(trailing_ind-1,1))
+%                 %If the sample we're "leaving behind" was a NaN, this
+%                 %effectively grows our windowsize by 1.
+%                 curr_winsize = curr_winsize+1;                
+%             else
+%                 curr_sum = curr_sum - gaze(trailing_ind-1,:); %Left behind sample no longer contributes to our sum
+%             end            
+%         else
+%             %If the window is not all the way "moved into" the data, that
+%             %means it grows by 1
+%             curr_winsize = curr_winsize+1;
+%         end
+%         if leading_ind <= nsamples
+%             if isnan(gaze(leading_ind, 1))
+%                 %If the new sample is NaN, this reduces the effective window
+%                 %size by 1
+%                 curr_winsize = curr_winsize - 1;
+%             else
+%                 curr_sum = curr_sum + gaze(leading_ind,:);
+%             end
+%         else
+%             %If the window is sliding out of the data, that means it
+%             %shrinks by 1
+%             curr_winsize = curr_winsize-1;
+%         end        
+%         filtered_gaze(i,:) = curr_sum/curr_winsize;
+        
+% %         deb_estwinsize(i) = curr_winsize;
+% %         deb_actwinsize(i) = sum(~isnan( gaze(max(1, trailing_ind):min(nsamples, leading_ind), 1)));
+%     end
+%     newgaze = gaze - filtered_gaze; %Since gaze contains NaNs, they will be retained in newgaze    
 
 end
 

@@ -1,4 +1,4 @@
-function PreProcData = EyePreProc(D, p)
+function PreProcData = EyePreProc(data)
 
 % Preprocesses eyetracking data as imported through EyeImport (i.e.
 % expecting a particular data structure). If D is a string, it is assumed
@@ -21,71 +21,53 @@ function PreProcData = EyePreProc(D, p)
 
 
 %% Initialize
-
 fprintf('\nPreprocessing data...');
 
-if nargin < 2, p = struct; end
-if nargin < 1, error('Must supply input data!'); end
-
-infile = [];
-if ischar(D)
-    infile = D;
-    if exist(infile, 'file')
-        D = load(infile);
-    else
-        error(['File ', D, ' does not exist.']);
-    end
-elseif ~isstruct(D)
-    error('Input "D" must be string or struct.');
-end
 
 %Check if any parameters are unset, and if so, set them to the right
 %default:
 
-defaults = { ...
-    'outfile', []; ...    
-    'HPCutOff', 100; ... %Anything faster than this window (in seconds) will pass through
-    'LPCutOff', 0.1; ... %Anything slower than this window (in seconds) will pass through
-    'MedianCorrect', 1; ...
-    'plot', 0; ...
-    'crop', 1; ...
-    };
-for f_idx = 1:length(defaults)
-    if ~isfield(p, defaults{f_idx, 1}) || isempty(p.(defaults{f_idx, 1}))
-        p.(defaults{f_idx, 1}) = defaults{f_idx, 2};            
-    end        
-end
-
-if isempty(p.outfile) && isempty(infile) && nargout < 1
-    error('No output path specified, and no input path to determine it from.');    
-end
+% defaults = { ...
+%     'outfile', []; ...    
+%     'HPCutOff', 100; ... %Anything faster than this window (in seconds) will pass through
+%     'LPCutOff', 0.1; ... %Anything slower than this window (in seconds) will pass through
+%     'MedianCorrect', 1; ...
+%     'plot', 0; ...
+%     'crop', 1; ...
+%     };
+% for f_idx = 1:length(defaults)
+%     if ~isfield(p, defaults{f_idx, 1}) || isempty(p.(defaults{f_idx, 1}))
+%         p.(defaults{f_idx, 1}) = defaults{f_idx, 2};            
+%     end        
+% end
     
 if p.plot 
     h = figure;
     set(h, 'Position', get(0, 'ScreenSize'));
 end
 
+
 %% Crop
+% CROP CROPS IT TO THE START AND END OF THE RUN, which we've already done
+% if p.crop
+%     idx = find(arrayfun(@(X) ~isempty(strfind(X.str, 'STARTrun')), D.msg), 1, 'first');    
+%     start_time = D.msg(idx).time;
+%     idx = find(arrayfun(@(X) ~isempty(strfind(X.str, 'ENDrun')), D.msg), 1, 'first');
+%     if isempty(idx)
+%         end_time = inf;
+%     else
+%         end_time = D.msg(idx).time;
+%     end
+%     keepInd = D.time >= start_time & D.time <= end_time;
+% else
+%     keepInd = D.time > 0;
+% end
 
-if p.crop
-    idx = find(arrayfun(@(X) ~isempty(strfind(X.str, 'STARTrun')), D.msg), 1, 'first');    
-    start_time = D.msg(idx).time;
-    idx = find(arrayfun(@(X) ~isempty(strfind(X.str, 'ENDrun')), D.msg), 1, 'first');
-    if isempty(idx)
-        end_time = inf;
-    else
-        end_time = D.msg(idx).time;
-    end
-    keepInd = D.time >= start_time & D.time <= end_time;
-else
-    keepInd = D.time > 0;
-end
-
-gaze = D.gaze(keepInd, :);
-time = D.time(keepInd);
-blinkInd = D.blinkInd(keepInd);
-saccInd = D.saccInd(keepInd);
-fixInd = D.fixInd(keepInd);
+% gaze = D.gaze(keepInd, :);
+% time = D.time(keepInd);
+% blinkInd = D.blinkInd(keepInd);
+% saccInd = D.saccInd(keepInd);
+% fixInd = D.fixInd(keepInd);
 
 %% Blink Removal
 % We want to actually remove gazedata from blink epochs here, cause it isn't 
@@ -93,16 +75,21 @@ fixInd = D.fixInd(keepInd);
 % timepoints when the eyes were actually closed will be missing anyway, but
 % here we also remove samples from when the eyes were closing or opening.
 
-gaze(blinkInd,:) = nan; 
+% gaze(blinkInd,:) = nan; 
 
+
+% --- APPLY HIGH PASS FILTER ---
+hpCutoff = 100;
+n = height(data);
+
+
+%% APPLY THE HIGH PASS FILTER AS REQUESTED
 %% High-pass filter
-
 if p.HPCutOff > 0
     % We used to do this in a very slow, memory-heavy way based on matrix
     % operations. While these are usually fast in matlab, this is no longer
     % true when the matrices involved become very large, and esp. when a
     % lot of reshaping (esp. repmat's) is required.
-    %
     % This new, lean method is optimized in a different way, such that it
     % performs the minimum number of computations. It exploits the fact
     % that moving averages are correlated over time. That is, the moving
@@ -163,70 +150,7 @@ if p.HPCutOff > 0
     end
     newgaze = gaze - filtered_gaze; %Since gaze contains NaNs, they will be retained in newgaze    
     
-    
-    if 0
-    % Unfortunately we cannot do this as a single matrix operation because
-    % we would run out of memory. However, doing it all in a for loop over
-    % samples would be very slow. So we need to come up with a clever
-    % hybrid approach where we construct only part of the filter matrix
-    % each time.
-    %
-    % An imporant isight here is that we need to construct as many filters
-    % as there are *output* samples. Thus, each filter matrix that we make
-    % will have as many columns as output samples and as many rows as input
-    % samples. As for the rows, the easiest thing would be to always
-    % include all samples as input, but that's not optimal in terms of
-    % speed as it would require unnecessary calculations. So better would
-    % be to crop the input based on filter size.
-       
-    
-    nsamples = size(gaze, 1);    
-    sums = nan(size(gaze));
-    lengths = nan(size(gaze));
-    
-    windowsize = round(p.HPCutOff * D.SampleRate); %Size of window in samples    
-    ncolumns = round(1e9/(windowsize*10)); %Times 10 creates a safety margin for the number of elements in our matricesn
-    niter = ceil(nsamples/ncolumns);
-        
-    for m_idx = 1:niter
-        
-        outputInd = (m_idx-1)*ncolumns + (1:ncolumns);      
-        
-        if any(outputInd > nsamples)
-            outputInd(outputInd > nsamples) = [];
-            ncolumns = length(outputInd);
-        end        
-                
-        cropstart = max(1, floor(outputInd(1) - windowsize/2)); %The earliest sample that could possibly be inlcuded in a filter
-        cropend = min(nsamples, ceil(outputInd(end) + windowsize/2)); %The last sample that could possibly be inlcuded in a filter
-                
-        inputInd = cropstart:cropend;
-        
-        outputTimes = repmat(time(outputInd)', length(inputInd), 1);
-        inputTimes = repmat(time(inputInd), 1, ncolumns);
-        blinkMat = repmat(blinkInd(inputInd), 1, ncolumns);
-        
-%         tic
-        
-        
-        rawgaze = gaze(inputInd,:);
-        nonangaze = rawgaze;
-        nonangaze(repmat(any(isnan(rawgaze), 2), 1, 2)) = 0; %This is necessary because we want do do a matrix product, which doesn't work with NaNs (as 0 * NaN = NaN);
-        
-        nansamples = repmat(any(isnan(rawgaze), 2), 1, ncolumns); %We have to do this on rawgaze as it still contains NaNs which have been replaced with 0's in nonangaze
-        
-        filters = inputTimes >= outputTimes - windowsize/2 & inputTimes <= outputTimes + windowsize/2 & blinkMat == 0 & nansamples == 0;
-                
-        for i = 1:size(rawgaze, 2)
-            sums(outputInd, i) = nonangaze(:,i)' * filters;                        
-        end
-        lengths(outputInd, :) = repmat(sum(filters, 1)', 1, 2);
-        
-    end        
-    
-    filtered_gaze = sums./lengths;
-    newgaze = gaze - filtered_gaze; %Because we subtract from the original data here, we don't need to explicitly reinsert NaNs for blink samples, because NaN - number = NaN
-    end %Legacy code
+
              
    
     if p.plot
