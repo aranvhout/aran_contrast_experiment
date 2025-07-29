@@ -51,16 +51,15 @@ function obj = startRun(obj, runN)
     Eyelink('OpenFile', obj.tmpFilename);
     Eyelink('StartRecording');
     
-    Eyelink('Message', ['RUN_', sprintf('%03d', runN), '.SESSION_STARTED']);
+    Eyelink('Message', ['RUN-', sprintf('%03d', obj.runNumber), '_RUN-STARTED']);
 end
   
 function shutdown(obj)
     if ~obj.isEyetracking || ~Eyelink('IsConnected'); return; end
 
-    Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.SESSION_ABORTED']);
+    Eyelink('Message', ['RUN-', sprintf('%03d', obj.runNumber), '_EYELINK-ABORTED']);
     if Eyelink('CheckRecording') == 0; Eyelink('StopRecording'); end
     Eyelink('CloseFile');
-    % Eyelink('Command', 'clear_screen 0');  % TODO FIGURE THIS OUT
     Eyelink('Shutdown');
 end
 
@@ -75,7 +74,7 @@ end
 
 function sendMessage(obj, tIdx, message)
     if ~obj.isEyetracking; return; end
-    Eyelink('Message', ['TRIAL_', num2str(tIdx), '.', message]);
+    Eyelink('Message', ['TRIAL-', num2str(tIdx), '_', message]);
 end
 
 function endRun(obj, filepath)
@@ -88,7 +87,7 @@ function endRun(obj, filepath)
 
     % Close file WITHOUT stopping recording
     if ~obj.isEyetracking; return; end
-    Eyelink('Message', ['RUN_', sprintf('%03d', obj.runNumber), '.RUN_ENDED']);
+    Eyelink('Message', ['RUN-', sprintf('%03d', obj.runNumber), '_RUN-ENDED']);
 
     % We stop recording, THEN we close the file, THEN transfer, then start recording again
     % TODO Not sure if this is all necessary - test it once you can live analyse the data
