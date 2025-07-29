@@ -169,7 +169,7 @@ end
 
 %% EXTRACT MESSAGES
 % Skip header because the messages here are irrelevant
-msgLines = findStrInCellArray(metadata(runStartLine+1:end), 'MSG')';
+msgLines = findStrInCellArray(metadata(runStartLine:end), 'MSG')';
 msgLines = cellfun(@(X) textscan(X, '%*s %d %s'), msgLines, UniformOutput=false);
 
 % Store messages as two arrays of times and msgs, then combine into a table

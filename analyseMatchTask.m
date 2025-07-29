@@ -73,7 +73,7 @@ files = dir(fullfile(outFolder, '**', '*'));
 files = files(~[files.isdir]);
 paths = string(fullfile({files.folder}, {files.name}));
 
-test = EyeImport(paths(1), 1);
+test = eyetrackerAscToTable(paths(1), 1);
 a =2 
 b =3
 
