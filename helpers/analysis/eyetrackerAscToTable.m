@@ -1,4 +1,8 @@
-function EyeData = EyeImport(infile)
+function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
+    arguments
+        infile (1, 1) {mustBeText};         % Input file path
+        runN (1, 1) double = -1;            % Run number, defaults to -1 if not specified
+    end
 
 % Read in eyetracking data into a a structure that includes:
 % - Gaze position for each sample, a 2-column matrix (X & Y)
@@ -18,31 +22,26 @@ gazeCoordsID = "GAZE_COORDS";
 startRunID = "SESSION_STARTED";
 
 
-% Output is a structure with information about the eye data and a table containing all the valid datapoints
-% We initialise it here so it's clear what is being passed
-EyeData = struct;
-EyeData.SampleRate = nan;   % Sample rate of the eye tracker
-EyeData.Nmsg = nan;         % Number of messages
-EyeData.Nblink = nan;       % Number of blinks
-EyeData.Nfix = nan;         % Number of fixations (not sure exactly what a fixation is?)
-EyeData.Nsacc = nan;        % Number of saccades made
-EyeData.msg = struct;       % Struct containing `time` (timestamp) and `str` (message content) fields
-EyeData.blink = [];         % Blink events, 3 columns [tStart tEnd dur]
-EyeData.sacc = [];          % Saccade events, 9 columns [tStart Tend Duration Xstart Ystart Xend Yend saccAmplitude peakVelocity]
-EyeData.fix = [];           % Fixation events, 6 columns [tStart tEnd dur avgXPos avgYPos avgPupilSize]
+% Initialise the eventsStruct to store raw info, in case there's any problem with the output table
+dataStruct = struct();
+dataStruct.runN = runN;                 % Store the run number
+dataStruct.resolution = nan;
+dataStruct.sampleRate = nan;
 
-EyeData.time = [];          % Timestamp of each sample
-EyeData.gaze = [];          % Gaze position for each sample, 2 columns (X & Y)
-EyeData.fixInd = [];        % Logical array indicating whether a sample is part of a fixation
-EyeData.saccInd = [];       % Logical array indicating whether a sample is part of a saccade
-EyeData.blinkInd = [];      % Logical array indicating whether a sample is part of a
+dataStruct.fixationsTable = table();     % Fixation events, 6 columns [tStart tEnd dur avgXPos avgYPos avgPupilSize]
+dataStruct.saccadesTable = table();     % Saccade events, 9 columns [tStart Tend Duration Xstart Ystart Xend Yend saccAmplitude peakVelocity]
+dataStruct.blinksTable = table();       % Blink events, 3 columns [tStart tEnd dur]
+dataStruct.messagesTable = table();          % Table of messages, 2 columns [tMessage message]
+
 
 
 %% Read file to cell array
-fprintf(['\n***Importing eyetracker data from ', infile, '***']);
+[~, filename, ~] = fileparts(infile);
+fprintf('\n***Importing eyetracker data from %s ***', filename);
 
 % Open the file and read its contents into a cell array of lines
 % Using a cell array at this stage is the fastest way to read the file
+infile = char(infile);  % Ensure infile is a character array for fopen
 fid = fopen(infile, 'r');
 rawData = textscan(fid, '%s', 'Delimiter', '\n');
 rawData = rawData{1};
@@ -73,12 +72,10 @@ for i = 1:n
     gazeInfoIdxs(i) = true;  % Mark this line as containing gaze data
     gazeInfo(i, 1:numel(vals)) = vals;  % Store the values in the gazeInfo matrix
 end
+gazeInfo = gazeInfo(gazeInfoIdxs, :);  % remove invalid indices
 
 % Confirm start of run has been found
 if runStartLine == -1; error('No run start line found in the file. Please check the provided ID.'); end
-
-% Convert to a table for easier handling
-gazeInfoTable = array2table(gazeInfo(gazeInfoIdxs, :), 'VariableNames', {'time', 'gazeX', 'gazeY', 'pupilSize'});
 
 
 %% Parse Header
@@ -91,11 +88,11 @@ metadata = rawData(~gazeInfoIdxs);
 % Process gaze coordinates using the provided ID
 % We keep only the last two floats, containing the res, and store as vector
 gazeCoordsLines = findStrInCellArray(metadata, gazeCoordsID);
-resolution = cell2mat(textscan(gazeCoordsLines{1}, '%*s %*d %*s %*f %*f %f %f'));
+dataStruct.resolution = cell2mat(textscan(gazeCoordsLines{1}, '%*s %*d %*s %*f %*f %f %f'));
 
 % Extract the sample rate from the header (line )
 sampleRateLines = findStrInCellArray(metadata, 'RATE'); % not a message so we can hard code the string
-sampleRate = cell2mat(textscan(sampleRateLines{1}, '%*s %*s %*s %*s %d %*s %*s %*s %*d'));
+dataStruct.sampleRate = cell2mat(textscan(sampleRateLines{1}, '%*s %*s %*s %*s %d %*s %*s %*s %*d'));
 
 
 %% Extract Events
@@ -108,8 +105,10 @@ fixLines = findStrInCellArray(metadata, 'EFIX');
 
 % Extract the final 6 floats from each line (code at top of file) as matrix
 % Then convert to single matrix, where each row is a fixation
-fix = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f')), fixLines, UniformOutput=false);
-fix = cell2mat(fix');
+fixations = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f')), fixLines, UniformOutput=false);
+fixations = cell2mat(fixations');
+dataStruct.fixationsTable = array2table(fixations, ...
+    VariableNames={'tStart', 'tEnd', 'duration', 'avgXPos', 'avgYPos', 'avgPupilSize'});
 
 
 % --- HANDLE BLINKS ---
@@ -129,7 +128,6 @@ protosaccades = cell2mat(protosaccades');
 % We want to find all blinks that start in between the start and end of these 'proto-saccades'.
 % Note that it is possible for more than 2 blinks to fall within one saccade, if they follow each other rapidly.
 % So discrepancies between the number of blink starts and the number of saccades that are blinks don't necessarily point to a bug.
-
 % Iterate through all protosaccades and check if they overlap with any blink start
 n = height(protosaccades);
 isBlink = false(n, 1);
@@ -142,12 +140,35 @@ end
 
 saccades = protosaccades(~isBlink, :);
 blinks = protosaccades(isBlink, 1:3);  % apparently all blinks register as saccades so we can replace them?
+dataStruct.saccadesTable = array2table(saccades, ...
+    VariableNames={'tStart', 'tEnd', 'duration', 'Xstart', 'Ystart', 'Xend', 'Yend', 'saccAmplitude', 'peakVelocity'});
+dataStruct.blinksTable = array2table(blinks, ...
+    VariableNames={'tStart', 'tEnd', 'duration'});
 
-% -- EXTRACT MESSAGES --
+
+%% -- CALCULATE DURATION OF EVENTS AND MARK IN IDXs --
+% Define array where columns are fixIdxs, saccIdxs, blinkIdxs
+eventInfo = false(height(gazeInfo), 3);
+
+% Iterate through all times in gazeInfo, keeping track of which of each event we're on, and mark with 1 when the event is occuring
+t = gazeInfo(:, 1);
+for fixIdx = 1:height(fixations)    
+    eventInfo(t>=fixations(fixIdx, 1) & t<=fixations(fixIdx, 2), 1) = true;
+end
+for saccadeIdx = 1:height(saccades)
+    eventInfo(t>=saccades(saccadeIdx,1) & t<=saccades(saccadeIdx, 2), 2) = true;        
+end
+for blinkIdx = 1:height(blinks)
+    eventInfo(t>=blinks(blinkIdx, 1) & t<=blinks(blinkIdx, 2), 3) = true;            
+end
+
+
+%% EXTRACT MESSAGES
 % Skip header because the messages here are irrelevant
 msgLines = findStrInCellArray(metadata(runStartLine+1:end), 'MSG')';
 msgLines = cellfun(@(X) textscan(X, '%*s %d %s'), msgLines, UniformOutput=false);
 
+% Store messages as two arrays of times and msgs, then combine into a table
 times = zeros(length(msgLines), 1);
 msgs = strings(length(msgLines), 1);
 for idx = 1:length(msgLines)
@@ -155,26 +176,34 @@ for idx = 1:length(msgLines)
     msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
 end
 msgTable = table(times, msgs, 'VariableNames', {'time', 'message'});
+dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStruct
+
+% Find the indices of when all messages appear in the table
+% Each message should be matched to a sample time
+msgInfoIdxs = zeros(height(msgTable), 1);
+for mIdx = 1:height(msgTable)
+    result = find(gazeInfo(:, 1) == msgTable.time(mIdx));
+    if ~isscalar(result)
+        fprintf('\nMessage %s does not have an associated timestamp in the sequence! Please store the outputted msgTable and manually mark when the message was sent.\n', msgTable.message(mIdx))
+        continue
+    end
+    msgInfoIdxs(mIdx) = find(gazeInfo(:, 1) == msgTable.time(mIdx));
+end
+
+% Generate the msgInfo array
+msgInfo = strings(height(gazeInfo), 1);
+msgInfo(msgInfoIdxs) = msgTable.message;
 
 
-%% Generate logical arrays 
-Nfix = size(fix, 1);
-Nsacc = size(saccades, 1);
-Nblink = size(blinks, 1);
-Nmsg = height(msgTable);
-
-fixInd = time < 0;
-saccInd = time < 0;
-blinkInd = time < 0;
-for fix_idx = 1:Nfix    
-    fixInd(time>=fix(fix_idx,1) & time<=fix(fix_idx,2)) = 1;
-end
-for sacc_idx = 1:Nsacc
-    saccInd(time>=sacc(sacc_idx,1) & time<=sacc(sacc_idx,2)) = 1;        
-end
-for blink_idx = 1:Nblink
-    blinkInd(time>=blink(blink_idx,1) & time<=blink(blink_idx,2)) = 1;            
-end
+%% GENERATE FINAL TABLE AND OUTPUT STRUCTURES
+% We generate our big table by concatenating tables to keep separate variable types
+% If instead we try to concatenate arrays first and then do one call to array2table, it would convert everything back to strings!
+eyeInfoTable = [
+    array2table(runN * ones(height(gazeInfo), 1), VariableNames={'runN'}), ...
+    array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', 'pupilSize'}), ...
+    array2table(eventInfo, VariableNames= {'isFixating', 'isSaccading', 'isBlinking'}), ...
+    array2table(msgInfo, VariableNames= {'message'})
+];
 
 
 end
