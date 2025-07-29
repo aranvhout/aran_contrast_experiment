@@ -1,13 +1,11 @@
 
-function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, subN, sesN, runN)
+function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 % EYETRACKERASCTOTABLE Converts Eyelink .asc files to a table and struct of eye movement data.
 %   [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 %
 %   Inputs:
 %     infile   - Path to the Eyelink .asc file to import.
-%     subN     - Subject number (optional, default: -1).
-%     sesN     - Session number (optional, default: -1).
-%     runN     - Run number (optional, default: -1).
+%     trueRunN - 'True' run number over all sessions, used to identify the run in the output table.
 %
 %   Outputs:
 %     eyeInfoTable - Table indexed by sample time containing gaze samples, event markers, and messages.
@@ -19,9 +17,7 @@ function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, subN, sesN, r
 
 arguments
     infile (1, 1) {mustBeText};         % Input file path
-    subN (1, 1) double = -1;            % Subject number, defaults to -1 if not specified
-    sesN (1, 1) double = -1;            % Session number, defaults to -1 if not specified
-    runN (1, 1) double = -1;            % Run number, defaults to -1 if not specified
+    trueRunN (1, 1) {mustBeNumeric} = 1; % True run number, default is 1
 end
     
 % List of strings related to lines that we are going to extract
@@ -32,9 +28,7 @@ startRunID = "SESSION_STARTED";
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
 dataStruct = struct();
-dataStruct.subN = subN;                 % Store the subject number
-dataStruct.sesN = sesN;                 % Store the session number
-dataStruct.runN = runN;                 % Store the run number
+dataStruct.trueRunN = trueRunN;  % Store the true run number
 dataStruct.resolution = nan;
 dataStruct.sampleRate = nan;
 
@@ -188,7 +182,6 @@ msgLines = cellfun(@(X) textscan(X, '%*s %d %[^\n]'), msgLinesRaw, UniformOutput
 times = zeros(length(msgLines), 1);
 msgs = strings(length(msgLines), 1);
 for idx = 1:length(msgLines)
-    t = msgLines{idx}{1};  % Extract the timestamp
     times(idx) = msgLines{idx}{1};  % Extract the timestamp
     msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
 end
@@ -217,7 +210,7 @@ msgInfo(msgInfoIdxs) = msgTable.message;
 % We generate our big table by concatenating tables to keep separate variable types
 % If instead we try to concatenate arrays first and then do one call to array2table, it would convert everything back to strings!
 eyeInfoTable = [
-    array2table(runN * ones(height(gazeInfo), 1), VariableNames={'runN'}), ...
+    array2table(int8(trueRunN) * ones(height(gazeInfo), 1, 'int8'), VariableNames={'subN'}), ...
     array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', 'pupilSize'}), ...
     array2table(eventInfo, VariableNames= {'isFixating', 'isSaccading', 'isBlinking'}), ...
     array2table(msgInfo, VariableNames= {'message'})
@@ -234,18 +227,5 @@ function [lines, idxs] = findStrInCellArray(cellArray, str)
 
     idxs = cellfun(@(X) ~isempty(X), strfind(cellArray, str));
     lines = cellArray(idxs);
-end
-
-function m = textscanToMatrix(lines, pattern)
-    % Scan every line for the pattern and extract as cell array of cell arrays
-    data = cellfun(@(X) textscan(X, pattern));
-
-    % Replace empty outputs with nan
-    % data = cellfun(@(X), 
-
-
-    % blinkLines = findStrInCellArray(metadata, 'EBLINK');
-    % blinks = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %d %d %d')), blinkLines, UniformOutput=false);
-    % blinks = cell2mat(blinks');
 end
 
