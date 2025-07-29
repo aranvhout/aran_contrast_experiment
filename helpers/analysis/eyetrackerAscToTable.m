@@ -1,21 +1,25 @@
+
 function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
-    arguments
-        infile (1, 1) {mustBeText};         % Input file path
-        runN (1, 1) double = -1;            % Run number, defaults to -1 if not specified
-    end
-
-% Read in eyetracking data into a a structure that includes:
-% - Gaze position for each sample, a 2-column matrix (X & Y)
-% - Timestamp for each sample, a 1-column matrix
-% - Events, i.e. fixations, saccades and blinks
-%   *Fixations: 5 columns [Tstart Tend Duration Xmean Ymean]
-%   *Saccades: 7 columns [Tstart Tend Duration Xstart Ystart Xend Yend]
-%   *Blinks: 3 columns [Tstart Tend Duration]    
-% - Messages, e.g. appearance of stimuli. Here we'll need timestamps as
-% well as messages, so we may need to do this in a struct;
+% EYETRACKERASCTOTABLE Converts Eyelink .asc files to a table and struct of eye movement data.
+%   [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 %
-% If an output variable is specified, then no file will be created.
+%   Inputs:
+%     infile   - Path to the Eyelink .asc file to import.
+%     runN     - Run number (optional, default: -1).
+%
+%   Outputs:
+%     eyeInfoTable - Table indexed by sample time containing gaze samples, event markers, and messages.
+%     dataStruct   - Struct with detailed event tables (fixations, saccades, blinks, messages),
+%                    sample rate, resolution, and run number.
+%
+%   This function parses the .asc file, extracts gaze positions, timestamps, events (fixations,
+%   saccades, blinks), and experimental messages.
 
+arguments
+    infile (1, 1) {mustBeText};         % Input file path
+    runN (1, 1) double = -1;            % Run number, defaults to -1 if not specified
+end
+    
 % List of strings related to lines that we are going to extract
 % CHECK THESE ARE PASSED AS MESSAGES TO EYELINK BY YOUR EXPERIMENT SCRIPT
 gazeCoordsID = "GAZE_COORDS";
