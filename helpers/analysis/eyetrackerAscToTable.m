@@ -1,10 +1,12 @@
 
-function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
+function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, subN, sesN, runN)
 % EYETRACKERASCTOTABLE Converts Eyelink .asc files to a table and struct of eye movement data.
 %   [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 %
 %   Inputs:
 %     infile   - Path to the Eyelink .asc file to import.
+%     subN     - Subject number (optional, default: -1).
+%     sesN     - Session number (optional, default: -1).
 %     runN     - Run number (optional, default: -1).
 %
 %   Outputs:
@@ -17,6 +19,8 @@ function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 
 arguments
     infile (1, 1) {mustBeText};         % Input file path
+    subN (1, 1) double = -1;            % Subject number, defaults to -1 if not specified
+    sesN (1, 1) double = -1;            % Session number, defaults to -1 if not specified
     runN (1, 1) double = -1;            % Run number, defaults to -1 if not specified
 end
     
@@ -28,14 +32,16 @@ startRunID = "SESSION_STARTED";
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
 dataStruct = struct();
+dataStruct.subN = subN;                 % Store the subject number
+dataStruct.sesN = sesN;                 % Store the session number
 dataStruct.runN = runN;                 % Store the run number
 dataStruct.resolution = nan;
 dataStruct.sampleRate = nan;
 
-dataStruct.fixationsTable = table();     % Fixation events, 6 columns [tStart tEnd dur avgXPos avgYPos avgPupilSize]
+dataStruct.fixationsTable = table();    % Fixation events, 6 columns [tStart tEnd dur avgXPos avgYPos avgPupilSize]
 dataStruct.saccadesTable = table();     % Saccade events, 9 columns [tStart Tend Duration Xstart Ystart Xend Yend saccAmplitude peakVelocity]
 dataStruct.blinksTable = table();       % Blink events, 3 columns [tStart tEnd dur]
-dataStruct.messagesTable = table();          % Table of messages, 2 columns [tMessage message]
+dataStruct.messagesTable = table();     % Table of messages, 2 columns [tMessage message]
 
 
 
@@ -105,12 +111,16 @@ fprintf('\nExtracting events...');
 
 % --- HANDLE FIXATIONS ---
 % Find all lines that start with 'EFIX'
-fixLines = findStrInCellArray(metadata, 'EFIX');
+fixationLines = findStrInCellArray(metadata, 'EFIX');
 
-% Extract the final 6 floats from each line (code at top of file) as matrix
+% Empty values are represented with a '.' surrounded by tabs or spaces, so we replace with NaN
+fixationLines = cellfun(@(X) regexprep(X, '[ \t]\.[ \t]', ' NaN '), fixationLines, UniformOutput=false);
+
+% Now we can extract the final 6 floats from each line as matrix
+fixationLines = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f')), fixationLines, UniformOutput=false);
+
 % Then convert to single matrix, where each row is a fixation
-fixations = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f')), fixLines, UniformOutput=false);
-fixations = cell2mat(fixations');
+fixations = cell2mat(fixationLines');
 dataStruct.fixationsTable = array2table(fixations, ...
     VariableNames={'tStart', 'tEnd', 'duration', 'avgXPos', 'avgYPos', 'avgPupilSize'});
 
@@ -118,6 +128,7 @@ dataStruct.fixationsTable = array2table(fixations, ...
 % --- HANDLE BLINKS ---
 % Find all lines that start with 'EBLINK'
 blinkLines = findStrInCellArray(metadata, 'EBLINK');
+blinkLines = cellfun(@(X) regexprep(X, '[ \t]\.[ \t]', ' NaN '), blinkLines, UniformOutput=false);
 blinks = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %d %d %d')), blinkLines, UniformOutput=false);
 blinks = cell2mat(blinks');
 
@@ -125,6 +136,7 @@ blinks = cell2mat(blinks');
 % --- HANDLE SACCADES ---
 % First find all lines that start with 'ESACC'
 saccadeLines = findStrInCellArray(metadata, 'ESACC');
+saccadeLines = cellfun(@(X) regexprep(X, '[ \t]\.[ \t]', ' NaN '), saccadeLines, UniformOutput=false);
 protosaccades = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %f %f %f %f %f %f %f %f %f')), saccadeLines, UniformOutput=false);
 protosaccades = cell2mat(protosaccades');
 
@@ -169,13 +181,14 @@ end
 
 %% EXTRACT MESSAGES
 % Skip header because the messages here are irrelevant
-msgLines = findStrInCellArray(metadata(runStartLine:end), 'MSG')';
-msgLines = cellfun(@(X) textscan(X, '%*s %d %s'), msgLines, UniformOutput=false);
+msgLinesRaw = findStrInCellArray(metadata(runStartLine:end), 'MSG')';
+msgLines = cellfun(@(X) textscan(X, '%*s %d %[^\n]'), msgLinesRaw, UniformOutput=false);
 
 % Store messages as two arrays of times and msgs, then combine into a table
 times = zeros(length(msgLines), 1);
 msgs = strings(length(msgLines), 1);
 for idx = 1:length(msgLines)
+    t = msgLines{idx}{1};  % Extract the timestamp
     times(idx) = msgLines{idx}{1};  % Extract the timestamp
     msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
 end
@@ -184,6 +197,7 @@ dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStru
 
 % Find the indices of when all messages appear in the table
 % Each message should be matched to a sample time
+% CURRENTLY THIS WILL OVERWRITE IF MULTIPLE MESSAGES HAVE THE EXACT SAME SAMPLE TIME
 msgInfoIdxs = zeros(height(msgTable), 1);
 for mIdx = 1:height(msgTable)
     result = find(gazeInfo(:, 1) == msgTable.time(mIdx));
@@ -220,5 +234,18 @@ function [lines, idxs] = findStrInCellArray(cellArray, str)
 
     idxs = cellfun(@(X) ~isempty(X), strfind(cellArray, str));
     lines = cellArray(idxs);
+end
+
+function m = textscanToMatrix(lines, pattern)
+    % Scan every line for the pattern and extract as cell array of cell arrays
+    data = cellfun(@(X) textscan(X, pattern));
+
+    % Replace empty outputs with nan
+    % data = cellfun(@(X), 
+
+
+    % blinkLines = findStrInCellArray(metadata, 'EBLINK');
+    % blinks = cellfun(@(X) cell2mat(textscan(X, '%*s %*s %d %d %d')), blinkLines, UniformOutput=false);
+    % blinks = cell2mat(blinks');
 end
 

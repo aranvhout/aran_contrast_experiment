@@ -114,6 +114,18 @@ methods
         end
     end
 
+    function [subN, sesN, runN] = infoFromFilepath(obj, filepath)
+        arguments
+            obj (1,1) BIDSFileHandler
+            filepath (1,1) string
+        end
+
+        [~, name, ~] = fileparts(filepath);
+        tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
+        codes = str2double([tokens{:}]);
+        subN = codes(1); sesN = codes(2); runN = codes(3);
+    end
+
     % Generate the bids path for a specific file suffix, with optional subject, session, and run numbers
     % If not explcitly provided, uses the object's current subjectN, sessionN, and runN
     function [path] = genPath(obj, v)

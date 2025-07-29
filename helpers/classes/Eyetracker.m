@@ -46,6 +46,11 @@ end
 function obj = startRun(obj, runN)
     if ~obj.isEyetracking; return; end
     obj.runNumber = runN;
+    % Now we open the file to write to and start recording
+    % Will overwrite any existing files, which is what we want
+    Eyelink('OpenFile', obj.tmpFilename);
+    Eyelink('StartRecording');
+    
     Eyelink('Message', ['RUN_', sprintf('%03d', runN), '.SESSION_STARTED']);
 end
   
@@ -99,9 +104,6 @@ function endRun(obj, filepath)
             '\n\n'], obj.tmpFilename, filepath ...
         );
     end
-
-    Eyelink('OpenFile', obj.tmpFilename);
-    Eyelink('StartRecording');
 end
 
 
@@ -168,11 +170,6 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     % screen
     EyelinkDoTrackerSetup(el);
     obj.eyeUsed = Eyelink('EyeAvailable');
-
-    % Now we open the file to write to and start recording
-    % Will overwrite any existing files, which is what we want
-    Eyelink('OpenFile', obj.tmpFilename);
-    Eyelink('StartRecording');
 end
 
 end

@@ -73,9 +73,17 @@ files = dir(fullfile(outFolder, '**', '*'));
 files = files(~[files.isdir]);
 paths = string(fullfile({files.folder}, {files.name}));
 
-test = eyetrackerAscToTable(paths(1), 1);
-a =2 
-b =3
+etT = table();  % Initialise empty table to store all eyetracking data from all files (might be a bit crazy)
+for path = paths
+    [~, ~, runN] = fileHandler.infoFromFilepath(path);
+    etT = [etT; eyetrackerAscToTable(path, runN)];  % Append the table from each file
+    continue;
+end
+
+% Try saving as .csv for now (~100mb)
+[~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetracking.csv')); tFilename = tFilename + ext;
+saveFolder = fullfile(rootFolder, projectName, saveFolder, tFilename);
+writetable(etT, saveFolder);
 
 
 
