@@ -7,7 +7,7 @@ addpath(genpath('helpers'))
 beep off
 close all
 
-ppN = 1;
+ppN = 2;
 rootFolder = 'data';
 baseFolder = '2AFC';
 fileSuffix = '2afc.mat';
@@ -22,8 +22,8 @@ saveData = true;
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 filePaths = fileHandler.allPathsInSubject();
 T = loadDataAsTable(filePaths);
-T.refImage = [];  % remove for now because it takes up too much space
-T.probeImage = [];
+% T.refImage = [];  % remove for now because it takes up too much space
+% T.probeImage = [];
 
 
 %% investigate different contrast level

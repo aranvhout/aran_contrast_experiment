@@ -266,8 +266,8 @@ errors.secondOffsetMisses = sum(tInfo.secondOffsetErrors(:) > 1/d.framerate);
 errors.avgSecondLength = mean(tInfo.secondTruePresentationT(:)) * 1000;  % in ms
 errors.avgSecondLengthError = mean(abs(tInfo.secondTruePresentationT(:)-t.durStim)) * 1000;  % with respect to requested stimulus length
 
-fprintf(['\nReference on- and offsets were missed a total of ', num2str(errors.firstOnsetMisses), ' and ', num2str(errors.firstOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgFirstLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgFirstLengthError, '%3.2f'), ' ms.\n\n']);
-fprintf(['\nReference on- and offsets were missed a total of ', num2str(errors.secondOnsetMisses), ' and ', num2str(errors.secondOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgSecondLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgSecondLengthError, '%3.2f'), ' ms.\n\n']);
+fprintf(['\nFirst stim on- and offsets were missed a total of ', num2str(errors.firstOnsetMisses), ' and ', num2str(errors.firstOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgFirstLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgFirstLengthError, '%3.2f'), ' ms.\n\n']);
+fprintf(['\nSecond stim on- and offsets were missed a total of ', num2str(errors.secondOnsetMisses), ' and ', num2str(errors.secondOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgSecondLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgSecondLengthError, '%3.2f'), ' ms.\n\n']);
 
 
 %% Save data
