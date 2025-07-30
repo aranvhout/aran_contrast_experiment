@@ -1,5 +1,5 @@
 
-function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
+function [eyeInfoTable, msgTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 % EYETRACKERASCTOTABLE Converts Eyelink .asc files to a table and struct of eye movement data.
 %   [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 %
@@ -8,7 +8,7 @@ function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 %     trueRunN - 'True' run number over all sessions, used to identify the run in the output table.
 %
 %   Outputs:
-%     eyeInfoTable - Table indexed by sample time containing gaze samples, event markers, and messages.
+%     eyeInfoTable - Table indexed by sample time containing gaze samples, AUTOMATICLALLY REMOVES ROWS WITHOUT FIXATION AND ROWS CONTAINING SACCADES OR BLINKS.
 %     dataStruct   - Struct with detailed event tables (fixations, saccades, blinks, messages),
 %                    sample rate, resolution, and run number.
 %
@@ -16,15 +16,15 @@ function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 %   saccades, blinks), and experimental messages.
 
 arguments
-    infile (1, 1) {mustBeText};         % Input file path
-    trueRunN (1, 1) {mustBeNumeric} = 1; % True run number, default is 1
+    infile (1, 1) {mustBeText};             % Input file path
+    trueRunN (1, 1) {mustBeNumeric} = 1;    % True run number, default is 1
 end
     
 % List of strings related to lines that we are going to extract
-% CHECK THESE ARE PASSED AS MESSAGES TO EYELINK BY YOUR EXPERIMENT SCRIPT
-gazeCoordsID = "GAZE_COORDS";
+% ENSURE THESE ARE PASSED AS MESSAGES TO EYELINK BY YOUR EXPERIMENT SCRIPT, OR EDIT THEM HERE
+resolutionID = "GAZE_COORDS";
 startRunID = "SESSION_STARTED";
-endRunID = "SESSION_ENDED";
+endRunIDs = [ "SESSION_ENDED", "RUN_ENDED"];
 
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
@@ -39,23 +39,22 @@ dataStruct.blinksTable = table();       % Blink events, 3 columns [tStart tEnd d
 dataStruct.messagesTable = table();     % Table of messages, 2 columns [tMessage message]
 
 
-
 %% Read file to cell array
 [~, filename, ~] = fileparts(infile);
-fprintf('\n***Importing eyetracker data from %s ***', filename);
+fprintf('\nIMPORTING EYETRACKER DATA FROM eyetracker from `%s`', filename);
 
 % Open the file and read its contents into a cell array of lines
 % Using a cell array at this stage is the fastest way to read the file
 infile = char(infile);  % Ensure infile is a character array for fopen
-fid = fopen(infile, 'r');
-rawData = textscan(fid, '%s', 'Delimiter', '\n');
+fileID = fopen(infile, 'r');
+rawData = textscan(fileID, '%s', 'Delimiter', '\n');
 rawData = rawData{1};
-fclose(fid);
+fclose(fileID);
 
 
 %% Extract raw gaze position 
 % This takes longest of all scan operations
-fprintf('\nExtracting raw gaze positions...');
+fprintf('\n Extracting raw gaze positions.');
 
 % Initialise indices for the run start and end lines in the RAW data
 rawRunStartLine = -1;  
@@ -67,7 +66,8 @@ gazeInfoIdxs = false(n, 1);  % Logical array to keep track of lines with gaze da
 for i = 1:n
     % Skip before the run start line has been found
     if rawRunStartLine == -1
-        if contains(rawData{i}, startRunID); rawRunStartLine = i; end
+        if contains(rawData{i}, startRunID)
+            rawRunStartLine = i; end
         continue;
     end
 
@@ -86,7 +86,7 @@ if rawRunStartLine == -1; error('No run start line found in the file. Please che
 
 %% Parse Header
 % From here on, things are sped up as we can remove the lines with raw sample data
-fprintf('\nParsing header information...');
+fprintf('\n Parsing header information.');
 
 % Remove all lines that don't contain gaze data, so only 'metadata' lines really
 % First we have to shift the start and end lines
@@ -95,7 +95,7 @@ metadata = rawData(~gazeInfoIdxs);
 
 % Process gaze coordinates using the provided ID
 % We keep only the last two floats, containing the res, and store as vector
-gazeCoordsLines = findStrInCellArray(metadata, gazeCoordsID);
+gazeCoordsLines = findStrInCellArray(metadata, resolutionID);
 dataStruct.resolution = cell2mat(textscan(gazeCoordsLines{1}, '%*s %*d %*s %*f %*f %f %f'));
 
 % Extract the sample rate from the header (line )
@@ -169,7 +169,7 @@ end
 
 %% Extract Events
 % This is faster as we only have to search through a fraction of the original lines
-fprintf('\nExtracting events...');
+fprintf('\n Extracting events.');
 
 % --- HANDLE FIXATIONS ---
 % Find all lines that start with 'EFIX'
@@ -216,6 +216,7 @@ for sIdx = 1:n
     end
 end
 
+% Calculate the updated saccades and blinks tables and save them
 saccades = protosaccades(~isBlink, :);
 blinks = protosaccades(isBlink, 1:3);  % apparently all blinks register as saccades so we can replace them?
 dataStruct.saccadesTable = array2table(saccades, ...
@@ -224,21 +225,24 @@ dataStruct.blinksTable = array2table(blinks, ...
     VariableNames={'tStart', 'tEnd', 'duration'});
 
 
-%% -- CALCULATE DURATION OF EVENTS AND MARK IN IDXs --
+%% -- EXCLUDE EVENTS FROM THE DATA --
 % Define array where columns are fixIdxs, saccIdxs, blinkIdxs
-eventInfo = false(height(gazeInfo), 3);
+% Assume remove all, then dont remove anything where we have fixation
+idxsToRemove = true(height(gazeInfo), 1);
 
 % Iterate through all times in gazeInfo, keeping track of which of each event we're on, and mark with 1 when the event is occuring
 t = gazeInfo(:, 1);
-for fixIdx = 1:height(fixations)    
-    eventInfo(t>=fixations(fixIdx, 1) & t<=fixations(fixIdx, 2), 1) = true;
+for fixIdx = 1:height(fixations)
+    idxsToRemove(t>=fixations(fixIdx, 1) & t<=fixations(fixIdx, 2), 1) = false;
 end
 for saccadeIdx = 1:height(saccades)
-    eventInfo(t>=saccades(saccadeIdx,1) & t<=saccades(saccadeIdx, 2), 2) = true;        
+    idxsToRemove(t>=saccades(saccadeIdx,1) & t<=saccades(saccadeIdx, 2), 1) = true;        
 end
 for blinkIdx = 1:height(blinks)
-    eventInfo(t>=blinks(blinkIdx, 1) & t<=blinks(blinkIdx, 2), 3) = true;            
+    idxsToRemove(t>=blinks(blinkIdx, 1) & t<=blinks(blinkIdx, 2), 1) = true;            
 end
+
+gazeInfo = gazeInfo(~idxsToRemove, :);  % Remove rows where events are occuring
 
 
 %% EXTRACT MESSAGES
@@ -253,30 +257,22 @@ for idx = 1:length(msgLines)
     times(idx) = msgLines{idx}{1};  % Extract the timestamp
     msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
 end
-msgTable = table(times, msgs, 'VariableNames', {'time', 'message'});
+
+msgTable = table(trueRunN*ones(height(msgs), 1), times, msgs, 'VariableNames', {'runN', 'time', 'message'});
 dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStruct
 
-% Find the indices of when all messages appear in the table
-% Each message should be matched to a sample time
-% CURRENTLY THIS WILL OVERWRITE IF MULTIPLE MESSAGES HAVE THE EXACT SAME SAMPLE TIME
-runEndIdx = -1;
-msgInfoIdxs = zeros(height(msgTable), 1);
-for mIdx = 1:height(msgTable)
-    result = find(gazeInfo(:, 1) == msgTable.time(mIdx));
-    if ~isscalar(result)
-        fprintf('\nMessage %s does not have an associated timestamp in the sequence! Please store the outputted msgTable and manually mark when the message was sent.\n', msgTable.message(mIdx))
-        continue
-    end
-    msgInfoIdxs(mIdx) = find(gazeInfo(:, 1) == msgTable.time(mIdx));
-
-    % Store end index so we can crop it
-    if contains(msgTable.message(mIdx), endRunID); runEndIdx = msgInfoIdxs(mIdx); end
+% Find the time of the final message
+endMsgIdx = false(height(msgTable), 1);
+for i = 1:numel(endRunIDs)
+    endMsgIdx = endMsgIdx | contains(msgTable.message, endRunIDs(i));
 end
 
-% Generate the msgInfo array
-msgInfo = strings(height(gazeInfo), 1);
-msgInfo(msgInfoIdxs) = msgTable.message;
-
+if sum(endMsgIdx) == 0
+    warning('No end run message found in the file. Please check the provided ID. Cannot rmeove data after the end of the run.');
+else
+    endRunTime = msgTable.time(endMsgIdx);
+    gazeInfo = gazeInfo(gazeInfo(:, 1) <= endRunTime, :);  % remove gaze info after the end run message
+end
 
 %% GENERATE FINAL TABLE AND OUTPUT STRUCTURES
 % We generate our big table by concatenating tables to keep separate variable types
@@ -284,83 +280,38 @@ msgInfo(msgInfoIdxs) = msgTable.message;
 eyeInfoTable = [
     array2table(int8(trueRunN) * ones(height(gazeInfo), 1, 'int8'), VariableNames={'runN'}), ...
     array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', 'pupilSize'}), ...
-    array2table(eventInfo, VariableNames= {'isFixating', 'isSaccading', 'isBlinking'}), ...
-    array2table(msgInfo, VariableNames= {'message'})
 ];
 
-% Crop it to the final msgEnd row
-if runEndIdx == -1; error('No run end line found in the file. Please check the provided ID.'); end
-eyeInfoTable = eyeInfoTable(1:runEndIdx, :);
 
+%% Regex patterns for future use
+patterns = {
+    % Gaze pattern [t, gazeX, gazeY, pupilSize]
+    "^(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t\.\.\.";
 
-
-% %% APPLY THE HIGH PASS FILTER AS REQUESTED
-% %% High-pass filter
-% if p.HPCutOff > 0
-%     % We used to do this in a very slow, memory-heavy way based on matrix
-%     % operations. While these are usually fast in matlab, this is no longer
-%     % true when the matrices involved become very large, and esp. when a
-%     % lot of reshaping (esp. repmat's) is required.
-%     % This new, lean method is optimized in a different way, such that it
-%     % performs the minimum number of computations. It exploits the fact
-%     % that moving averages are correlated over time. That is, the moving
-%     % average at time t is based on the same data as the moving
-%     % average at time t-1, except for 2 data points. This method simply 
-%     % updates the moving average by only computing that difference (and 
-%     % keeping track of the number of (non-NaN) entries in the window).
-     
-%     nsamples = size(gaze, 1);    
-%     filtered_gaze = nan(nsamples,2);    
-%     windowsize = round(p.HPCutOff * D.SampleRate); %Size of window in samples    
-%     if ~mod(windowsize,2), windowsize = windowsize+1; end %Odd window is easier
+    % Gaze pattern, INCLUDING FAILED
+    "(\d+)\t +(-?\d*\.\d*)\t +(-?\d*\.\d*)\t +(\d+\.\d+)\t\.\.\.";
     
-% %     deb_estwinsize = nan(nsamples,1);
-% %     deb_actwinsize = nan(nsamples,1);
-        
-%     curr_winsize = windowsize/2+0.5;%First average is based on half a window 
-%     curr_winsize = sum(any(~isnan(gaze(1:curr_winsize, :)),2));    
-%     curr_sum = nansum(gaze(1:windowsize/2+0.5,:)); 
-%     filtered_gaze(1,:) = curr_sum/curr_winsize; 
-    
-% %     deb_estwinsize(1) = curr_winsize;
-% %     deb_actwinsize = sum(~isnan( gaze(1:windowsize/2+0.5, 1)));
+    % Failed gaze pattern, no data recorded
+    "^(\d+)\t   \.\t   \.\t    0\.0\t\.\.\.";
 
-%     for i = 2:nsamples        
-%         trailing_ind = i - (windowsize-1)/2; %Index of earliest sample to fall in the window        
-%         leading_ind = i + (windowsize-1)/2; %Index of the latest sample to fall in the window        
-%         if trailing_ind-1 > 0            
-%             if isnan(gaze(trailing_ind-1,1))
-%                 %If the sample we're "leaving behind" was a NaN, this
-%                 %effectively grows our windowsize by 1.
-%                 curr_winsize = curr_winsize+1;                
-%             else
-%                 curr_sum = curr_sum - gaze(trailing_ind-1,:); %Left behind sample no longer contributes to our sum
-%             end            
-%         else
-%             %If the window is not all the way "moved into" the data, that
-%             %means it grows by 1
-%             curr_winsize = curr_winsize+1;
-%         end
-%         if leading_ind <= nsamples
-%             if isnan(gaze(leading_ind, 1))
-%                 %If the new sample is NaN, this reduces the effective window
-%                 %size by 1
-%                 curr_winsize = curr_winsize - 1;
-%             else
-%                 curr_sum = curr_sum + gaze(leading_ind,:);
-%             end
-%         else
-%             %If the window is sliding out of the data, that means it
-%             %shrinks by 1
-%             curr_winsize = curr_winsize-1;
-%         end        
-%         filtered_gaze(i,:) = curr_sum/curr_winsize;
-        
-% %         deb_estwinsize(i) = curr_winsize;
-% %         deb_actwinsize(i) = sum(~isnan( gaze(max(1, trailing_ind):min(nsamples, leading_ind), 1)));
-%     end
-%     newgaze = gaze - filtered_gaze; %Since gaze contains NaNs, they will be retained in newgaze    
+    % Message pattern [t, msgContents]
+    "^MSG\t(\d+) (.*)";
 
+    % Fixation pattern []
+    "^EFIX (?:L|R) +(\d+)\t(\d+)\t(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+)";
+
+    % Blink pattern
+    "^EBLINK (?:L|R) +(\d+)\t(\d+)\t(\d+)";
+
+    % Saccade pattern
+    "^ESACC (?:L|R) +(\d+)\t(\d+)\t(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t +(\d+)";
+
+    % Resolution pattern
+    "^MSG\t(?:\d+) +" + resolutionID + " +(?:\d+\.\d+) +(?:\d+\.\d+) +(\d+\.\d+) +(\d+\.\d+)";
+
+    % Samples pattern
+    "^(SAMPLES|EVENTS)\tGAZE\t(LEFT|RIGHT)\t(RATE)\t(\d+\.\d+)";
+};
 end
 
 function [lines, idxs] = findStrInCellArray(cellArray, str)
@@ -372,4 +323,5 @@ function [lines, idxs] = findStrInCellArray(cellArray, str)
     idxs = cellfun(@(X) ~isempty(X), strfind(cellArray, str));
     lines = cellArray(idxs);
 end
+
 
