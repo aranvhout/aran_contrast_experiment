@@ -1,5 +1,5 @@
 
-function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
+function [eyeInfoTable, msgTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 % EYETRACKERASCTOTABLE Converts Eyelink .asc files to a table and struct of eye movement data.
 %   [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 %
@@ -8,7 +8,7 @@ function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 %     trueRunN - 'True' run number over all sessions, used to identify the run in the output table.
 %
 %   Outputs:
-%     eyeInfoTable - Table indexed by sample time containing gaze samples, event markers, and messages.
+%     eyeInfoTable - Table indexed by sample time containing gaze samples, AUTOMATICLALLY REMOVES ROWS WITHOUT FIXATION AND ROWS CONTAINING SACCADES OR BLINKS.
 %     dataStruct   - Struct with detailed event tables (fixations, saccades, blinks, messages),
 %                    sample rate, resolution, and run number.
 %
@@ -16,15 +16,15 @@ function [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
 %   saccades, blinks), and experimental messages.
 
 arguments
-    infile (1, 1) {mustBeText};         % Input file path
-    trueRunN (1, 1) {mustBeNumeric} = 1; % True run number, default is 1
+    infile (1, 1) {mustBeText};             % Input file path
+    trueRunN (1, 1) {mustBeNumeric} = 1;    % True run number, default is 1
 end
     
 % List of strings related to lines that we are going to extract
 % ENSURE THESE ARE PASSED AS MESSAGES TO EYELINK BY YOUR EXPERIMENT SCRIPT, OR EDIT THEM HERE
 resolutionID = "GAZE_COORDS";
 startRunID = "SESSION_STARTED";
-endRunID = "SESSION_ENDED";
+endRunIDs = [ "SESSION_ENDED", "RUN_ENDED"];
 
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
@@ -39,58 +39,9 @@ dataStruct.blinksTable = table();       % Blink events, 3 columns [tStart tEnd d
 dataStruct.messagesTable = table();     % Table of messages, 2 columns [tMessage message]
 
 
-%% READ FILE LINE BY LINE
-[~, filename, ~] = fileparts(infile);
-fprintf('\n***Importing eyetracker data from %s ***', filename);
-
-% Open the file and read its contents into a cell array of lines
-% Using a cell array at this stage is the fastest way to read the file
-infile = char(infile);  % Ensure infile is a character array for fopen
-fileID = fopen(infile, 'r');
-if fileID == -1; error('Could not open file: %s. Please check the file path.', infile); end
-cleanupObj = onCleanup(@() fclose(fileID));  % ensure file is closed on function exit
-
-
-% Preallocate data types
-gazeData = {};
-failedSampleCount = 0;
-msgData = {};
-fixationData = {};
-blinkData = {};
-saccadeData = {};
-
-% Read the file line by line with our pattern handlers
-while ~feof(fileID)
-    line = fgetl(fileID);  % one line at a time
-    if isempty(line); continue; end  % skip empty lines
-
-    % Most lines will be gaze lines, so we regex scan for this
-    if ~isempty(regexp(line, "(\d+)\t +(-?\d*\.\d*)\t +(-?\d*\.\d*)\t +(\d+\.\d+)\t\.\.\.", 'once'))
-        % Handle failed gaze lines
-        if contains(line, '.	'); failedSampleCount = failedSampleCount + 1; continue; end
-        gazeData{end+1} = textscan(line, '%d %f %f %f')';
-
-    % Failed gaze lines are also gaze lines, but with no data recorded, so we just keep track of the count
-    % EFIX pattern: EFIX (L|R) start end duration avgX avgY avgPupil
-    elseif startsWith(line, 'EFIX')
-        fixationData{end+1, 1} = textscan(line, 'EFIX %*s %d %d %d %f %f %d');
-    % ESACC pattern: ESACC (L|R) start end dur startX startY endX endY amp peakVel
-    elseif startsWith(line, 'ESACC')
-        saccadeData{end+1, 1} = textscan(line, 'ESACC %*s %d %d %d %f %f %f %f %f %d');
-    % EBLINK pattern: EBLINK (L|R) start end duration
-    elseif startsWith(line, 'EBLINK')
-        blinkData{end+1, 1} = textscan(line, 'EBLINK %*s %d %d %d');
-    elseif startsWith(line, 'MSG')
-        % Message pattern: MSG time content (%q for content with spaces)
-        msgData{end+1, 1} = textscan(line, 'MSG\t%d %q');
-    end
-
-end
-
-
 %% Read file to cell array
 [~, filename, ~] = fileparts(infile);
-fprintf('\n***Importing eyetracker data from %s ***', filename);
+fprintf('\nIMPORTING EYETRACKER DATA FROM eyetracker from `%s`', filename);
 
 % Open the file and read its contents into a cell array of lines
 % Using a cell array at this stage is the fastest way to read the file
@@ -101,40 +52,9 @@ rawData = rawData{1};
 fclose(fileID);
 
 
-%% Mess around with more clearly defining regex expressions
-
-% Predefine all the possible patterns
-
-
-% Iterate through once and assign idxs based on patterns 
-patternIdxs = zeros(height(rawData), 1);
-
-for lineIdx = 1:height(rawData)
-    for pIdx = 1:height(patterns)
-        % use 'once' for maximum speed (only need to know if it matches)
-        if ~isempty(regexp(rawData{lineIdx}, patterns{pIdx}, 'once'))
-            patternIdxs(lineIdx) = pIdx;
-            break;   % break once we find a match
-        end
-    end
-end
-
-parsed = cellfun(@(X) sscanf(X, '%f %f %f %f')', rawData(patternIdxs==1), UniformOutput=false);
-gazeInfo = cell2table(...
-    vertcat(parsed{:}), ...
-    VariableNames=["time", "gazeX", "gazeY", "pupilSize"]...
-);
-msgs = cell2mat(cellfun(@(X) sscanf(X, '%f %f %f %f')', rawData(patternIdxs==1), UniformOutput=false));
-
-
-
-
-%% 
-
-
 %% Extract raw gaze position 
 % This takes longest of all scan operations
-fprintf('\nExtracting raw gaze positions...');
+fprintf('\n Extracting raw gaze positions.');
 
 % Initialise indices for the run start and end lines in the RAW data
 rawRunStartLine = -1;  
@@ -166,7 +86,7 @@ if rawRunStartLine == -1; error('No run start line found in the file. Please che
 
 %% Parse Header
 % From here on, things are sped up as we can remove the lines with raw sample data
-fprintf('\nParsing header information...');
+fprintf('\n Parsing header information.');
 
 % Remove all lines that don't contain gaze data, so only 'metadata' lines really
 % First we have to shift the start and end lines
@@ -249,7 +169,7 @@ end
 
 %% Extract Events
 % This is faster as we only have to search through a fraction of the original lines
-fprintf('\nExtracting events...');
+fprintf('\n Extracting events.');
 
 % --- HANDLE FIXATIONS ---
 % Find all lines that start with 'EFIX'
@@ -296,6 +216,7 @@ for sIdx = 1:n
     end
 end
 
+% Calculate the updated saccades and blinks tables and save them
 saccades = protosaccades(~isBlink, :);
 blinks = protosaccades(isBlink, 1:3);  % apparently all blinks register as saccades so we can replace them?
 dataStruct.saccadesTable = array2table(saccades, ...
@@ -304,21 +225,24 @@ dataStruct.blinksTable = array2table(blinks, ...
     VariableNames={'tStart', 'tEnd', 'duration'});
 
 
-%% -- CALCULATE DURATION OF EVENTS AND MARK IN IDXs --
+%% -- EXCLUDE EVENTS FROM THE DATA --
 % Define array where columns are fixIdxs, saccIdxs, blinkIdxs
-eventInfo = false(height(gazeInfo), 3);
+% Assume remove all, then dont remove anything where we have fixation
+idxsToRemove = true(height(gazeInfo), 1);
 
 % Iterate through all times in gazeInfo, keeping track of which of each event we're on, and mark with 1 when the event is occuring
 t = gazeInfo(:, 1);
-for fixIdx = 1:height(fixations)    
-    eventInfo(t>=fixations(fixIdx, 1) & t<=fixations(fixIdx, 2), 1) = true;
+for fixIdx = 1:height(fixations)
+    idxsToRemove(t>=fixations(fixIdx, 1) & t<=fixations(fixIdx, 2), 1) = false;
 end
 for saccadeIdx = 1:height(saccades)
-    eventInfo(t>=saccades(saccadeIdx,1) & t<=saccades(saccadeIdx, 2), 2) = true;        
+    idxsToRemove(t>=saccades(saccadeIdx,1) & t<=saccades(saccadeIdx, 2), 1) = true;        
 end
 for blinkIdx = 1:height(blinks)
-    eventInfo(t>=blinks(blinkIdx, 1) & t<=blinks(blinkIdx, 2), 3) = true;            
+    idxsToRemove(t>=blinks(blinkIdx, 1) & t<=blinks(blinkIdx, 2), 1) = true;            
 end
+
+gazeInfo = gazeInfo(~idxsToRemove, :);  % Remove rows where events are occuring
 
 
 %% EXTRACT MESSAGES
@@ -333,30 +257,22 @@ for idx = 1:length(msgLines)
     times(idx) = msgLines{idx}{1};  % Extract the timestamp
     msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
 end
-msgTable = table(times, msgs, 'VariableNames', {'time', 'message'});
+
+msgTable = table(trueRunN*ones(height(msgs), 1), times, msgs, 'VariableNames', {'runN', 'time', 'message'});
 dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStruct
 
-% Find the indices of when all messages appear in the table
-% Each message should be matched to a sample time
-% CURRENTLY THIS WILL OVERWRITE IF MULTIPLE MESSAGES HAVE THE EXACT SAME SAMPLE TIME
-runEndIdx = -1;
-msgInfoIdxs = zeros(height(msgTable), 1);
-for mIdx = 1:height(msgTable)
-    result = find(gazeInfo(:, 1) == msgTable.time(mIdx));
-    if ~isscalar(result)
-        fprintf('\nMessage %s does not have an associated timestamp in the sequence! Please store the outputted msgTable and manually mark when the message was sent.\n', msgTable.message(mIdx))
-        continue
-    end
-    msgInfoIdxs(mIdx) = find(gazeInfo(:, 1) == msgTable.time(mIdx));
-
-    % Store end index so we can crop it
-    if contains(msgTable.message(mIdx), endRunID); runEndIdx = msgInfoIdxs(mIdx); end
+% Find the time of the final message
+endMsgIdx = false(height(msgTable), 1);
+for i = 1:numel(endRunIDs)
+    endMsgIdx = endMsgIdx | contains(msgTable.message, endRunIDs(i));
 end
 
-% Generate the msgInfo array
-msgInfo = strings(height(gazeInfo), 1);
-msgInfo(msgInfoIdxs) = msgTable.message;
-
+if sum(endMsgIdx) == 0
+    warning('No end run message found in the file. Please check the provided ID. Cannot rmeove data after the end of the run.');
+else
+    endRunTime = msgTable.time(endMsgIdx);
+    gazeInfo = gazeInfo(gazeInfo(:, 1) <= endRunTime, :);  % remove gaze info after the end run message
+end
 
 %% GENERATE FINAL TABLE AND OUTPUT STRUCTURES
 % We generate our big table by concatenating tables to keep separate variable types
@@ -364,32 +280,14 @@ msgInfo(msgInfoIdxs) = msgTable.message;
 eyeInfoTable = [
     array2table(int8(trueRunN) * ones(height(gazeInfo), 1, 'int8'), VariableNames={'runN'}), ...
     array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', 'pupilSize'}), ...
-    array2table(eventInfo, VariableNames= {'isFixating', 'isSaccading', 'isBlinking'}), ...
-    array2table(msgInfo, VariableNames= {'message'})
 ];
-
-% Crop it to the final msgEnd row
-if runEndIdx == -1; error('No run end line found in the file. Please check the provided ID.'); end
-eyeInfoTable = eyeInfoTable(1:runEndIdx, :); 
-
-end
-
-function [lines, idxs] = findStrInCellArray(cellArray, str)
-    arguments
-        cellArray (1, :) cell;  % Cell array of strings to search
-        str (1, 1) string;  % String to search for
-    end
-
-    idxs = cellfun(@(X) ~isempty(X), strfind(cellArray, str));
-    lines = cellArray(idxs);
-end
 
 
 %% Regex patterns for future use
 patterns = {
     % Gaze pattern [t, gazeX, gazeY, pupilSize]
     "^(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t\.\.\.";
-    
+
     % Gaze pattern, INCLUDING FAILED
     "(\d+)\t +(-?\d*\.\d*)\t +(-?\d*\.\d*)\t +(\d+\.\d+)\t\.\.\.";
     
@@ -414,3 +312,16 @@ patterns = {
     % Samples pattern
     "^(SAMPLES|EVENTS)\tGAZE\t(LEFT|RIGHT)\t(RATE)\t(\d+\.\d+)";
 };
+end
+
+function [lines, idxs] = findStrInCellArray(cellArray, str)
+    arguments
+        cellArray (1, :) cell;  % Cell array of strings to search
+        str (1, 1) string;  % String to search for
+    end
+
+    idxs = cellfun(@(X) ~isempty(X), strfind(cellArray, str));
+    lines = cellArray(idxs);
+end
+
+

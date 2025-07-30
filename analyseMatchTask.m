@@ -74,6 +74,7 @@ files = files(~[files.isdir]);
 paths = string(fullfile({files.folder}, {files.name}));
 
 etT = table();  % Initialise empty table to store all eyetracking data from all files (might be a bit crazy)
+msgT = table();
 % TrueRunN is the max of each run number per session added together
 runsPerSession = [];
 for path = paths
@@ -84,14 +85,21 @@ for path = paths
     runsPerSession(sesN) = max(runsPerSession(sesN), runN);  % Update the maximum run number for this session
     trueRunN = sum(runsPerSession);
 
-    etT = [etT; eyetrackerAscToTable(path, trueRunN)];  % Append the table from each file
+    [newTable, newMsgTble, dataStruct] = eyetrackerAscToTable(path, trueRunN);
+
+    etT = [etT; newTable];  % Append the table from each file
+    msgT = [msgT; newMsgTble];  % Append the table from each file
     continue;
 end
+h5writeTable('bothTables.h5', '/small_table', small_table)
 
 % Save as parquet file with the brotli compression (~20mb file sizes, smaller even than .mat!)
 [~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetracking.parquet')); tFilename = tFilename + ext;
 fullpath = fullfile(rootFolder, projectName, saveFolder, tFilename);
 parquetwrite(fullpath, etT, VariableCompression='brotli')
+
+[~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetrackingMessages.csv')); tFilename = tFilename + ext;
+writetable(msgT, fullfile(rootFolder, projectName, saveFolder, tFilename));
 
 
 
