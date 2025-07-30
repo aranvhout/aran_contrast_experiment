@@ -82,3 +82,37 @@ if plotData
     sgtitle(['Subject ' ppN]);
 end
 
+
+%% EXTRACT EYETRACKING DATA
+extractEdf = false;
+eyetrackerSuffix = 'ET-2AFC.edf';
+saveFolder = 'raw';
+
+if extractEdf
+    outFolder = fullfile(rootFolder, projectName, saveFolder, 'asc-ET');
+    % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
+    if ~exist(outFolder, 'dir')
+        mkdir(outFolder)
+
+        eyetrackerHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN);
+        eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
+        
+        % Iterate through each eyetracker file path and write to .asc file
+        for path = eyetrackerFilePaths
+            % Get the subject, sesion and run number from the file path
+            [~, name, ~] = fileparts(path);
+            tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
+            codes = [tokens{:}];
+            idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
+            
+            % Run the conversion command (must have edf2asc.exe installed and in PATH)
+            [~, cmdout] = unix(['edf2asc -p ', outFolder, ' ', char(path)]);
+        
+            if contains(cmdout, 'Converted successfully')
+                fprintf([idStr, ' converted sucessfully.\n']);
+            else
+                fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
+            end
+        end
+    end
+end

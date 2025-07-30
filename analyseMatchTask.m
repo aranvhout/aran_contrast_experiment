@@ -11,9 +11,9 @@ close all
 rootFolder = 'data';
 baseFolder = 'match';
 fileSuffix = 'match.mat';
-eyetrackerSuffix = 'ET.edf';
+eyetrackerSuffix = 'ET-match.edf';
 projectName = 'selfTesting';
-ppN = 1;
+ppN = 2;
 
 saveFolder = 'raw';
 
@@ -41,7 +41,7 @@ respTable = joinTables(respInfo);  % Join all response tables into one
 %% CONVERT EYETRACKING DATA TO .ASC
 % Warning - if the file already exists, it seems that this script runs forever
 
-outFolder = fullfile(rootFolder, projectName, saveFolder, 'asc-ET');
+outFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder, 'asc-ET');
 % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
 if ~exist(outFolder, 'dir')
     mkdir(outFolder)
