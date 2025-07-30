@@ -95,7 +95,7 @@ function endRun(obj, filepath)
     Eyelink('CloseFile');
 
     % Now we get the file from the host PC (log failure)
-    fprintf('\nRetrieving eyetracker data file from host pc...');
+    fprintf('\nRetrieving eyetracker data file from host pc.');
     if Eyelink('ReceiveFile', obj.tmpFilename, char(filepath)) < 0
         error([
             'Transfer of eyetracker file "%s" from Eyelink pc to %s failed!' ...
@@ -103,6 +103,7 @@ function endRun(obj, filepath)
             '\n\n'], obj.tmpFilename, filepath ...
         );
     end
+    fprintf('\nEyelink data retrieved successfully.\n');
 end
 
 

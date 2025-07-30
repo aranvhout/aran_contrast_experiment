@@ -6,7 +6,7 @@ addpath('helpers')
 % --- GENERAL VARIABLES ---
 % Path variables
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
-c.g.projectNameDefault = "selfTesting"; % default project name, used in BIDS filenames
+c.g.projectNameDefault = "exp1Pilot"; % default project name, used in BIDS filenames
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
@@ -39,8 +39,8 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
-
+monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+  
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
