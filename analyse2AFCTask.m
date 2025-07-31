@@ -7,11 +7,11 @@ addpath(genpath('helpers'))
 beep off
 close all
 
-ppN = 2;
+ppN = 1;
 rootFolder = 'data';
 baseFolder = '2AFC';
 fileSuffix = '2afc.mat';
-projectName = 'selfTesting';
+projectName = 'exp1Pilot';
 
 saveSuffix = config().g.fit2AFCSuffix;  % where to save the file to from general settings 
 plotData = true;
