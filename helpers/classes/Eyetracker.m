@@ -68,8 +68,8 @@ function checkConnection(obj, tIdx)
     if ~Eyelink('IsConnected'); error('Eyetracker disconnected.');
     elseif Eyelink('CheckRecording') == -1; error('Eyetracker recording interrupted.'); end
 
-    % Doesn't get into the recording afaik, just shows an informative message on the host pc
-    Eyelink('command', ['record_status_message "Confidence, RUN: ', num2str(obj.runNumber), ', TRIAL: ', num2str(tIdx), '"']);
+    % Doesn't affect the recording, but sends a message that's visible on the tracker PC! 
+    Eyelink('command', ['record_status_message "RUN ', num2str(obj.runNumber), ', TRIAL ', num2str(tIdx), '"']);
 end
 
 function sendMessage(obj, tIdx, message)
