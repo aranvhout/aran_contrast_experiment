@@ -17,25 +17,51 @@ ppN = 2;
 
 saveFolder = 'raw';
 
+% What to save
+saveBehData = false;
+convertToAsc = false;
+writeEyetracking = true;
+
 
 %% TRY NEW METHOD OF ACCESSING TABLES
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
-filePaths = fileHandler.allPathsInSubject();
-nFiles = length(filePaths);
 
-% Initialise objects and get values as a cell array
-tInfo = cell(1, nFiles);
-respInfo = cell(1, nFiles);
-errorInfo = cell(1, nFiles);
-for pathIdx = 1:nFiles
-    tmp = load(filePaths{pathIdx});
-    tInfo{pathIdx} = tmp.tInfo;  % Store tInfo from each file
-    respInfo{pathIdx} = tmp.responseTable;  % Store responseInfo from each
-    errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
+if saveBehData
+    filePaths = fileHandler.allPathsInSubject();
+    nFiles = length(filePaths);
+    % Initialise objects and get values as a cell array
+    tInfo = cell(1, nFiles);
+    respInfo = cell(1, nFiles);
+    errorInfo = cell(1, nFiles);
+    for pathIdx = 1:nFiles
+        tmp = load(filePaths{pathIdx});
+        tInfo{pathIdx} = tmp.tInfo;  % Store tInfo from each file
+        respInfo{pathIdx} = tmp.responseTable;  % Store responseInfo from each
+        errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
+    end
+
+    T = joinTables(tInfo);  % Join all tInfo tables into one
+    respTable = joinTables(respInfo);  % Join all response tables into one
+
+
+    % Manipulate tables and save to .csv
+    % TODO REMOVE THIS: MANIPULTATE TABLE to add in stuff you've changed in the generation script
+    T.stimImage = [];
+    % Need to add in trial numbers and run numbers - 32 runs, 18 trials 
+    T.runN = repelem(1:32, 18)';  % 32 runs, each with 18 trials
+    T.trialN = repmat(1:18, 1, 32)';  % 18 trials per run
+    T = T(:, [{'runN', 'trialN'}, setdiff(T.Properties.VariableNames, {'runN', 'trialN'}, 'stable')]);
+
+    % Generate subject fullpath and take just the filename (and extension)
+    [~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); tFilename = tFilename + ext;
+    [~,respFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='respTable.csv')); respFilename = respFilename + ext;
+    % Generate the path using the raw folder and filename
+
+    % Write table to CSV
+    writetable(T, fullfile(rootFolder, projectName, saveFolder, tFilename));
+    writetable(respTable, fullfile(rootFolder, projectName, saveFolder, respFilename));
+
 end
-
-T = joinTables(tInfo);  % Join all tInfo tables into one
-respTable = joinTables(respInfo);  % Join all response tables into one
 
 
 %% CONVERT EYETRACKING DATA TO .ASC
@@ -43,7 +69,7 @@ respTable = joinTables(respInfo);  % Join all response tables into one
 
 outFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder, 'asc-ET');
 % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
-if ~exist(outFolder, 'dir')
+if ~exist(outFolder, 'dir') && convertToAsc
     mkdir(outFolder)
 
     eyetrackerHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN);
@@ -69,56 +95,40 @@ if ~exist(outFolder, 'dir')
 end
 
 % Get filepaths in outfolder
-files = dir(fullfile(outFolder, '**', '*'));
-files = files(~[files.isdir]);
-paths = string(fullfile({files.folder}, {files.name}));
+if writeEyetracking
+    files = dir(fullfile(outFolder, '**', '*'));
+    files = files(~[files.isdir]);
+    paths = string(fullfile({files.folder}, {files.name}));
 
-etT = table();  % Initialise empty table to store all eyetracking data from all files (might be a bit crazy)
-msgT = table();
-% TrueRunN is the max of each run number per session added together
-runsPerSession = [];
-for path = paths
-    [sesN, runN] = fileHandler.infoFromFilepath(path);
+    etT = table();  % Initialise empty table to store all eyetracking data from all files (might be a bit crazy)
+    msgT = table();
+    % TrueRunN is the max of each run number per session added together
+    runsPerSession = [];
+    for path = paths
+        [~, sesN, runN] = fileHandler.infoFromFilepath(path);
 
-    % Update trueRunN
-    if sesN > length(runsPerSession); runsPerSession = [runsPerSession, runN]; end
-    runsPerSession(sesN) = max(runsPerSession(sesN), runN);  % Update the maximum run number for this session
-    trueRunN = sum(runsPerSession);
+        % Update trueRunN
+        if sesN > length(runsPerSession); runsPerSession = [runsPerSession, runN]; end
+        runsPerSession(sesN) = max(runsPerSession(sesN), runN);  % Update the maximum run number for this session
+        trueRunN = sum(runsPerSession);
 
-    [newTable, newMsgTble, dataStruct] = eyetrackerAscToTable(path, trueRunN);
+        [newTable, newMsgTble, ~] = eyetrackerAscToTable(path, trueRunN);
 
-    etT = [etT; newTable];  % Append the table from each file
-    msgT = [msgT; newMsgTble];  % Append the table from each file
-    continue;
+        etT = [etT; newTable];  % Append the table from each file
+        msgT = [msgT; newMsgTble];  % Append the table from each file
+        continue;
+    end
+
+    % Save as parquet file with the brotli compression (~20mb file sizes, smaller even than .mat!)
+    [~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetracking.parquet')); tFilename = tFilename + ext;
+    fullpath = fullfile(rootFolder, projectName, saveFolder, tFilename);
+    parquetwrite(fullpath, etT, VariableCompression='brotli')
+
+    [~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetrackingMessages.csv')); tFilename = tFilename + ext;
+    writetable(msgT, fullfile(rootFolder, projectName, saveFolder, tFilename));
+
 end
-h5writeTable('bothTables.h5', '/small_table', small_table)
 
-% Save as parquet file with the brotli compression (~20mb file sizes, smaller even than .mat!)
-[~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetracking.parquet')); tFilename = tFilename + ext;
-fullpath = fullfile(rootFolder, projectName, saveFolder, tFilename);
-parquetwrite(fullpath, etT, VariableCompression='brotli')
-
-[~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetrackingMessages.csv')); tFilename = tFilename + ext;
-writetable(msgT, fullfile(rootFolder, projectName, saveFolder, tFilename));
-
-
-
-%% MANIPULATE TABLES AND SAVE TO CSVs
-% TODO REMOVE THIS: MANIPULTATE TABLE to add in stuff you've changed in the generation script
-T.stimImage = [];
-% Need to add in trial numbers and run numbers - 32 runs, 18 trials 
-T.runN = repelem(1:32, 18)';  % 32 runs, each with 18 trials
-T.trialN = repmat(1:18, 1, 32)';  % 18 trials per run
-T = T(:, [{'runN', 'trialN'}, setdiff(T.Properties.VariableNames, {'runN', 'trialN'}, 'stable')]);
-
-% Generate subject fullpath and take just the filename (and extension)
-[~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); tFilename = tFilename + ext;
-[~,respFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='respTable.csv')); respFilename = respFilename + ext;
-% Generate the path using the raw folder and filename
-
-% Write table to CSV
-writetable(T, fullfile(rootFolder, projectName, saveFolder, tFilename));
-writetable(respTable, fullfile(rootFolder, projectName, saveFolder, respFilename));
 end
 
 function T = joinTables(data)

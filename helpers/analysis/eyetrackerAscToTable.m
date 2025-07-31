@@ -23,8 +23,8 @@ end
 % List of strings related to lines that we are going to extract
 % ENSURE THESE ARE PASSED AS MESSAGES TO EYELINK BY YOUR EXPERIMENT SCRIPT, OR EDIT THEM HERE
 resolutionID = "GAZE_COORDS";
-startRunID = "SESSION_STARTED";
-endRunIDs = [ "SESSION_ENDED", "RUN_ENDED"];
+startRunID = "RUN-STARTED";
+endRunIDs = "RUN-ENDED";
 
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
