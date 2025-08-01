@@ -25,11 +25,12 @@ end
 resolutionID = "GAZE_COORDS";
 startRunID = "RUN-STARTED";
 endRunIDs = "RUN-ENDED";
+runNumberID = "RUN-%02d";  % format string to extract the run number from the message
 
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
 dataStruct = struct();
-dataStruct.trueRunN = trueRunN;  % Store the true run number
+dataStruct.trueRunN = nan;  % Store the true run number
 dataStruct.resolution = nan;
 dataStruct.sampleRate = nan;
 
@@ -101,70 +102,6 @@ dataStruct.resolution = cell2mat(textscan(gazeCoordsLines{1}, '%*s %*d %*s %*f %
 % Extract the sample rate from the header (line )
 sampleRateLines = findStrInCellArray(metadata, 'RATE'); % not a message so we can hard code the string
 dataStruct.sampleRate = cell2mat(textscan(sampleRateLines{1}, '%*s %*s %*s %*s %f %*s %*s %*s %*d'));
-
-
-%% CONSIDER APPLYING HIGH AND LOW PASS FILTERS
-if false
-    % --- APPLY HIGH PASS FILTER ---
-    % PLOT RAW DATA
-    t = tiledlayout(1, 3);
-    time = gazeInfo(:, 1)/dataStruct.sampleRate;
-
-    highpassCutoffHz = 1/100;  % remove any events lasting longer than 100s
-    lowPassCutoffHz = 10;      % remove any events shorter than 0.1s 
-
-    gazeXY = gazeInfo(:, 2:3);
-
-    % PLOT RAWDATA
-    nexttile;
-    plot(time, gazeXY);
-    set(gca, 'Box', 'off')
-    legend({'X', 'Y'}, 'Box', 'off')
-    legend boxoff
-    title(['Raw data'], 'FontSize', 18, 'FontWeight', 'b');
-    xlabel('Time (s)', 'FontSize', 16)
-    ylabel('Gaze Position (pixels)', 'FontSize', 16)
-
-    % To do a highpass filter, we basically take a low pass filter and SUBTRACT IT from the data - very cool!
-    % A low pass filter is functionally just a rolling average, so we calc this and subtract
-    windowSize = round(dataStruct.sampleRate / highpassCutoffHz);
-    gazeXY = gazeXY - movmean(gazeXY, windowSize, 'omitnan');
-
-    % PLOT HIGH PASS
-    nexttile
-    plot(time, gazeXY);
-    set(gca, 'Box', 'off')
-    legend({'X', 'Y'}, 'Box', 'off')
-    legend boxoff
-    title(['Highpass Filtered Data (window size = ', num2str(windowSize), ' s)'], 'FontSize', 18, 'FontWeight', 'b');
-    xlabel('Time (s)', 'FontSize', 16)
-    ylabel('Gaze Position (pixels)', 'FontSize', 16)
-
-    % --- APPLY LOW PASS FILTER ---
-    % This is even simpler than our highpass filter
-    windowSize = round(dataStruct.sampleRate / lowPassCutoffHz);
-    gazeXY = movmean(gazeXY, windowSize, 'omitnan');
-
-    % Now we reinsert the nans
-    gazeXY(any(isnan(gazeInfo(:, 2:3)), 2), :) = NaN;
-
-
-    % PLOT LOW PASS
-    nexttile
-    plot(time, gazeXY);
-    set(gca, 'Box', 'off')
-    legend({'X', 'Y'}, 'Box', 'off')
-    legend boxoff
-    title(['Low-Pass Filtered Data (window size = ', num2str(windowSize), ' s)'], 'FontSize', 18, 'FontWeight', 'b');
-    xlabel('Time (s)', 'FontSize', 16)
-    ylabel('Gaze Position (pixels)', 'FontSize', 16)
-
-end
-
-
-
-
-
 
 
 %% Extract Events
@@ -258,7 +195,7 @@ for idx = 1:length(msgLines)
     msgs(idx) = msgLines{idx}{2}{1};  % Extract the message string
 end
 
-msgTable = table(trueRunN*ones(height(msgs), 1), times, msgs, 'VariableNames', {'runN', 'time', 'message'});
+msgTable = table(times, msgs, 'VariableNames', {'time', 'message'});
 dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStruct
 
 % Find the time of the final message
@@ -277,10 +214,7 @@ end
 %% GENERATE FINAL TABLE AND OUTPUT STRUCTURES
 % We generate our big table by concatenating tables to keep separate variable types
 % If instead we try to concatenate arrays first and then do one call to array2table, it would convert everything back to strings!
-eyeInfoTable = [
-    array2table(int8(trueRunN) * ones(height(gazeInfo), 1, 'int8'), VariableNames={'runN'}), ...
-    array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', 'pupilSize'}), ...
-];
+eyeInfoTable = array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', 'pupilSize'});
 
 
 %% Regex patterns for future use

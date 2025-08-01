@@ -167,11 +167,11 @@ for tIdx = 1 : nT
     % t.onsetCue is negative, so we're still within the previous inter-trial-interval at this point
     Screen('DrawTexture', windowID, flashTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash);
-    eyetracker.sendMessage(tIdx, 'FLASH-START')
+    eyetracker.sendMessage('FLASH-START', tIdx)
     
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
-    eyetracker.sendMessage(tIdx, 'FLASH-END')
+    eyetracker.sendMessage('FLASH-END', tIdx)
     
     
     %% Present stimulus
@@ -184,7 +184,7 @@ for tIdx = 1 : nT
         if firstFlip
             stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
             absStimFrametimes = stimOnsetTime + relStimFrametimes;
-            eyetracker.sendMessage(tIdx, 'STIMULUS-START'); % Send message to eyetracker
+            eyetracker.sendMessage('STIMULUS-START', tIdx); % Send message to eyetracker
             firstFlip = false;
         else
             Screen('Flip', windowID, absStimFrametimes(frameIdx));
@@ -199,7 +199,7 @@ for tIdx = 1 : nT
     
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
-    eyetracker.sendMessage(tIdx, 'STIMULUS-END');
+    eyetracker.sendMessage('STIMULUS-END', tIdx);
 
     % Compute actual stimulus length and stimulus errors
     tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
@@ -212,7 +212,7 @@ for tIdx = 1 : nT
     orientation = tr.initialResponseVal;  % Initialise in case response time set to 0
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     tPreviousFlip = Screen('Flip', windowID, tr.responseOnset - 1/d.framerate);
-    eyetracker.sendMessage(tIdx, 'RESPONSE-START'); % Send message to eyetracker
+    eyetracker.sendMessage('RESPONSE-START', tIdx); % Send message to eyetracker
     
     % Main while loop (once per frame) to get responses
     while (tPreviousFlip + 1/d.framerate) < tr.responseOffset
@@ -228,7 +228,7 @@ for tIdx = 1 : nT
         tPreviousFlip = Screen('Flip', windowID);
         if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
     end
-    eyetracker.sendMessage(tIdx, 'RESPONSE-END'); % Send message to eyetracker
+    eyetracker.sendMessage('RESPONSE-END', tIdx); % Send message to eyetracker
         
     % Record the final response
     % If key was still pressed down, record response timeout
@@ -250,7 +250,7 @@ for tIdx = 1 : nT
         % Flip frame BEFORE confidence response to get timing
         % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
         % This means the eyetracker message will be one frame out, but that's fine
-        eyetracker.sendMessage(tIdx, 'CONFIDENCE-START'); % Send message to eyetracker
+        eyetracker.sendMessage('CONFIDENCE-START', tIdx); % Send message to eyetracker
 
         % Main while loop to get confidence response
         while (tPreviousFlip + 1/d.framerate) < tr.confOffset
@@ -268,7 +268,7 @@ for tIdx = 1 : nT
             if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
         end
         
-        eyetracker.sendMessage(tIdx, 'CONFIDENCE-END');
+        eyetracker.sendMessage('CONFIDENCE-END', tIdx);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
         Screen('Flip', windowID);
         

@@ -4,7 +4,7 @@
 %   1. Create an instance of the Eyetracker class with et = Eyetracker(params). This will also initialize the eyetracker.
 %   2. Call et.startRun(runN) at the start of each run to set the run number and start recording.
 %   3. At the start of each trial, call et.checkConnection(tIdx) to ensure the eyetracker is connected and recording.
-%   4. Use et.sendMessage(tIdx, message) to send messages to the eyetracker during the trial.
+%   4. Use et.sendMessage(message, tIdx) to send messages to the eyetracker during the trial.
 %   5. At the end of each run, call et.endRun(filepath) to close the file and transfer the data.
 %   6. Call et.shutdown() to stop recording and close the eyetracker session when the experiment ends, or in 'catch' blocks if an error occurs.
 
@@ -13,7 +13,7 @@ properties
     % Manually set properties
     isEyetracking               % Flag to enable eyetracking. Set this to false and functions can be called as usual without doing anything.
     windowID                    % Window ID flag to draw to
-    runNumber                   % Current run number. Assigned in startRun() method at start of each run
+    runText                     % Current run number text. Assigned in startRun() method at start of each run
     bgColor                     % Background color for the calibration screen
 
     % Automatically assigned properties
@@ -45,19 +45,21 @@ end
 % --- USER METHODS ---
 function obj = startRun(obj, runN)
     if ~obj.isEyetracking; return; end
-    obj.runNumber = runN;
+    obj.runText = sprintf("RUN-%02d", runN);
+
     % Now we open the file to write to and start recording
     % Will overwrite any existing files, which is what we want
     Eyelink('OpenFile', obj.tmpFilename);
     Eyelink('StartRecording');
     
-    Eyelink('Message', ['RUN-', sprintf('%03d', obj.runNumber), '_RUN-STARTED']);
+    % Mod this so it always sends a command too!
+    Eyelink('Message', sprintf("%s_RUN-STARTED", obj.runText))
 end
   
 function shutdown(obj)
     if ~obj.isEyetracking || ~Eyelink('IsConnected'); return; end
+    obj.sendMessage('EYETRACKER-SHUTDOWN');
 
-    Eyelink('Message', ['RUN-', sprintf('%03d', obj.runNumber), '_EYELINK-ABORTED']);
     if Eyelink('CheckRecording') == 0; Eyelink('StopRecording'); end
     Eyelink('CloseFile');
     Eyelink('Shutdown');
@@ -68,13 +70,32 @@ function checkConnection(obj, tIdx)
     if ~Eyelink('IsConnected'); error('Eyetracker disconnected.');
     elseif Eyelink('CheckRecording') == -1; error('Eyetracker recording interrupted.'); end
 
-    % Doesn't affect the recording, but sends a message that's visible on the tracker PC! 
-    Eyelink('command', ['record_status_message "RUN ', num2str(obj.runNumber), ', TRIAL ', num2str(tIdx), '"']);
+    % Doesn't affect the recording, but sends a message that's visible on the tracker PC!
+    obj.sendMessage('CONNECTION-CHECKED', tIdx, true); 
+    
 end
 
-function sendMessage(obj, tIdx, message)
+function sendMessage(obj, message, tIdx, sendCommand)
+    arguments
+        obj (1, 1) Eyetracker
+        message (1, :) char {mustBeTextScalar}  % 
+        tIdx (1, 1) double {mustBeInteger, mustBePositive} = 0  % Trial index, default is 0
+        sendCommand (1, 1) logical = true  % Whether to send the command to the tracker PC
+    end
     if ~obj.isEyetracking; return; end
-    Eyelink('Message', ['TRIAL-', num2str(tIdx), '_', message]);
+
+    % If tIdx is 0, we don't send the trial index in the message
+    if tIdx > 0; msgText = sprintf("%s_TRIAL-%d_%s", obj.runText, tIdx, message);
+    else; msgText = sprintf("%s_%s", obj.runText, message); end
+    
+    % Send the message to the eyelink recording file
+    Eyelink('Message', msgText);
+    
+    % If sendCommand is true, we also send a command that will be visible to the experimenter
+    if sendCommand
+        commandText = sprintf('record_status_message "%s"', msgText);
+        Eyelink('command', commandText);
+    end
 end
 
 function endRun(obj, filepath)
@@ -87,7 +108,7 @@ function endRun(obj, filepath)
 
     % Close file WITHOUT stopping recording
     if ~obj.isEyetracking; return; end
-    Eyelink('Message', ['RUN-', sprintf('%03d', obj.runNumber), '_RUN-ENDED']);
+    obj.sendMessage('RUN-ENDED');
 
     % We stop recording, THEN we close the file, THEN transfer, then start recording again
     % TODO Not sure if this is all necessary - test it once you can live analyse the data
