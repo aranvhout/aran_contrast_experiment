@@ -12,9 +12,9 @@ ppN = 2;
 projectName = 'exp1Pilot';
 
 % What to save
-saveBehData = false;
+saveBehData = true;
 convertToAsc = false;
-writeEyetracking = true;
+writeEyetracking = false;
 
 % Parameters to fetch the data
 rootFolder = 'data';
@@ -27,7 +27,7 @@ fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFol
 
 
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
-
+fileHandler.genPath()
 
 %% TRY NEW METHOD OF ACCESSING TABLES
 if saveBehData
@@ -48,9 +48,8 @@ if saveBehData
     respTable = joinTables(respInfo);  % Join all response tables into one
 
     % Generate subject fullpath and take just the filename (and extension)
-    [~,tFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='raw.csv')); tFilename = tFilename + ext;
-    [~,respFilename,ext] = fileparts(fileHandler.genSubjectPath(suffix='respTable.csv')); respFilename = respFilename + ext;
-    % Generate the path using the raw folder and filename
+    tFilename = fileHandler.genFilepath(depth=2, suffix='match-raw.csv');
+    respFilename = fileHandler.genFilepath(depth=2, suffix='match-respTable.csv');
 
     % Write table to CSV
     if ~exist(fullFolder, 'dir'); mkdir(fullFolder); end
@@ -88,6 +87,42 @@ if ~exist(etFolder, 'dir') && convertToAsc
             fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
         end
     end
+
+
+    %% EXTRACT EYETRACKING DATA
+    % extractEdf = false;
+    % eyetrackerSuffix = 'ET-2AFC.edf';
+    % saveFolder = 'raw';
+
+    % if extractEdf
+    %     outFolder = fullfile(g.rootSavepath, g.projectName, saveFolder, 'asc-ET');
+    %     % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
+    %     if ~exist(outFolder, 'dir')
+    %         mkdir(outFolder)
+
+    %         eyetrackerHandler = BIDSFileHandler(g.rootSavepath, g.folder2AFC, g.projectName, eyetrackerSuffix, subN);
+    %         eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
+            
+    %         % Iterate through each eyetracker file path and write to .asc file
+    %         for path = eyetrackerFilePaths
+    %             % Get the subject, sesion and run number from the file path
+    %             [~, name, ~] = fileparts(path);
+    %             tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
+    %             codes = [tokens{:}];
+    %             idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
+                
+    %             % Run the conversion command (must have edf2asc.exe installed and in PATH)
+    %             [~, cmdout] = unix(['edf2asc -p ', outFolder, ' ', char(path)]);
+            
+    %             if contains(cmdout, 'Converted successfully')
+    %                 fprintf([idStr, ' converted sucessfully.\n']);
+    %             else
+    %                 fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
+    %             end
+    %         end
+    %     end
+    % end
+
 end
 
 % Get filepaths in outfolder
@@ -116,13 +151,11 @@ if writeEyetracking
     end
 
     % Save as parquet file with the brotli compression (~20mb file sizes, smaller even than .mat!)
-    [~, filename, ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetracking.parquet'));
-    fullpath = fullfile(fullFolder, filename + ext);
-    parquetwrite(fullpath, etT, VariableCompression='brotli')
-
-    [~, filename, ext] = fileparts(fileHandler.genSubjectPath(suffix='eyetrackingMessages.csv'));
+    filename = fileHandler.genFilepath(depth=2, suffix='eyetracking.parquet');
+    parquetwrite(fullfile(fullFolder, eyetracking.parquet), etT, VariableCompression='brotli')
+    
+    filename = fileHandler.genFilepath(depth=2, suffix='eyetrackingMessages.csv');
     writetable(msgT, fullfile(fullFolder, filename));
-
 end
 
 end

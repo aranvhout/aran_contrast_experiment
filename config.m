@@ -6,7 +6,10 @@ addpath('helpers')
 % --- GENERAL VARIABLES ---
 % Path variables
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
-c.g.projectNameDefault = "exp1Pilot"; % default project name, used in BIDS filenames
+c.g.projectName = "exp1Pilot"; % default project name, used in BIDS filenames
+
+c.g.folder2AFC = "2AFC"; % folder for 2AFC task data
+c.g.suffix2AFC = "2afc.mat"; % suffix for 2AFC task data files
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers

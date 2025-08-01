@@ -17,7 +17,7 @@ c = config();
 [g, d, t, s, pix, k, conf] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.conf);
 
 % Check if trial duration is valid
-if mod(t.durTrial, g.scanFrequency)
+if g.inScanner && mod(t.durTrial, g.scanFrequency)
     errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
     return;
 end 
@@ -25,7 +25,7 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, 'match', g.projectNameDefault, 'match.mat');
+fileHandler = BIDSFileHandler(g.rootSavepath, 'match', g.projectName, 'match.mat');
 if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
 
 
@@ -89,14 +89,15 @@ eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, tar
 %% Figure out which reward thresholds to use from the 2AFC analysis
 % Generate a run table handling the reward thresholds for each run
 % Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
-runTablePath = fileHandler.genSubjectPath(suffix='matchRunTable.csv');
+runTablePath = fileHandler.genPath(depth=2, suffix='runTable.csv');
 
 if isnumeric(g.RToverride)  % skip loop if we have an RT override
 elseif exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else
     % If the run table does not exist, we generate it from the 2AFC results
-    filepath = fileHandler.genSubjectPath(suffix=g.fit2AFCSuffix);
+    filepath = fileHandler.genPath(depth=2, taskName=g.folder2AFC, suffix=g.fit2AFCSuffix);
+    if ~exist(filepath, 'file'); error('Run table does not exist and no override provided. Please run the 2AFC task first.'); end
     responseSigma = load(filepath, 'sigma').sigma;
 
     % Infer internal sigma from the 2AFC results

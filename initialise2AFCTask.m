@@ -17,12 +17,12 @@ c = config();
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates acc ording to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, '2AFC', g.projectNameDefault, '2afc.mat');
+fileHandler = BIDSFileHandler(g.rootSavepath, g.folder2AFC, g.projectName, g.suffix2AFC);
 if g.showDialogue; fileHandler = fileHandler.initialiseSession(); end  % Launch the new session dialogue
 
 
 %% Load in 2AFC run table or create for each new participant
-runTablePath = fileHandler.genSubjectPath(suffix='2AFCRunTable.csv');
+runTablePath = fileHandler.genPath(depth=2, suffix='runTable.csv');
 if exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else

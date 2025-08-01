@@ -1,30 +1,28 @@
-function analyse2AFCTask()
+function analyse2AFCTask(subN, saveData, plotData)
+arguments
+    subN (1,1) double {mustBeInteger, mustBePositive}
+    saveData (1,1) logical
+    plotData (1,1) logical
+end
+
 %  Plot psychometric curve for a given participant in the 2AFC task
 %  using maximum likelihood estimation (MLE) for the cumulative distribution function (CDF).
 
 %% INITAILISE VARIABLES 
 addpath(genpath('helpers'))
-beep off
-close all
+g = config().g;  % load general settings
 
+
+% Handle eyetracking too
 % TODO put this in a config file, and then streamline this file and load it automatically at the end of initialise2AFC. Have it just generate the figure automatically.
 % Then you can even pass in a filehandler.
 % Then we can move the eyetracking extraction logic in a separate function and call it with a list of files?
 % Talk to Tom about the .JSON and the like documenting the order of operations bascially.
 % Also want to check Luis' 2AFC data and see if it's consistent / i.e. how many no responses did we get?
-ppN = 2;
-rootFolder = 'data';
-baseFolder = '2AFC';
-fileSuffix = '2afc.mat';
-projectName = 'exp1Pilot';
-
-saveSuffix = config().g.fit2AFCSuffix;  % where to save the file to from general settings 
-plotData = true;
-saveData = false;
 
 
 %% LOAD FILEHANDLER and get data
-fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.folder2AFC, g.projectName, g.suffix2AFC, subN);
 filePaths = fileHandler.allPathsInSubject();
 T = loadDataAsTable(filePaths);
 
@@ -39,7 +37,6 @@ nL = length(levels);
 
 % Calculate nCorrect for each level
 isCorrect = (T.isClockwise == T.respClockwise);
-% NOT PLOTTING IN THE RIGHT DIRECTION 
 
 nPerLvl = zeros(nL, 1);
 nCorrectPerLvl = zeros(nL, 1);
@@ -63,7 +60,7 @@ fprintf('95%% CI for sigma: [%.3f, %.3f]\n', sigmaCI(1), sigmaCI(2));
 
 %% Save the results
 if saveData
-    savePath = fileHandler.genSubjectPath(suffix=saveSuffix);
+    savePath = fileHandler.genPath(depth=2, suffix=g.fit2AFCSuffix);
     save(savePath, 'mu', 'sigma', 'sigmaCI', 'MLE', 'levels', 'pClockwise', 'nPerLvl', 'nClockwisePerLvl', 'pCorrect', 'nCorrectPerLvl', 'T');
 end
 
@@ -82,40 +79,7 @@ if plotData
     title(sprintf(...
         'sigma_{fitted} = %.3f, \\mu_{fitted} = %.3f', sigma, mu ...
     ));
-    sgtitle(['Subject ' ppN]);
+    sgtitle(['Subject ' subN]);
 end
 
-
-%% EXTRACT EYETRACKING DATA
-extractEdf = false;
-eyetrackerSuffix = 'ET-2AFC.edf';
-saveFolder = 'raw';
-
-if extractEdf
-    outFolder = fullfile(rootFolder, projectName, saveFolder, 'asc-ET');
-    % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
-    if ~exist(outFolder, 'dir')
-        mkdir(outFolder)
-
-        eyetrackerHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN);
-        eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
-        
-        % Iterate through each eyetracker file path and write to .asc file
-        for path = eyetrackerFilePaths
-            % Get the subject, sesion and run number from the file path
-            [~, name, ~] = fileparts(path);
-            tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
-            codes = [tokens{:}];
-            idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
-            
-            % Run the conversion command (must have edf2asc.exe installed and in PATH)
-            [~, cmdout] = unix(['edf2asc -p ', outFolder, ' ', char(path)]);
-        
-            if contains(cmdout, 'Converted successfully')
-                fprintf([idStr, ' converted sucessfully.\n']);
-            else
-                fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
-            end
-        end
-    end
 end
