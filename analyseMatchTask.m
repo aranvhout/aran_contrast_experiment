@@ -8,8 +8,13 @@ beep off
 close all
 
 % Set participant number and projec name
-ppN = 1;
+ppN = 2;
 projectName = 'exp1Pilot';
+
+% What to save
+saveBehData = false;
+convertToAsc = false;
+writeEyetracking = true;
 
 % Parameters to fetch the data
 rootFolder = 'data';
@@ -19,11 +24,6 @@ eyetrackerSuffix = 'ET.edf';
 
 saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
-
-% What to save
-saveBehData = false;
-convertToAsc = false;
-writeEyetracking = true;
 
 
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);

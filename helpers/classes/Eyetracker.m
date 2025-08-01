@@ -85,7 +85,7 @@ function sendMessage(obj, message, tIdx, sendCommand)
     if ~obj.isEyetracking; return; end
 
     % If tIdx is 0, we don't send the trial index in the message
-    if tIdx > 0; msgText = sprintf("%s_TRIAL-%d_%s", obj.runText, tIdx, message);
+    if tIdx > 0; msgText = sprintf("%s_TRIAL-%02d_%s", obj.runText, tIdx, message);
     else; msgText = sprintf("%s_%s", obj.runText, message); end
     
     % Send the message to the eyelink recording file

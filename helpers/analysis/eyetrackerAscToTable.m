@@ -25,7 +25,7 @@ end
 resolutionID = "GAZE_COORDS";
 startRunID = "RUN-STARTED";
 endRunIDs = "RUN-ENDED";
-runNumberID = "RUN-%02d";  % format string to extract the run number from the message
+runNumberID = "RUN-";  % format string to extract the run number from the message
 
 
 % Initialise the eventsStruct to store raw info, in case there's any problem with the output table
@@ -197,6 +197,24 @@ end
 
 msgTable = table(times, msgs, 'VariableNames', {'time', 'message'});
 dataStruct.messagesTable = msgTable;  % Store the messages table in the dataStruct
+
+% Scan for run number and assign to dataStruct
+for i = 1:numel(msgTable.message)
+    tokens = regexp(msgTable.message{i}, runNumberID + "(\d+)", 'tokens');
+    if isempty(tokens); continue; end  % Skip if no tokens found
+        
+    runN = str2double(tokens{1}{1});
+    dataStruct.trueRunN = runN;
+    break;  % Stop after finding the first occurrence
+end
+
+% TODO remove this for next batch, add run number to all messages
+for i = 1:numel(msgTable.message)
+    if ~contains(msgTable.message{i}, runNumberID)
+        msgTable.message{i} = char(sprintf("%s%02d_%s", runNumberID, runN, msgTable.message{i}));
+    end
+end
+
 
 % Find the time of the final message
 endMsgIdx = false(height(msgTable), 1);
