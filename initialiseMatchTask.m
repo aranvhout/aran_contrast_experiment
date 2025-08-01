@@ -25,7 +25,7 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, 'match', g.projectName, 'match.mat');
+fileHandler = BIDSFileHandler(g.rootSavepath, g.taskNameMatch, g.projectName, g.behSuffix);
 if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
 
 
@@ -91,13 +91,13 @@ eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, tar
 % Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
 runTablePath = fileHandler.genPath(depth=2, suffix='runTable.csv');
 
-if isnumeric(g.RToverride)  % skip loop if we have an RT override
+ if isnumeric(g.RToverride)  % skip loop if we have an RT override
 elseif exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else
     % If the run table does not exist, we generate it from the 2AFC results
-    filepath = fileHandler.genPath(depth=2, taskName=g.folder2AFC, suffix=g.fit2AFCSuffix);
-    if ~exist(filepath, 'file'); error('Run table does not exist and no override provided. Please run the 2AFC task first.'); end
+    filepath = fileHandler.genPath(depth=2, taskName=g.taskName2AFC, suffix=g.fit2AFCSuffix);
+    if ~exist(filepath, 'file'); gracefulQuit(MException('MyComponent:NoRunTable', 'Run table does not exist and no override provided. Please run the 2AFC task first.')); end
     responseSigma = load(filepath, 'sigma').sigma;
 
     % Infer internal sigma from the 2AFC results
@@ -171,7 +171,9 @@ function gracefulQuit(expError)
     ListenChar; ListenChar(0);
 
     % Rethrow any error that occurred
-    if hasError; rethrow(expError); end
+    if ~hasError; return; end
+    if isempty(expError.stack); throw(expError)
+    else; rethrow(expError); end
 end
 
 end

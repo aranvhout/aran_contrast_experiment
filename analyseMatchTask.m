@@ -100,7 +100,7 @@ if ~exist(etFolder, 'dir') && convertToAsc
     %     if ~exist(outFolder, 'dir')
     %         mkdir(outFolder)
 
-    %         eyetrackerHandler = BIDSFileHandler(g.rootSavepath, g.folder2AFC, g.projectName, eyetrackerSuffix, subN);
+    %         eyetrackerHandler = BIDSFileHandler(g.rootSavepath, g.taskName2AFC, g.projectName, eyetrackerSuffix, subN);
     %         eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
             
     %         % Iterate through each eyetracker file path and write to .asc file
@@ -136,7 +136,7 @@ if writeEyetracking
     % TrueRunN is the max of each run number per session added together
     % runsPerSession = [];
     for path = paths
-        % [~, sesN, runN] = fileHandler.infoFromFilepath(path);
+        % [~, sesN, runN] = fileHandler.extract(path);
 
         % Update trueRunN
         % if sesN > length(runsPerSession); runsPerSession = [runsPerSession, runN]; end

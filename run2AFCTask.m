@@ -282,7 +282,7 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'tInfo', 'errors
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
-eyetracker.endRun(fileHandler.genPath(suffix='ET-2AFC.edf'));
+eyetracker.endRun(fileHandler.genPath(suffix='eyetracking.edf'));
 
 % Now we can show the feedback
 % if g.showFeedbackScreen

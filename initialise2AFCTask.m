@@ -17,7 +17,7 @@ c = config();
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates acc ording to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.folder2AFC, g.projectName, g.suffix2AFC);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.taskName2AFC, g.projectName, g.behSuffix);
 if g.showDialogue; fileHandler = fileHandler.initialiseSession(); end  % Launch the new session dialogue
 
 
@@ -61,15 +61,13 @@ ListenChar(2);
 targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
 eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
 
-fileHandler.genPath(suffix='et2AFC.edf')
-
 
 %% Initialise each 2AFC run
 while fileHandler.trueRunN < max(gRunTable.runN)  
     fileHandler = fileHandler.findNextAvailableRun();
-    if fileHandler.trueRunN > max(gRunTable.runN); error('Completed all runs specified in run table.'); end
-
+    
     try
+        if fileHandler.trueRunN > max(gRunTable.runN); fprintf('Completed all runs specified in run table.'); break; end
         runTable = gRunTable(gRunTable.runN == fileHandler.trueRunN, :);
         run2AFCTask({g, d, t2afc, s, pix, k}, eyetracker, fileHandler, runTable);
     catch expError
@@ -81,6 +79,11 @@ end
 gracefulQuit();
 
 
+%% At the end of all runs, we automatically run the analysis script
+calculateSigmaFrom2AFC(fileHandler.subN, false, true)
+
+
+%% Helper functions
 function gracefulQuit()
     % Reload the original lookup table
     try

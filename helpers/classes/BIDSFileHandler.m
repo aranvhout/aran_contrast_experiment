@@ -103,7 +103,7 @@ methods
         end
     end
 
-    function [subN, sesN, runN] = infoFromFilepath(obj, filepath)
+    function [subN, sesN, runN] = extract(obj, filepath)
         arguments
             obj (1,1) BIDSFileHandler
             filepath (1,1) string

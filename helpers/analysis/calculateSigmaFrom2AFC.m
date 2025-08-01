@@ -1,28 +1,18 @@
-function analyse2AFCTask(subN, saveData, plotData)
+function calculateSigmaFrom2AFC(subN, saveData, plotData)
+%  Plot psychometric curve for a given participant in the 2AFC task
+%  using maximum likelihood estimation (MLE) for the cumulative distribution function (CDF).
 arguments
     subN (1,1) double {mustBeInteger, mustBePositive}
     saveData (1,1) logical
     plotData (1,1) logical
 end
 
-%  Plot psychometric curve for a given participant in the 2AFC task
-%  using maximum likelihood estimation (MLE) for the cumulative distribution function (CDF).
-
-%% INITAILISE VARIABLES 
 addpath(genpath('helpers'))
 g = config().g;  % load general settings
 
 
-% Handle eyetracking too
-% TODO put this in a config file, and then streamline this file and load it automatically at the end of initialise2AFC. Have it just generate the figure automatically.
-% Then you can even pass in a filehandler.
-% Then we can move the eyetracking extraction logic in a separate function and call it with a list of files?
-% Talk to Tom about the .JSON and the like documenting the order of operations bascially.
-% Also want to check Luis' 2AFC data and see if it's consistent / i.e. how many no responses did we get?
-
-
 %% LOAD FILEHANDLER and get data
-fileHandler = BIDSFileHandler(g.rootSavepath, g.folder2AFC, g.projectName, g.suffix2AFC, subN);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.taskName2AFC, g.projectName, g.behSuffix, subN);
 filePaths = fileHandler.allPathsInSubject();
 T = loadDataAsTable(filePaths);
 
