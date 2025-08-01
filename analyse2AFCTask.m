@@ -7,7 +7,12 @@ addpath(genpath('helpers'))
 beep off
 close all
 
-ppN = 1;
+% TODO put this in a config file, and then streamline this file and load it automatically at the end of initialise2AFC. Have it just generate the figure automatically.
+% Then you can even pass in a filehandler.
+% Then we can move the eyetracking extraction logic in a separate function and call it with a list of files?
+% Talk to Tom about the .JSON and the like documenting the order of operations bascially.
+% Also want to check Luis' 2AFC data and see if it's consistent / i.e. how many no responses did we get?
+ppN = 2;
 rootFolder = 'data';
 baseFolder = '2AFC';
 fileSuffix = '2afc.mat';
@@ -15,15 +20,13 @@ projectName = 'exp1Pilot';
 
 saveSuffix = config().g.fit2AFCSuffix;  % where to save the file to from general settings 
 plotData = true;
-saveData = true;
+saveData = false;
 
 
 %% LOAD FILEHANDLER and get data
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
 filePaths = fileHandler.allPathsInSubject();
 T = loadDataAsTable(filePaths);
-% T.refImage = [];  % remove for now because it takes up too much space
-% T.probeImage = [];
 
 
 %% investigate different contrast level
@@ -53,7 +56,7 @@ pClockwise = nClockwisePerLvl ./ nPerLvl;
 f0 = [0, 1];  % initial guess for [mu, sigma]
 [params, sigmaCI, MLE] = MLECDF(levels, nClockwisePerLvl, nPerLvl, f0);
 mu = params(1); sigma = params(2);
-
+ 
 fprintf('mle fitted sigma = %.3f, fitted mu = %.3f\n', sigma, mu);
 fprintf('95%% CI for sigma: [%.3f, %.3f]\n', sigmaCI(1), sigmaCI(2));
 
