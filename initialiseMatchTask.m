@@ -57,8 +57,8 @@ ListenChar(2);
 %% OPTIONALLY display feedback directly (for debugging purposes)
 if g.onlyFeedback
     % Example subject, sub, run
-    fileHandler.subjectN = 1;
-    fileHandler.sessionN = 3;
+    fileHandler.subN = 1;
+    fileHandler.sesN = 2;
     fileHandler.runN = 6;
 
     % Show feedback with fake data

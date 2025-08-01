@@ -50,8 +50,13 @@ set(fig,'Visible','off')
 % FIGURE VARIABLES
 % Generate the text
 annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize, fontColor);
-genText(0.5, 0.35, 'Performance for this run', nCorrectThisRun, nTrialsThisRun);
-genText(0.5, 0.2, 'Performance for this reward level this session', nCorrect, nTrials);
+% annotate(0.5, 0.4, "", "normal", pixTextSize*4/5, fontColor);
+
+thisRunText = sprintf("%d points earned this run.", nCorrectThisRun);
+annotate(0.5, 0.3, thisRunText, "bold", pixTextSize, fontColor);
+
+overallText = sprintf("%d total points for this reward condition.", nCorrect);
+annotate(0.5, 0.15, overallText, "bold", pixTextSize, fontColor);
 
 % Polar plot parameters
 pp.width = 0.4;
@@ -102,13 +107,6 @@ end
 
 
 % HELPER FUNCTIONS TO GENERATE TEXT
-function genText(xPos, yPos, titleText, nCorrect, nTrials)
-    subtitleText = sprintf('%.0f%% correct (%d/%d trials)', (nCorrect/nTrials)*100, nCorrect, nTrials);
-
-    % Generate title and subtitle
-    annotate(xPos, yPos, titleText, "normal", pixTextSize*(4/5), fontColor);
-    annotate(xPos, yPos-0.05, subtitleText, "bold", pixTextSize, fontColor);
-end
 function ann = annotate(xPos, yPos, text, fontWeight, fontSize, fontColor)
     ann = annotation(fig, 'textbox', [xPos, yPos, 0, 0], ... 
         String = text, ...

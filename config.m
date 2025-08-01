@@ -5,17 +5,17 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.projectName = "selfTesting"; % default project name, used in BIDS filenames % exp1Pilot
-c.g.behSuffix = "beh.mat";
 
+c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
+c.g.behSuffix = "beh.mat";
 c.g.taskNameMatch = "match";
 c.g.taskName2AFC = "2AFC";
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
 c.g.nRuns = 32;                         % number of runs PER PARTICIPANT for the match task
-c.g.nTrialsInRun = 2;                  % 18 number of trials per run
+c.g.nTrialsInRun = 18;                  % 18 number of trials per run
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.RToverride = false;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
@@ -192,6 +192,7 @@ if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 % Warnings are manually given if certain conditions are not met
 % We're just going to do this manually because of problems with variable types
 fprintf(newline);
+warn('projectName', 'expPilot1', c.g.projectName)
 warn('nRuns', 32, c.g.nRuns)
 warn('nTrialsInRun', 18, c.g.nTrialsInRun)
 warn('skipSync', 0, c.g.skipSync)

@@ -20,7 +20,6 @@ writeEyetracking = false;
 rootFolder = 'data';
 baseFolder = 'match';
 fileSuffix = 'match.mat';
-eyetrackerSuffix = 'ET.edf';
 
 saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
@@ -62,7 +61,7 @@ end
 %% CONVERT EYETRACKING DATA TO .ASC
 % Warning - if the file already exists, it seems that this script runs forever
 
-etFolder = fullfile(fullFolder,'asc-ET');
+etFolder = fullfile(fullFolder, 'asc-ET');
 % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
 if ~exist(etFolder, 'dir') && convertToAsc
     mkdir(etFolder)
