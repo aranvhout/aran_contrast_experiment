@@ -57,6 +57,12 @@ HideCursor;
 ListenChar(2);
 
 
+%% Show feedback and practice run (before initialising eyetracker)
+try showInstructionsBlock();
+catch instructionError; gracefulQuit(instructionError)
+end
+
+
 %% Initialise eyetracker (if enabled)
 targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
 eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
@@ -70,10 +76,7 @@ while fileHandler.trueRunN < max(gRunTable.runN)
         if fileHandler.trueRunN > max(gRunTable.runN); fprintf('Completed all runs specified in run table.'); break; end
         runTable = gRunTable(gRunTable.runN == fileHandler.trueRunN, :);
         run2AFCTask({g, d, t2afc, s, pix, k}, eyetracker, fileHandler, runTable);
-    catch expError
-        disp({expError, expError.message, expError.stack});
-        gracefulQuit();
-        rethrow(expError);
+    catch expError; gracefulQuit(expError);
     end
 end
 gracefulQuit();
@@ -83,12 +86,15 @@ gracefulQuit();
 calculateSigmaFrom2AFC(fileHandler.subN, false, true)
 
 
-%% Helper functions
-function gracefulQuit()
+function gracefulQuit(expError)
+    % Display any error that was passed
+    hasError = exist('expError', 'var') && ~isempty(expError);
+    if hasError; disp({expError, expError.message, expError.stack}); end
+
     % Reload the original lookup table
     try
-    if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
-    catch e; disp('error caught')
+        if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
+    catch lookupError; disp('Error when reloading original CLUT!')
     end
 
     % Abort eyetracking session if running
@@ -99,6 +105,122 @@ function gracefulQuit()
     Screen('Close'); Screen('CloseAll');
     if g.saveDebug; saveInFolder(fileHandler.genPath(suffix='debug.mat')); end
     ListenChar; ListenChar(0);
+
+    % Rethrow any error that occurred
+    if ~hasError; return; end
+    if isempty(expError.stack); throw(expError)
+    else; rethrow(expError); end
+end
+
+function showInstructionsBlock()
+    % Generate stimuli to use
+    % Fixation bullseye stimulus
+    windowID = d.windowID;
+
+    % Create the fixation textures
+    [fixBb, fixTexture] = createFixation(windowID, pix.fixRad, 3, s.fixTexScaling);
+    [~, flashTexture] = createFixation(windowID, pix.fixRad, 1, s.fixTexScaling);
+    [~, respFixTexture] = createFixation(windowID, pix.fixRad, 3, s.fixTexScaling, [0, 127]);
+
+    % Gabor opacity mask (textures made on a trial by trial basis)
+    gHandler = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+
+    % Can have the same ref and probe image every time, it's fine
+    % We always use 22.5 and an anticlockwise rotation of -7
+    refImage = gHandler.imageFromMask(pix.stimSpatialFrequency, 22.5, 0);
+    probeImage = gHandler.imageFromMask(pix.stimSpatialFrequency, 15.5, 0);
+
+    % s.stimContrastModulation determines how many full phases the stimulus does in a second. Because we're generating forever, we only really need to generate one of these phases, so 1/s.stimContrastModulation frames.
+    durStim = 1/s.stimContrastModulation;
+    [relStimFrametimes, nStimFrames] = getRelativeFrames(durStim, d.framerate);  % includes end frame
+
+    stimTextures = {
+        gHandler.createTextures(windowID, refImage, relStimFrametimes(1:end-1), s.stimContrast, g.bgColor, s.stimContrastModulation), ...
+        gHandler.createTextures(windowID, probeImage, relStimFrametimes(1:end-1), s.stimContrast, g.bgColor, s.stimContrastModulation)
+    };
+
+    respDelayTime = 0.5;
+    
+    % DISPLAY INITIAL FIXATION
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID);
+    hasResponded = false;
+    while ~hasResponded
+        [~, ~, keys] = getKey();
+        handleQuit(k.quitKeyCode, keys);
+        if isscalar(keys); break; end
+    end
+
+    % DISPLAY FIRST STIMULUS
+    % First we display the flash 
+    Screen('DrawTexture', windowID, flashTexture, [], fixBb);
+    Screen('Flip', windowID);
+    
+    % Present normal fixation dot after flash
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID, GetSecs() + t2afc.durFlash);
+
+    % Wait the right amount of time before the stim would be presented
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID, GetSecs() -(t2afc.onsetFlash-t2afc.durFlash));
+
+    startTime = GetSecs();
+    hasResponded = false;
+    frameIdx = 1;
+    while ~hasResponded
+        [~, ~, keys] = getKey();
+        handleQuit(k.quitKeyCode, keys);
+
+        % Get response only after delay time
+        if (GetSecs - startTime > respDelayTime) && (isscalar(keys)); break; end
+
+        Screen('DrawTexture', windowID, stimTextures{1}(frameIdx))
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+        Screen('Flip', windowID);
+        frameIdx = mod(frameIdx, 30) + 1;
+    end
+
+    % DISPLAY SECOND FIXATION
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID);
+    startTime = GetSecs();
+    hasResponded = false;
+    while ~hasResponded
+        [~, ~, keys] = getKey();
+        handleQuit(k.quitKeyCode, keys);
+        if (GetSecs - startTime > respDelayTime) && (isscalar(keys)); break; end
+    end
+
+    % DISPLAY SECOND STIMULUS
+    % First we display the flash 
+    Screen('DrawTexture', windowID, flashTexture, [], fixBb);
+    Screen('Flip', windowID);
+    
+    % Present normal fixation dot after flash
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID, GetSecs() + t2afc.durFlash);
+
+    % Wait the right amount of time before the stim would be presented
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('Flip', windowID, GetSecs() -(t2afc.onsetFlash-t2afc.durFlash));
+
+    startTime = GetSecs();
+    hasResponded = false;
+    frameIdx = 1;
+    while ~hasResponded
+        [~, ~, keys] = getKey();
+        handleQuit(k.quitKeyCode, keys);
+
+        % Get response only after delay time
+        if (GetSecs - startTime > respDelayTime) && (isscalar(keys)); break; end
+
+        Screen('DrawTexture', windowID, stimTextures{2}(frameIdx))
+        Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+        Screen('Flip', windowID);
+        frameIdx = mod(frameIdx, 30) + 1;
+    end
+
+
 end
 
 end

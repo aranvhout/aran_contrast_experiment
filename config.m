@@ -21,7 +21,7 @@ c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
+c.g.showDialogue = false;                % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.RToverride = false;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
@@ -44,7 +44,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 % --- DISPLAY VARIABLES ---
 % [bhvLab2, officeRight]
-monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.rioHome;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
   
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
@@ -224,6 +224,10 @@ function machineConfigs = genMachineConfigs()
     dccn.t.durITI = 1;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
 
+    % Rio PC laptop
+    rioPC.g.skipSync = 2;
+    rioPC.g.eyetracking = false;
+
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quitKeyCode = 10;
     rembrandt.k.leftKeyCode = 114;
@@ -240,6 +244,7 @@ function machineConfigs = genMachineConfigs()
     machineConfigs('prisma') = prisma;
     machineConfigs('DCCNLPT185') = dccn;
     machineConfigs('viscomp-GL502VMK') = rembrandt;
+    machineConfigs('DESKTOP-PKES4IQ') = rioPC;
 end
 
 
