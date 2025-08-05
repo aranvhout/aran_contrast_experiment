@@ -13,7 +13,7 @@ properties
     % Manually set properties
     isEyetracking               % Flag to enable eyetracking. Set this to false and functions can be called as usual without doing anything.
     windowID                    % Window ID flag to draw to
-    runText                     % Current run number text. Assigned in startRun() method at start of each run
+    runText = "INIT"            % Current run number text. Assigned in startRun() method at start of each run
     bgColor                     % Background color for the calibration screen
 
     % Automatically assigned properties
@@ -53,7 +53,8 @@ function obj = startRun(obj, runN)
     Eyelink('StartRecording');
     
     % Mod this so it always sends a command too!
-    Eyelink('Message', sprintf("%s_RUN-STARTED", obj.runText))
+    msg = sprintf("%s_RUN-STARTED", obj.runText);
+    obj.sendMessage(msg);
 end
   
 function shutdown(obj)
@@ -79,7 +80,7 @@ function sendMessage(obj, message, tIdx, sendCommand)
     arguments
         obj (1, 1) Eyetracker
         message (1, :) char {mustBeTextScalar}  % 
-        tIdx (1, 1) double {mustBeInteger, mustBePositive} = 0  % Trial index, default is 0
+        tIdx (1, 1) double {mustBeInteger} = 0  % Trial index, default is 0
         sendCommand (1, 1) logical = true  % Whether to send the command to the tracker PC
     end
     if ~obj.isEyetracking; return; end
@@ -89,7 +90,8 @@ function sendMessage(obj, message, tIdx, sendCommand)
     else; msgText = sprintf("%s_%s", obj.runText, message); end
     
     % Send the message to the eyelink recording file
-    Eyelink('Message', msgText);
+    disp(char(msgText));
+    Eyelink('Message', char(msgText));
     
     % If sendCommand is true, we also send a command that will be visible to the experimenter
     if sendCommand
