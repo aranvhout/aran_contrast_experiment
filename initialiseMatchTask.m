@@ -91,7 +91,7 @@ eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, tar
 % Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
 runTablePath = fileHandler.genPath(depth=2, suffix='runTable.csv');
 
- if isnumeric(g.RToverride)  % skip loop if we have an RT override
+if isnumeric(g.RToverride)  % skip loop if we have an RT override
 elseif exist(runTablePath, 'file')
     gRunTable = readtable(runTablePath);
 else

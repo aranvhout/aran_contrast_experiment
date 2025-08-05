@@ -58,9 +58,9 @@ ListenChar(2);
 
 
 %% Show feedback and practice run (before initialising eyetracker)
-try showInstructionsBlock();
-catch instructionError; gracefulQuit(instructionError)
-end
+% try showInstructionsBlock();
+% catch instructionError; gracefulQuit(instructionError)
+% end
 
 
 %% Initialise eyetracker (if enabled)

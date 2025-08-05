@@ -21,7 +21,7 @@ c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showDialogue = false;                % whether to show a dialogue box for user input (true/false)
+c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.RToverride = false;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
@@ -43,8 +43,8 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-% [bhvLab2, officeRight]
-monitor = Monitors.rioHome;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+% [bhvLab2, officeRight, rioHome]
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
   
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
