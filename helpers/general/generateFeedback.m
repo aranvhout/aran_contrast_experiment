@@ -31,14 +31,17 @@ nCorrectThisRun = sum(abs(behavError) <= rewardThreshold);
 nTrialsThisRun = numel(behavError);
 
 % Keep track of how many total correct and how many in other runs
+nCorrectPreviousRun = [];  % because we've removed the current path from paths, we just keep track of the nCorrect for each run as we go
+
+% We keep track of the nCorrect in each run so we can display points on the last run
 nCorrect = nCorrectThisRun; nTrials = nTrialsThisRun;
 for path = 1:numel(paths)
     tmpInfo = load(paths(path), 'tInfo').tInfo;
     if tmpInfo.rewardThreshold(1) ~= rewardThreshold; continue; end  % skip if RT does not match
-    nCorrect = nCorrect + sum(abs(tmpInfo.behavioralError) <= rewardThreshold);
+    nCorrectPreviousRun = sum(abs(tmpInfo.behavioralError) <= rewardThreshold);
+    nCorrect = nCorrect + nCorrectPreviousRun;
     nTrials = nTrials + height(tmpInfo);
 end
-
 
 % --- GENERATE FIGURE --- 
 % Initialise the figure (displaying fullscreen on experimental screen)
@@ -52,10 +55,21 @@ set(fig,'Visible','off')
 annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize, fontColor);
 % annotate(0.5, 0.4, "", "normal", pixTextSize*4/5, fontColor);
 
-thisRunText = sprintf("%d points earned this run.", nCorrectThisRun);
-annotate(0.5, 0.3, thisRunText, "bold", pixTextSize, fontColor);
+thisRunText = sprintf("You earned %d points this run.", nCorrectThisRun);
+annotate(0.5, 0.35, thisRunText, "bold", pixTextSize, fontColor);
 
-overallText = sprintf("%d total points for this reward condition.", nCorrect);
+if isscalar(nCorrectPreviousRun)
+    prevRunDiff = nCorrectThisRun - nCorrectPreviousRun;
+    if prevRunDiff == 0; prevRunText = "This is the same score as the previous run\nwith this level of reward.";
+    else
+        if prevRunDiff > 0; adj = "more"; else; adj = "less"; end
+        if abs(prevRunDiff) == 1; noun = "point"; else; noun = "points"; end
+        prevRunText = sprintf("This is %d %s %s than the previous run\nwith this level of reward.", prevRunDiff, adj, noun);
+    end
+    annotate(0.5, 0.26, prevRunText, "bold", pixTextSize, fontColor);
+end
+
+overallText = sprintf("You have earned %d total points\nwith this level of reward this session.", nCorrect);
 annotate(0.5, 0.15, overallText, "bold", pixTextSize, fontColor);
 
 % Polar plot parameters
