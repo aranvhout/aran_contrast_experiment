@@ -110,7 +110,7 @@ else
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
-    % Wait for keypress
+    % Wait for keypress 
     while true
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);

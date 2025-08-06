@@ -132,7 +132,6 @@ end
 % --- INTERNAL METHODS ---
 function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     if ~obj.isEyetracking; return; end
-    % Eyelink('Shutdown')  % TODO SEE IF REMOVING THIS LINE MESSES WITH THINGS
 
     % Initialise default values for the eyetracker structure
     el = EyelinkInitDefaults(obj.windowID);
@@ -142,6 +141,7 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     el.calibrationtargetsize = 1.5;  % size of calibration target as percentage of screen
     el.calibrationtargetwidth = 0.5; % width of calibration target's border as percentage of screen
     el.feedbackbeep = 0; el.targetbeep = 0;  % disable beeps
+    el.helptext = [''];  % disable text during startup, which is hidden by monitor plastic circle anyway
 
     % Assign default values and store them in the class if needed
     EyelinkUpdateDefaults(el); obj.eyelink = el;
@@ -163,15 +163,6 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     Eyelink('command', 'file_sample_data  = LEFT,RIGHT,GAZE,HREF,AREA,GAZERES,STATUS');
     Eyelink('command', 'link_event_filter = LEFT,RIGHT,FIXATION,SACCADE,BLINK,MESSAGE,BUTTON');
     Eyelink('command', 'link_sample_data  = LEFT,RIGHT,GAZE,GAZERES,AREA,STATUS');
-
-    % To remove the text during the default screen, we define a grey image to send to the eyelink.
-    texture = ones(screenDimensions(1), screenDimensions(2)) * obj.bgColor;
-    imgTexture = cat(3, texture, texture, texture);
-    
-    filename = 'tmp.bmp'
-    imwrite(uint8(imgTexture), filename, 'bmp')
-    Eyelink('SendFile', filename, filename, 1);  % not sure why we need filename twice
-    Eyelink('command', 'bitmap_blit_target = %s', filename);
     
     % Modify calibration target locations using 3 degree offset
     [cx, cy] = matsplit(round(screenDimensions/2));
@@ -199,7 +190,8 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     % Setup the eyetracker and assign the eye used
     % I think this function is what calls the calibration / validation etc.
     % screen
-    EyelinkDoTrackerSetup(el);
+    % EyelinkDoTrackerSetup(el);
+    Eyelink('StartSetup', 1)
     obj.eyeUsed = Eyelink('EyeAvailable');
 end
 

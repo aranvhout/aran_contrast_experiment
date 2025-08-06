@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
@@ -44,7 +44,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 % --- DISPLAY VARIABLES ---
 % [bhvLab2, officeRight, rioHome]
-monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
   
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
@@ -217,11 +217,11 @@ function machineConfigs = genMachineConfigs()
     % --- MACHINE-SPECIFIC OVERRIDES ---
     % Rio DCCN Laptop (DCCNLPT185)
     dccn.g.skipSync = 2;
-    dccn.t.durStim = 1;                        % 4.5 % duration of stimulus presentation (s)
-    dccn.t.durDelay = 1;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 1;                        % 4.5 % duration of response window (s)
+    dccn.t.durStim = 0.5;                        % 4.5 % duration of stimulus presentation (s)
+    dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
+    dccn.t.durResp = 0.5;                        % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
-    dccn.t.durITI = 1;
+    dccn.t.durITI = 0.5;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
 
     % Rio PC laptop
@@ -232,6 +232,12 @@ function machineConfigs = genMachineConfigs()
     rembrandt.k.quitKeyCode = 10;
     rembrandt.k.leftKeyCode = 114;
     rembrandt.k.rightKeyCode = 115;
+
+    rembrandt.t.durStim = 0.5;                        % 4.5 % duration of stimulus presentation (s)
+    rembrandt.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
+    rembrandt.t.durResp = 0.5;                        % 4.5 % duration of response window (s)
+    rembrandt.g.scanFrequency = 0.1;
+    rembrandt.t.durITI = 0.5;
 
     % Prisma test machine (name unknown)
     prisma.k.leftKeyCode = 35;
