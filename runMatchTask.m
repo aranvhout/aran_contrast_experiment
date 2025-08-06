@@ -100,6 +100,14 @@ else
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, respTexture, [], respBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, fixTexture, [], fixBb, s.introStimOrientation);
+
+        % We wait for the minimum amount of time before allowing participants to continue
+        Screen('Flip', windowID);
+        WaitSecs(t.introStimWaitTime);
+
+        % Now redraw the stimuli for the next flip
+        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, respTexture, [], respBb, s.introStimOrientation);
     end
 
     % Now we draw the rest of the intro screen
@@ -110,7 +118,6 @@ else
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID);
 
-    % Wait for keypress 
     while true
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);
@@ -311,22 +318,20 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'pix', 'response
 
 
 %% Finalise and show feedback
-% We START to generate the feedback because this is very intensive / takes time
-% But we don't show it yet
-if g.showFeedbackScreen
-    figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
-    figTexture = Screen('MakeTexture', d.windowID, figImage);
-end
-
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 
+% We immediately display a blank screen to give a cue to the participant in case feedback isn't ready to load yet
+Screen('Flip', windowID);
+
 % Save eyetracker response
 eyetracker.endRun(fileHandler.genPath(suffix='eyetracking.edf'));
 
-% Now we can render the feedback onto the screen
+% Render feedback to the screen
 if g.showFeedbackScreen
+    figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
+    figTexture = Screen('MakeTexture', d.windowID, figImage);
     Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
     Screen('Flip', d.windowID);
 end

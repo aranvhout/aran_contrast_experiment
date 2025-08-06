@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings
@@ -76,6 +76,7 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
+c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
 
 % 2AFC task timing variables
 c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)

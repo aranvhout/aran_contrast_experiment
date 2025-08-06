@@ -36,7 +36,8 @@ nTrialsThisRun = numel(behavError);
 nCorrect = nCorrectThisRun; nTrials = nTrialsThisRun;
 for path = 1:numel(paths)
     tmpInfo = load(paths(path), 'tInfo').tInfo;
-    nCorrectPreviousRun = sum(abs(tmpInfo.behavioralError) <= rewardThreshold);
+    tmp_rt = tmpInfo.rewardThreshold(1);
+    nCorrectPreviousRun = sum(abs(tmpInfo.behavioralError) <= tmp_rt);
     nCorrect = nCorrect + nCorrectPreviousRun;
     nTrials = nTrials + height(tmpInfo);
 end
