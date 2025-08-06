@@ -5,7 +5,7 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.projectName = "selfTesting"; % default project name, used in BIDS filenames % exp1Pilot
+c.g.projectName = "exp1Pilot"; % default project name, used in BIDS filenames % exp1Pilot
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";
@@ -22,7 +22,7 @@ c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
+c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
@@ -192,7 +192,7 @@ if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 % Warnings are manually given if certain conditions are not met
 % We're just going to do this manually because of problems with variable types
 fprintf(newline);
-warn('projectName', 'expPilot1', c.g.projectName)
+warn('projectName', 'exp1Pilot', c.g.projectName)
 warn('nRuns', 32, c.g.nRuns)
 warn('nTrialsInRun', 18, c.g.nTrialsInRun)
 warn('skipSync', 0, c.g.skipSync)

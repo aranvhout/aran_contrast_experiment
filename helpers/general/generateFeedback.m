@@ -20,7 +20,8 @@ currentPath = fileHandler.genPath();
 currInfo = load(currentPath, 'tInfo').tInfo;
 rewardThreshold = unique(currInfo.rewardThreshold);  % should only be one value
 if ~isscalar(rewardThreshold); error('More than one RT recorded for run %d', fileHandler.runN); end
-    
+nTimeouts = sum(currInfo.respTimeout);
+
 % Load data from all other paths into cell array
 paths = fileHandler.allPathsInSession();
 paths = paths(paths ~= currentPath);
@@ -30,14 +31,11 @@ behavError = currInfo.behavioralError;  % get reference to current run
 nCorrectThisRun = sum(abs(behavError) <= rewardThreshold);
 nTrialsThisRun = numel(behavError);
 
-% Keep track of how many total correct and how many in other runs
-nCorrectPreviousRun = [];  % because we've removed the current path from paths, we just keep track of the nCorrect for each run as we go
-
 % We keep track of the nCorrect in each run so we can display points on the last run
+% Now we keep track of the TOTAL NCORRECT across both reward conditions
 nCorrect = nCorrectThisRun; nTrials = nTrialsThisRun;
 for path = 1:numel(paths)
     tmpInfo = load(paths(path), 'tInfo').tInfo;
-    if tmpInfo.rewardThreshold(1) ~= rewardThreshold; continue; end  % skip if RT does not match
     nCorrectPreviousRun = sum(abs(tmpInfo.behavioralError) <= rewardThreshold);
     nCorrect = nCorrect + nCorrectPreviousRun;
     nTrials = nTrials + height(tmpInfo);
@@ -53,28 +51,25 @@ set(fig,'Visible','off')
 % FIGURE VARIABLES
 % Generate the text
 annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize, fontColor);
-% annotate(0.5, 0.4, "", "normal", pixTextSize*4/5, fontColor);
 
-thisRunText = sprintf("You earned %d points this run.", nCorrectThisRun);
-annotate(0.5, 0.35, thisRunText, "bold", pixTextSize, fontColor);
+thisRunText = sprintf("You earned %d/18 points\nthis run.", nCorrectThisRun);
+annotate(0.5, 0.42, thisRunText, "bold", pixTextSize*4/5, fontColor);
 
-if isscalar(nCorrectPreviousRun)
-    prevRunDiff = nCorrectThisRun - nCorrectPreviousRun;
-    if prevRunDiff == 0; prevRunText = "This is the same score as the previous run\nwith this level of reward.";
-    else
-        if prevRunDiff > 0; adj = "more"; else; adj = "less"; end
-        if abs(prevRunDiff) == 1; noun = "point"; else; noun = "points"; end
-        prevRunText = sprintf("This is %d %s %s than the previous run\nwith this level of reward.", prevRunDiff, adj, noun);
-    end
-    annotate(0.5, 0.26, prevRunText, "bold", pixTextSize, fontColor);
+% Say number of timeouts
+if nTimeouts == 0
+    text = "All responses were counted.";
+else
+if nTimeouts == 1; rText = "response was"; else; rText = "responses were"; end
+text = sprintf("%d %s too slow\nto be counted!", nTimeouts, rText);
 end
+annotate(0.5, 0.15, text, "normal", pixTextSize*4/5, fontColor);
 
-overallText = sprintf("You have earned %d total points\nwith this level of reward this session.", nCorrect);
-annotate(0.5, 0.15, overallText, "bold", pixTextSize, fontColor);
+overallText = sprintf("You have earned %d total points\nthis session.", nCorrect);
+annotate(0.5, 0.28, overallText, "bold", pixTextSize*4/5, fontColor);
 
 % Polar plot parameters
 pp.width = 0.4;
-pp.yOffset = +0.1;  % from the centre of the figure, weirdly
+pp.yOffset = +0.2;  % from the centre of the figure upwards, weirdly
 pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1];
 pp.pointSize = pixTextSize*3;
 pp.faceColor = [0.1 0.2 0.4];

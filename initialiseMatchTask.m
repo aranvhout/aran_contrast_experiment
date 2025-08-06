@@ -59,7 +59,7 @@ if g.onlyFeedback
     % Example subject, sub, run
     fileHandler.subN = 1;
     fileHandler.sesN = 2;
-    fileHandler.runN = 1;
+    fileHandler.runN = 6;
 
     % Show feedback with fake data
     try

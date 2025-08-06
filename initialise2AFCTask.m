@@ -9,6 +9,8 @@ close all
 % g = general settings
 % d = display settings
 % t = trial timing settings
+
+
 % s = stimulus settings
 % k = keycode settings
 c = config();
