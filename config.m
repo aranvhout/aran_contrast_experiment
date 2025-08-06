@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
+c.g.onlyFeedback = true;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
 
 % Misc settings

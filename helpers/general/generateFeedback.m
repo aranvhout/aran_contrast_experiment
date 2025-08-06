@@ -49,24 +49,31 @@ fontColor = [0 0 0];  % white font color
 fig = figure(Units='pixels', Position=[0 0 dimensions], Color=bgColor);
 set(fig,'Visible','off')
 
-% FIGURE VARIABLES
-% Generate the text
-annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize, fontColor);
+% GENERATE TEXT, TOP TO BOTTOM
+% Generate title text
+annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize*4/5, fontColor);
 
-thisRunText = sprintf("You earned %d/18 points\nthis run.", nCorrectThisRun);
-annotate(0.5, 0.42, thisRunText, "bold", pixTextSize*4/5, fontColor);
+% Polar plot figure goes here on the screen
 
-% Say number of timeouts
+% Generate the this run text, on the left of the middle
+spread = 0.15;
+annotate(0.5-spread, 0.45, "You earned", "normal", pixTextSize*4/5, fontColor);
+annotate(0.5-spread, 0.40, sprintf("%d out of 18 points", nCorrectThisRun), "bold", pixTextSize*4/5, fontColor);
+annotate(0.5-spread, 0.35, "on this run.", "normal", pixTextSize*4/5, fontColor);
+
+% Generate this session text, on the right of the middle
+annotate(0.5+spread, 0.45, "You have earned", "normal", pixTextSize*4/5, fontColor);
+annotate(0.5+spread, 0.40, sprintf("%d total points", nCorrect), "bold", pixTextSize*4/5, fontColor);
+annotate(0.5+spread, 0.35, "this session.", "normal", pixTextSize*4/5, fontColor);
+
+% Generate number of timeouts text, at the bottom
 if nTimeouts == 0
-    text = "All responses were counted.";
+    text = "None of your responses timed out.";
 else
-if nTimeouts == 1; rText = "response was"; else; rText = "responses were"; end
-text = sprintf("%d %s too slow\nto be counted!", nTimeouts, rText);
+    if nTimeouts == 1; rText = "response was"; else; rText = "responses were"; end
+    text = sprintf("%d %s too slow\nto be counted!", nTimeouts, rText);
 end
-annotate(0.5, 0.15, text, "normal", pixTextSize*4/5, fontColor);
-
-overallText = sprintf("You have earned %d total points\nthis session.", nCorrect);
-annotate(0.5, 0.28, overallText, "bold", pixTextSize*4/5, fontColor);
+annotate(0.5, 0.12, text, "normal", pixTextSize*3/5, fontColor);
 
 % Polar plot parameters
 pp.width = 0.4;

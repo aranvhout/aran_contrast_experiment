@@ -334,6 +334,9 @@ if g.showFeedbackScreen
     figTexture = Screen('MakeTexture', d.windowID, figImage);
     Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
     Screen('Flip', d.windowID);
+
+    % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
+    WaitSecs(t.introStimWaitTime);
 end
 
 % Wait for a button press to continue
