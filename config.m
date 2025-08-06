@@ -5,7 +5,7 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.projectName = "exp1Pilot"; % default project name, used in BIDS filenames % exp1Pilot
+c.g.projectName = "selfTesting"; % default project name, used in BIDS filenames % exp1Pilot
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";
@@ -15,13 +15,13 @@ c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
 c.g.nRuns = 32;                         % number of runs PER PARTICIPANT for the match task
-c.g.nTrialsInRun = 18;                  % 18 number of trials per run
+c.g.nTrialsInRunMatch = 1;              % 18 number of trials per run in the match task *LG
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
+c.g.showDialogue = false;                % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
@@ -29,7 +29,7 @@ c.g.showIntroStim = true;               % whether to show example reward thresho
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.RToverride = false;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
+c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -44,7 +44,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 % --- DISPLAY VARIABLES ---
 % [bhvLab2, officeRight, rioHome]
-monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
   
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
@@ -194,7 +194,7 @@ if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 fprintf(newline);
 warn('projectName', 'exp1Pilot', c.g.projectName)
 warn('nRuns', 32, c.g.nRuns)
-warn('nTrialsInRun', 18, c.g.nTrialsInRun)
+warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('showDialogue', true, c.g.showDialogue)
 warn('eyetracking', true, c.g.eyetracking)

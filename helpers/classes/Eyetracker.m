@@ -90,7 +90,6 @@ function sendMessage(obj, message, tIdx, sendCommand)
     else; msgText = sprintf("%s_%s", obj.runText, message); end
     
     % Send the message to the eyelink recording file
-    disp(char(msgText));
     Eyelink('Message', char(msgText));
     
     % If sendCommand is true, we also send a command that will be visible to the experimenter
@@ -164,6 +163,15 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     Eyelink('command', 'file_sample_data  = LEFT,RIGHT,GAZE,HREF,AREA,GAZERES,STATUS');
     Eyelink('command', 'link_event_filter = LEFT,RIGHT,FIXATION,SACCADE,BLINK,MESSAGE,BUTTON');
     Eyelink('command', 'link_sample_data  = LEFT,RIGHT,GAZE,GAZERES,AREA,STATUS');
+
+    % To remove the text during the default screen, we define a grey image to send to the eyelink.
+    texture = ones(screenDimensions(1), screenDimensions(2)) * obj.bgColor;
+    imgTexture = cat(3, texture, texture, texture);
+    
+    filename = 'tmp.bmp'
+    imwrite(uint8(imgTexture), filename, 'bmp')
+    Eyelink('SendFile', filename, filename, 1);  % not sure why we need filename twice
+    Eyelink('command', 'bitmap_blit_target = %s', filename);
     
     % Modify calibration target locations using 3 degree offset
     [cx, cy] = matsplit(round(screenDimensions/2));

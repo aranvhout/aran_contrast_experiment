@@ -164,5 +164,5 @@ function handleQuit(quitKeyCode, keys)
         keys (1,:) double = -1;  % Key code to check for quit key press
     end
     if keys == -1; [~, ~, keys] = getKey(); end
-    if isscalar(keys) && (keys == quitKeyCode); error('Experiment aborted by user.'); end
+    if isscalar(keys) && (keys == quitKeyCode); error('exp:userabort', 'Experiment aborted by user.'); end
 end

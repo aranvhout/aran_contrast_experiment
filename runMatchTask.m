@@ -58,7 +58,7 @@ end
 
 %% Define trialInfo table which will be used to store data
 % Variables with empty values (NaN, {}) will be assigned during the experiment
-tInfo = table(); nT = g.nTrialsInRun;               % Number of trials
+tInfo = table(); nT = g.nTrialsInRunMatch;               % Number of trials
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(runNumber, nT, 1);              % Run number
 tInfo.rewardThreshold = repmat(RT, nT, 1);          % Reward threshold (degrees)
@@ -167,11 +167,11 @@ for tIdx = 1 : nT
     % t.onsetCue is negative, so we're still within the previous inter-trial-interval at this point
     Screen('DrawTexture', windowID, flashTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash);
-    eyetracker.sendMessage('FLASH-START', tIdx)
+    eyetracker.sendMessage('FLASH-START', tIdx, false)
     
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
-    eyetracker.sendMessage('FLASH-END', tIdx)
+    eyetracker.sendMessage('FLASH-END', tIdx, false)
     
     
     %% Present stimulus

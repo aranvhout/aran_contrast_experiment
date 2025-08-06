@@ -144,17 +144,14 @@ while fileHandler.trueRunN < max(g.nRuns)
         else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
 
         runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
-
-    catch expError; gracefulQuit(expError);
+       % gracefulQuit();
+    catch expError;
+        gracefulQuit(expError);
+        return;
     end
 end
-gracefulQuit();
 
 function gracefulQuit(expError)
-    % Display any error that was passed
-    hasError = exist('expError', 'var') && ~isempty(expError);
-    if hasError; disp({expError, expError.message, expError.stack}); end
-
     % Reload the original lookup table
     try
         if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
@@ -171,21 +168,15 @@ function gracefulQuit(expError)
     ListenChar; ListenChar(0);
 
     % Rethrow any error that occurred
+    hasError = exist('expError', 'var') && ~isempty(expError);
     if ~hasError; return; end
+
+    % Special case for user abort errors
+    if strcmp(expError.identifier, 'exp:userabort'); fprintf('\nExperimented aborted by user.\n'); return; end
+    
+    % Handle errors passed as arguments differently
     if isempty(expError.stack); throw(expError)
     else; rethrow(expError); end
 end
 
 end
-
-
-%% SUPPORTING FUNCTIONS
-% function behavErrors = fakeBehavErrors(sigma, nTrials, nRuns)
-%     % Sample from the normal distribution
-%     behavErrors = nrmrnd(0, sigma, [nTrials, nRuns]);
-%     behavErrors = max(min(rad2deg(behavErrors), 90), -90);  % limit to the range [-90, 90]
-% end
-
-% function nrmmatrix = nrmrnd(mu, sigma, size)
-%     nrmmatrix = mu+sigma*randn(size);
-% end

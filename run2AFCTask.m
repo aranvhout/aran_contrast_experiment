@@ -143,12 +143,12 @@ for tIdx = 1 : nT
     % t.onsetCue is negative, so we're still within the inter-trial-interval (I think?)
     Screen('DrawTexture', windowID, flashTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash);
-    eyetracker.sendMessage('FIRST-FLASH-ON', tIdx);
+    eyetracker.sendMessage('FIRST-FLASH-ON', tIdx, false);
     
     % Present normal fixation dot after flash
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
-    eyetracker.sendMessage('FIRST-FLASH-OFF', tIdx);
+    eyetracker.sendMessage('FIRST-FLASH-OFF', tIdx, false);
 
     % Present first stimulus
     firstStim = tr.refInterval;  % 1 to show ref first, 2 to show probe first
@@ -186,12 +186,12 @@ for tIdx = 1 : nT
     % Present pre stimulus flash cue
     Screen('DrawTexture', windowID, flashTexture, [], fixBb);
     Screen('Flip', windowID, tr.secondOnset + t.onsetFlash);
-    eyetracker.sendMessage('SECOND-FLASH-ON', tIdx);
+    eyetracker.sendMessage('SECOND-FLASH-ON', tIdx, false);
     
     % Present normal fixation dot after flash
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     Screen('Flip', windowID, tr.secondOnset + t.onsetFlash + t.durFlash);
-    eyetracker.sendMessage('SECOND-FLASH-OFF', tIdx);
+    eyetracker.sendMessage('SECOND-FLASH-OFF', tIdx, false);
 
     % Present probe stimulus
     secondStim = mod(firstStim, 2) + 1;  
@@ -277,7 +277,7 @@ if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'tInfo', 'errors
 %% Finalise and show feedback
 % We START to generate the feedback because this is very intensive / takes time
 % But we don't show it yet
-% if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrialsInRun, d.screenNumber, RT, pix.textSize); end
+% if g.showFeedbackScreen; fig = generateFeedback(fileHandler, g.nTrialsInRunMatch, d.screenNumber, RT, pix.textSize); end
 
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
