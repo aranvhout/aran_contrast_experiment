@@ -8,7 +8,7 @@ beep off
 close all
 
 % Set participant number and projec name
-ppN = 2;
+ppN = 1;
 projectName = 'exp1Pilot';
 
 % What to save
@@ -19,13 +19,14 @@ writeEyetracking = false;
 % Parameters to fetch the data
 rootFolder = 'data';
 baseFolder = 'match';
-fileSuffix = 'match.mat';
+fileSuffix = 'beh.mat';
 
 saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
 
 
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+fileHandler.sesN = 3;
 fileHandler.genPath()
 
 %% TRY NEW METHOD OF ACCESSING TABLES

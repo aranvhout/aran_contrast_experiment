@@ -22,7 +22,7 @@ c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
+c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
