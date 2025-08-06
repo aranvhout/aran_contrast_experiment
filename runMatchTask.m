@@ -337,10 +337,20 @@ if g.showFeedbackScreen
 
     % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
     WaitSecs(t.introStimWaitTime);
+
+    % Try drawing the texture again but with a press button to continue text
+    Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+    DrawFormattedText(windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
+    Screen('Flip', d.windowID);
 end
 
 % Wait for a button press to continue
-while true; if getKey(); WaitSecs(0.1); break; end; end
+while true
+    [isDown, ~, keys] = getKey();
+    rHandler.handleQuit(keys);
+    if isDown; break; end
+    WaitSecs(0.1);
+end
 
 
 end
