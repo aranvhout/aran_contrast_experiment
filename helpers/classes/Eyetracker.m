@@ -66,37 +66,34 @@ function shutdown(obj)
     Eyelink('Shutdown');
 end
 
-function checkConnection(obj, tIdx)
+function checkConnection(obj)
     if ~obj.isEyetracking; return; end
     if ~Eyelink('IsConnected'); error('Eyetracker disconnected.');
     elseif Eyelink('CheckRecording') == -1; error('Eyetracker recording interrupted.'); end
-
-    % Doesn't affect the recording, but sends a message that's visible on the tracker PC!
-    obj.sendMessage('CONNECTION-CHECKED', tIdx, true); 
-    
 end
 
-function sendMessage(obj, message, tIdx, sendCommand)
+function sendMessage(obj, message, tIdx, asCommand, asMessage)
     arguments
         obj (1, 1) Eyetracker
         message (1, :) char {mustBeTextScalar}  % 
         tIdx (1, 1) double {mustBeInteger} = 0  % Trial index, default is 0
-        sendCommand (1, 1) logical = true  % Whether to send the command to the tracker PC
+        asCommand (1, 1) logical = true  % Whether to send the command to the tracker PC
+        asMessage (1, 1) logical = true  % Whether to save the message to the eyetracking file
     end
     if ~obj.isEyetracking; return; end
 
     % If tIdx is 0, we don't send the trial index in the message
     if tIdx > 0; msgText = sprintf("%s_TRIAL-%02d_%s", obj.runText, tIdx, message);
     else; msgText = sprintf("%s_%s", obj.runText, message); end
-    
-    % Send the message to the eyelink recording file
-    Eyelink('Message', char(msgText));
-    
-    % If sendCommand is true, we also send a command that will be visible to the experimenter
-    if sendCommand
+
+    % If asCommand is true, we send a command that will be visible to the experimenter
+    if asCommand
         commandText = sprintf('record_status_message "%s"', msgText);
         Eyelink('command', commandText);
     end
+    
+    % Send the message to the eyelink recording file
+    if asMessage; Eyelink('Message', char(msgText)); end
 end
 
 function endRun(obj, filepath)
@@ -117,7 +114,7 @@ function endRun(obj, filepath)
     Eyelink('CloseFile');
 
     % Now we get the file from the host PC (log failure)
-    fprintf('\nRetrieving eyetracker data file from host pc.');
+    fprintf('\nRetrieving eyetracker data file from host pc... ');
     if Eyelink('ReceiveFile', obj.tmpFilename, char(filepath)) < 0
         error([
             'Transfer of eyetracker file "%s" from Eyelink pc to %s failed!' ...
@@ -125,7 +122,7 @@ function endRun(obj, filepath)
             '\n\n'], obj.tmpFilename, filepath ...
         );
     end
-    fprintf('\nEyelink data retrieved successfully.\n');
+    fprintf('Eyelink data retrieved successfully.\n');
 end
 
 
@@ -141,7 +138,7 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     el.calibrationtargetsize = 1.5;  % size of calibration target as percentage of screen
     el.calibrationtargetwidth = 0.5; % width of calibration target's border as percentage of screen
     el.feedbackbeep = 0; el.targetbeep = 0;  % disable beeps
-    el.helptext = [''];  % disable text during startup, which is hidden by monitor plastic circle anyway
+    el.helptext = '';  % disable text during startup, which is hidden by monitor plastic circle anyway
 
     % Assign default values and store them in the class if needed
     EyelinkUpdateDefaults(el); obj.eyelink = el;
@@ -190,8 +187,7 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     % Setup the eyetracker and assign the eye used
     % I think this function is what calls the calibration / validation etc.
     % screen
-    % EyelinkDoTrackerSetup(el);
-    Eyelink('StartSetup', 1)
+    EyelinkDoTrackerSetup(el);
     obj.eyeUsed = Eyelink('EyeAvailable');
 end
 

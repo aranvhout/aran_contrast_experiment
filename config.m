@@ -15,7 +15,7 @@ c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
 c.g.nRuns = 32;                         % number of runs PER PARTICIPANT for the match task
-c.g.nTrialsInRunMatch = 1;              % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 9;              % 18 number of trials per run in the match task *LG
 
 c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 
@@ -57,7 +57,9 @@ c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m
 c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
-c.d = applyOverrides(c.d, monitor);
+
+dispOverrides = false;
+c.d = applyOverrides(c.d, monitor, dispOverrides);
 
 % Assigned in initialiseTask.m
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
@@ -76,7 +78,7 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
-c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
+c.t.introStimWaitTime = 0;              % amount of time before participants can start each run after showing reward level
 
 % 2AFC task timing variables
 c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
@@ -129,7 +131,7 @@ c.k.rightKeyCode = 39;                  % Keycode for 'rotate right' (usually ri
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
 c.g.computerName = string(java.net.InetAddress.getLocalHost().getHostName());
 machineConfigs = genMachineConfigs();
-if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName)); end
+if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName), dispOverrides); end
 
 
 % --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
@@ -206,6 +208,7 @@ warn('saveData', true, c.g.saveData)
 warn('RToverride', false, c.g.RToverride)
 warn('onlyFeedback', false, c.g.onlyFeedback)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
+warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 
 
 function warn(fieldName, expected, found)
@@ -256,7 +259,7 @@ end
 
 
 % --- HELPER FUNCTIONS ---
-function [c] = applyOverrides(c, machineSettings)
+function [c] = applyOverrides(c, machineSettings, dispOverrides)
     % Loops recursively through a given struct c and applies overrides from machineSettings. Overrides can be many levels deep.
     % Includes warnings about applied overrides
     fields = fieldnames(machineSettings);
@@ -267,7 +270,7 @@ function [c] = applyOverrides(c, machineSettings)
 
         % If the field is a struct in both machineSettings and c, recursively apply overrides
         if isstruct(machineSettings.(fieldName))
-            c.(fieldName) = applyOverrides(c.(fieldName), machineSettings.(fieldName));
+            c.(fieldName) = applyOverrides(c.(fieldName), machineSettings.(fieldName), dispOverrides);
         else
             c.(fieldName) = machineSettings.(fieldName);
 
@@ -276,7 +279,7 @@ function [c] = applyOverrides(c, machineSettings)
             l = length(fieldValue);
             if l > 50; fieldValue = [fieldValue(1:50), '...']; end
             
-            fprintf('OVERRIDE: `%s` -> %s\n', fieldName, fieldValue);
+            if dispOverrides; fprintf('OVERRIDE: `%s` -> %s\n', fieldName, fieldValue); end
         end
     end
 end

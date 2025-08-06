@@ -155,7 +155,7 @@ for tIdx = 1 : nT
     tr = tInfo(tIdx, :);
     
     % Ensure eyetracker is connected at start of each trial
-    eyetracker.checkConnection(tIdx);
+    eyetracker.checkConnection();
 
     % Prepare the stimulus textures that will be needed during the current trial in the inter-trial interval
     % Note we exclude offset frame when calling createTextures

@@ -144,8 +144,7 @@ while fileHandler.trueRunN < max(g.nRuns)
         else; RT = gRunTable.rewardThreshold(gRunTable.runN == fileHandler.trueRunN); end
 
         runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
-       % gracefulQuit();
-    catch expError;
+    catch expError
         gracefulQuit(expError);
         return;
     end
