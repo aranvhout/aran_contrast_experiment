@@ -13,24 +13,24 @@ projectName = 'exp1Pilot';
 
 % What to save
 saveBehData = true;
-convertToAsc = false;
+convertToAsc = true;
 writeEyetracking = false;
 
 % Parameters to fetch the data
 rootFolder = 'data';
 baseFolder = 'match';
-fileSuffix = 'beh.mat';
+behSuffix = 'beh.mat';
+eyetrackerSuffix = "eyetracking.edf";
 
 saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
 
+fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, behSuffix, ppN);
 
-fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
-fileHandler.sesN = 3;
-fileHandler.genPath()
 
 %% TRY NEW METHOD OF ACCESSING TABLES
 if saveBehData
+    pf.print("Saving behavioral data...")
     filePaths = fileHandler.allPathsInSubject();
     nFiles = length(filePaths);
     % Initialise objects and get values as a cell array
@@ -48,14 +48,20 @@ if saveBehData
     respTable = joinTables(respInfo);  % Join all response tables into one
 
     % Generate subject fullpath and take just the filename (and extension)
-    tFilename = fileHandler.genFilepath(depth=2, suffix='match-raw.csv');
-    respFilename = fileHandler.genFilepath(depth=2, suffix='match-respTable.csv');
+    tFilename = fileHandler.genFilepath(depth=2, suffix='beh.csv');
+    respFilename = fileHandler.genFilepath(depth=2, suffix='respTable.csv');
 
     % Write table to CSV
     if ~exist(fullFolder, 'dir'); mkdir(fullFolder); end
-    writetable(T, fullfile(fullFolder, tFilename));
-    writetable(respTable, fullfile(fullFolder, respFilename));
-
+    if exist(fullfile(fullFolder, tFilename), 'file')
+        pf.printl("Behavioral data already exists. Refusing to overwrite.", 2); 
+    else
+        writetable(T, fullfile(fullFolder, tFilename));
+        writetable(respTable, fullfile(fullFolder, respFilename));
+        pf.printl("Behavioral data saved successfully.", 2)
+    end
+else
+    pf.print("Skipping behavioral data saving as requested.")
 end
 
 
@@ -64,69 +70,38 @@ end
 
 etFolder = fullfile(fullFolder, 'asc-ET');
 % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
-if ~exist(etFolder, 'dir') && convertToAsc
-    mkdir(etFolder)
+if convertToAsc
+    pf.print("Converting eyetracking data to .asc files...")
+    if ~exist(etFolder, 'dir')
+        mkdir(etFolder)
 
-    eyetrackerHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN);
-    eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
-    
-    % Iterate through each eyetracker file path and write to .asc file
-    for path = eyetrackerFilePaths
-        % Get the subject, sesion and run number from the file path
-        [~, name, ~] = fileparts(path);
-        tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
-        codes = [tokens{:}];
-        idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
+        eyetrackerHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, eyetrackerSuffix, ppN);
+        eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
         
-        % Run the conversion command (must have edf2asc.exe installed and in PATH)
-        [~, cmdout] = unix(['edf2asc -p ', etFolder, ' ', char(path)]);
-    
-        if contains(cmdout, 'Converted successfully')
-            fprintf([idStr, ' converted sucessfully.\n']);
-        else
-            fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
+        % Iterate through each eyetracker file path and write to .asc file
+        for path = eyetrackerFilePaths
+            % Get the subject, sesion and run number from the file path
+            [~, name, ~] = fileparts(path);
+            tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
+            codes = [tokens{:}];
+            idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
+            
+            % Run the conversion command (must have edf2asc.exe installed and in PATH)
+            [~, cmdout] = unix(['edf2asc -p ', etFolder, ' ', char(path)]);
+        
+            if contains(cmdout, 'Converted successfully'); fp.printl("%s converted successfully.", 2, idStr);
+            else; pf.printl("%s conversion failed.", 2, idStr); end
         end
+    else
+        pf.printl(".asc folder already found. Delete or rename to regenerate files.", 2);
     end
-
-
-    %% EXTRACT EYETRACKING DATA
-    % extractEdf = false;
-    % eyetrackerSuffix = 'ET-2AFC.edf';
-    % saveFolder = 'raw';
-
-    % if extractEdf
-    %     outFolder = fullfile(g.rootSavepath, g.projectName, saveFolder, 'asc-ET');
-    %     % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
-    %     if ~exist(outFolder, 'dir')
-    %         mkdir(outFolder)
-
-    %         eyetrackerHandler = BIDSFileHandler(g.rootSavepath, g.taskName2AFC, g.projectName, eyetrackerSuffix, subN);
-    %         eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
-            
-    %         % Iterate through each eyetracker file path and write to .asc file
-    %         for path = eyetrackerFilePaths
-    %             % Get the subject, sesion and run number from the file path
-    %             [~, name, ~] = fileparts(path);
-    %             tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
-    %             codes = [tokens{:}];
-    %             idStr = sprintf('sub-%s, ses-%s, run-%s', codes(1), codes(2), codes(3));  % Assuming single session and run for simplicity
-                
-    %             % Run the conversion command (must have edf2asc.exe installed and in PATH)
-    %             [~, cmdout] = unix(['edf2asc -p ', outFolder, ' ', char(path)]);
-            
-    %             if contains(cmdout, 'Converted successfully')
-    %                 fprintf([idStr, ' converted sucessfully.\n']);
-    %             else
-    %                 fprintf(['\nWarning: ', idStr, ' edf file not properly transferred.\n']);
-    %             end
-    %         end
-    %     end
-    % end
-
+else
+    pf.print("Skipping conversion to .asc files as requested.")
 end
 
 % Get filepaths in outfolder
 if writeEyetracking
+    pf.print("Writing eyetracking data to .parquet and .csv files...")
     files = dir(fullfile(etFolder, '**', '*'));
     files = files(~[files.isdir]);
     paths = string(fullfile({files.folder}, {files.name}));
@@ -156,6 +131,8 @@ if writeEyetracking
     
     filename = fileHandler.genFilepath(depth=2, suffix='eyetrackingMessages.csv');
     writetable(msgT, fullfile(fullFolder, filename));
+else
+    pf.print("Skipping eyetracking data writing as requested.")
 end
 
 end
