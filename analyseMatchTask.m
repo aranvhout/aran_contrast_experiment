@@ -13,8 +13,8 @@ projectName = 'exp1Pilot';
 
 % What to save
 saveBehData = true;
-convertToAsc = true;
-writeEyetracking = false;
+convertToAsc = false;
+writeEyetracking = true;
 
 % Parameters to fetch the data
 rootFolder = 'data';
@@ -67,6 +67,7 @@ end
 
 %% CONVERT EYETRACKING DATA TO .ASC
 % Warning - if the file already exists, it seems that this script runs forever
+% TODO check if the file exists rather than skipping if the whole folder exists
 
 etFolder = fullfile(fullFolder, 'asc-ET');
 % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
@@ -89,7 +90,7 @@ if convertToAsc
             % Run the conversion command (must have edf2asc.exe installed and in PATH)
             [~, cmdout] = unix(['edf2asc -p ', etFolder, ' ', char(path)]);
         
-            if contains(cmdout, 'Converted successfully'); fp.printl("%s converted successfully.", 2, idStr);
+            if contains(cmdout, 'Converted successfully'); pf.printl("%s converted successfully.", 2, idStr);
             else; pf.printl("%s conversion failed.", 2, idStr); end
         end
     else
@@ -127,7 +128,7 @@ if writeEyetracking
 
     % Save as parquet file with the brotli compression (~20mb file sizes, smaller even than .mat!)
     filename = fileHandler.genFilepath(depth=2, suffix='eyetracking.parquet');
-    parquetwrite(fullfile(fullFolder, eyetracking.parquet), etT, VariableCompression='brotli')
+    parquetwrite(fullfile(fullFolder, filename), etT, VariableCompression='brotli')
     
     filename = fileHandler.genFilepath(depth=2, suffix='eyetrackingMessages.csv');
     writetable(msgT, fullfile(fullFolder, filename));
