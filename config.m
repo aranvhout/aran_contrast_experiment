@@ -237,12 +237,6 @@ function machineConfigs = genMachineConfigs()
     rembrandt.k.leftKeyCode = 114;
     rembrandt.k.rightKeyCode = 115;
 
-    rembrandt.t.durStim = 0.5;                        % 4.5 % duration of stimulus presentation (s)
-    rembrandt.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
-    rembrandt.t.durResp = 0.5;                        % 4.5 % duration of response window (s)
-    rembrandt.g.scanFrequency = 0.1;
-    rembrandt.t.durITI = 0.5;
-
     % Prisma test machine (name unknown)
     prisma.k.leftKeyCode = 35;
     prisma.k.rightKeyCode = 30;
