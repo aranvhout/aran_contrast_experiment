@@ -12,9 +12,12 @@ ppN = 1;
 projectName = 'exp1Pilot';
 
 % What to save
-saveBehData = true;
+saveBehData = false;
 convertToAsc = false;
-writeEyetracking = true;
+writeEyetracking = false;
+
+saveGaborImages = true;  % Whether to regenerate and save Gabor images for each trial (can take a while)
+gaborTrials = 1:2;
 
 % Parameters to fetch the data
 rootFolder = 'data';
@@ -26,6 +29,24 @@ saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
 
 fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, behSuffix, ppN);
+
+
+%% IF SAVE GABOR IMAGES
+if saveGaborImages
+    pf.print("Saving Gabor images for trials '%s'", mat2str(gaborTrials))
+    filePaths = fileHandler.allPathsInSubject();
+    for pathIdx = 1:length(filePaths); tmp = load(filePaths{pathIdx}); end
+
+    for trialIdx = gaborTrials
+        orientation = tmp.tInfo.stimOrientation(trialIdx);
+        img = regenerateGaborImageFromData(tmp.tInfo(trialIdx, :), tmp.pix);
+        filename = fullfile(...
+            'gaborImages', ...
+            fileHandler.genFilepath(depth=2, suffix=sprintf('gabor_orientation-%02d_trial-%02d.png', orientation, trialIdx)) ...
+        );
+        imwrite(img, fullfile(fullFolder, filename));
+    end
+end
 
 
 %% TRY NEW METHOD OF ACCESSING TABLES
