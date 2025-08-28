@@ -85,7 +85,7 @@ gracefulQuit();
 
 
 %% At the end of all runs, we automatically run the analysis script
-calculateSigmaFrom2AFC(fileHandler.subN, false, true)
+calculateSigmaFrom2AFC(fileHandler.subN, true, true)
 
 
 function gracefulQuit(expError)

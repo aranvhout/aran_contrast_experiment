@@ -10,6 +10,7 @@ close all
 % d = display settings
 % t = trial timing settings
 % s = stimulus settings
+
 % pix = pixel values (derived from degree settings)
 % k = keycode settings
 % conf = confidence settings
@@ -154,20 +155,25 @@ while fileHandler.trueRunN < max(g.nRuns)
         % Get reward threshold for this run
         if g.RToverride; RT = g.RToverride;
         else
+            
             RTCond = gRunTable.RTCondition(gRunTable.runN == fileHandler.trueRunN);
             alpha0s = [1/sqrt(6), 1];  % Easy, difficult
             alpha0 = alpha0s(RTCond);  % Index at the given value
 
             % self.r_t = avg_sigma_0 / avg_alpha_0
-            RT = ppData.sigmaVal / alpha0;
+            RT = ppData.sigmaVal / alpha0; 
 
             % Multiply to make it easier (>1) or harder (<1) if needed
             RT = RT * ppData.RTMultiplier;
+
+            if RTCond == 1; RTVal = "Difficult";
+            else; RTVal = "Easy";
+            end
             
             if (RT < 0) || (RT > 90); error('Illegal value for reward threshold: %s', mat2str(RT)); end
         end
 
-        runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, fileHandler.trueRunN);
+        runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, RTVal, fileHandler.trueRunN);
     catch expError
         gracefulQuit(expError);
         return;

@@ -8,15 +8,15 @@ beep off
 close all
 
 % Set participant number and projec name
-ppN = 1;
+ppN = 3;
 projectName = 'exp1Pilot';
 
 % What to save
-saveBehData = false;
-convertToAsc = false;
-writeEyetracking = false;
+saveBehData = true;
+convertToAsc = true;
+writeEyetracking = true;
 
-saveGaborImages = true;  % Whether to regenerate and save Gabor images for each trial (can take a while)
+saveGaborImages = false;  % Whether to regenerate and save Gabor images for each trial (can take a while)
 gaborTrials = 1:2;
 
 % Parameters to fetch the data
