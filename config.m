@@ -5,7 +5,7 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.projectName = "exp1Pilot"; % default project name, used in BIDS filenames % exp1Pilot
+c.g.projectName = "exp1Pilot";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";

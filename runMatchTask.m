@@ -1,9 +1,10 @@
-function runMatchTask(configs, eyetracker, fileHandler, RT, runNumber)
+function runMatchTask(configs, eyetracker, fileHandler, RT, RTCond, runNumber)
 arguments
     configs cell;                                           % Cell array of configurations
     eyetracker;                                             % Eyetracker object
     fileHandler;                                            % File handler object
     RT (1,1) double {mustBePositive};                       % Reward threshold for the run
+    RTCond (1,1) string {mustBeMember(RTCond, {'Easy', 'Difficult'})}; % Reward threshold condition for this run
     runNumber (1,1) double {mustBePositive};                % The TRUE run number (ignoring sessions) of the experiment
 end
 
@@ -62,6 +63,7 @@ tInfo = table(); nT = g.nTrialsInRunMatch;               % Number of trials
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(runNumber, nT, 1);              % Run number
 tInfo.rewardThreshold = repmat(RT, nT, 1);          % Reward threshold (degrees)
+tInfo.rewardThresholdCondition = repmat(RTCond, nT, 1); % Reward threshold condition (Easy/Difficult)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
