@@ -153,7 +153,9 @@ while fileHandler.trueRunN < max(g.nRuns)
 
     try
         % Get reward threshold for this run
-        if g.RToverride; RT = g.RToverride;
+        if g.RToverride
+            RT = g.RToverride;
+            RTVal = "Override";
         else
             
             RTCond = gRunTable.RTCondition(gRunTable.runN == fileHandler.trueRunN);
