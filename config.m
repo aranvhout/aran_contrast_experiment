@@ -5,7 +5,7 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.projectName = "selfTesting";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting, luisEasy
+c.g.projectName = "selfTesting";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";
@@ -29,7 +29,7 @@ c.g.showIntroStim = true;               % whether to show example reward thresho
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.RToverride = 15;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
+c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)

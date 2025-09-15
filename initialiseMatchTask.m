@@ -156,8 +156,9 @@ while fileHandler.trueRunN < max(g.nRuns)
         % Get reward threshold for this run
         if g.RToverride
             RT = g.RToverride;
-            RTVal = "Easy";
-        else 
+            RTVal = "Override";
+        else
+            
             RTCond = gRunTable.RTCondition(gRunTable.runN == fileHandler.trueRunN);
             alpha0s = [1/sqrt(6), 1];  % Easy, difficult
             alpha0 = alpha0s(RTCond);  % Index at the given value
