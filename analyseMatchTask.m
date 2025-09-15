@@ -8,8 +8,8 @@ beep off
 close all
 
 % Set participant number and projec name
-ppN = 3;
-projectName = 'exp1Pilot';
+ppN = 1;
+projectName = 'luisEasy';
 
 % What to save
 saveBehData = true;

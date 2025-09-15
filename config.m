@@ -5,7 +5,7 @@ addpath('helpers')
 
 % --- GENERAL VARIABLES ---
 % Path variables
-c.g.projectName = "exp1Pilot";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "selfTesting";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting, luisEasy
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";
@@ -22,14 +22,14 @@ c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = true;                 % whether to use eyetracking (true/false)
-c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
+c.g.inScanner = true;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.RToverride = false;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
+c.g.RToverride = 15;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -43,8 +43,8 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-% [bhvLab2, officeRight, rioHome]
-monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+% [bhvLab2, officeRight, rioHome, dummyScanner]
+monitor = Monitors.dummyScanner;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
   
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
@@ -57,6 +57,8 @@ c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m
 c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
+c.d.anticlockwiseKey = nan;               % keycode for anticlockwise rotation (from Monitors.m)
+c.d.clockwiseKey = nan;                   % keycode for clockwise rotation (from Monitors.m
 
 dispOverrides = false;
 c.d = applyOverrides(c.d, monitor, dispOverrides);
@@ -124,8 +126,6 @@ c.s.respInnerRadius = nan;              % inner radius of the response line (dva
 
 % --- KEYCODE VARIABLES ---
 c.k.quitKeyCode = 27;                    % Keycode to quit the experiment (usually esc)
-c.k.leftKeyCode = 37;                   % Keycode for 'rotate left' (usually left arrow)
-c.k.rightKeyCode = 39;                  % Keycode for 'rotate right' (usually right arrow)
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -234,12 +234,10 @@ function machineConfigs = genMachineConfigs()
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quitKeyCode = 10;
-    rembrandt.k.leftKeyCode = 114;
-    rembrandt.k.rightKeyCode = 115;
 
     % Prisma test machine (name unknown)
-    prisma.k.leftKeyCode = 35;
-    prisma.k.rightKeyCode = 30;
+    prisma.d.anticlockwiseKey = 35;
+    prisma.k.d.clockwiseKey = 30;
     prisma.t.durPreFix = 4.5;
     prisma.t.durPostFix = 15;
     

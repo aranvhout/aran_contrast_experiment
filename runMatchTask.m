@@ -19,7 +19,7 @@ if exist(filename, 'file'); error('File %s already exists. Please choose a diffe
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runNumber, g.nResponseRows, k); responseTable = table();
+rHandler = ResponseHandler(runNumber, g.nResponseRows, k, d.anticlockwiseKey, d.clockwiseKey); responseTable = table();
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
@@ -123,7 +123,8 @@ else
     while true
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);
-        if (g.inScanner && any(strcmpi(key, '5%'))) || (~g.inScanner && keyIsDown); break; end
+        if (isscalar(key)); disp(key); end
+        if (g.inScanner && isscalar(key) && key == 15) || (~g.inScanner && keyIsDown); break; end
     end
     sessionStart = secs;
 end

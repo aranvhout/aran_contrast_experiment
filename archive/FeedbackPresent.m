@@ -17,13 +17,13 @@ KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names
 
 % switch p.Situation
 %     case 'MyPC'
-%         LeftKeyCode = 74; % J
-%         RightKeyCode = 75; % K
+%         d.anticlockwiseKey = 74; % J
+%         d.clockwiseKey = 75; % K
 %         EscCode = 27; % Escape button
 % 
 %     case 'Prisma'
-%         LeftKeyCode = 16; % Left buttonbox blue button (index finger)
-%         RightKeyCode = 11; % Right buttonbox blue button (index finger)
+%         d.anticlockwiseKey = 16; % Left buttonbox blue button (index finger)
+%         d.clockwiseKey = 11; % Right buttonbox blue button (index finger)
 %         EscCode = 10; % Escape button
 % end
 
@@ -108,9 +108,9 @@ while true
     if keyIsDown
         keyPress_time = GetSecs;
 
-        if keyCode(p.LeftKeyCode)
+        if keyCode(p.d.anticlockwiseKey)
             response = 1;
-        elseif keyCode(p.RightKeyCode)
+        elseif keyCode(p.d.clockwiseKey)
             response = 0;
             
         elseif keyCode(p.EscCode)

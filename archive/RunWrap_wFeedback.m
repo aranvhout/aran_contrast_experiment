@@ -13,28 +13,28 @@ switch task_type
         p.BackGrColor = 127;
         switch p.Situation
             case 'MyPC'
-                p.LeftKeyCode = 74; % J
-                p.RightKeyCode = 75; % K
+                p.d.anticlockwiseKey = 74; % J
+                p.d.clockwiseKey = 75; % K
                 p.EscCode = 27; % Escape button
     
             case 'Blab2'
-                p.LeftKeyCode = 45; % J
-                p.RightKeyCode = 46; % K
+                p.d.anticlockwiseKey = 45; % J
+                p.d.clockwiseKey = 46; % K
                 p.EscCode = 10; % Escape button
     
             case 'Blab1' % for eyelink testing
-                p.LeftKeyCode = 45; % J
-                p.RightKeyCode = 46; % K
+                p.d.anticlockwiseKey = 45; % J
+                p.d.clockwiseKey = 46; % K
                 p.EscCode = 10; % Escape button
     
             case 'Prisma'
-                p.LeftKeyCode = 16; % Left buttonbox blue button (index finger)
-                p.RightKeyCode = 11; % Right buttonbox blue button (index finger)
+                p.d.anticlockwiseKey = 16; % Left buttonbox blue button (index finger)
+                p.d.clockwiseKey = 11; % Right buttonbox blue button (index finger)
                 p.EscCode = 10; % Escape button
     
             case 'Rembrandt'
-                p.LeftKeyCode = 45; % J
-                p.RightKeyCode = 46; % K
+                p.d.anticlockwiseKey = 45; % J
+                p.d.clockwiseKey = 46; % K
                 p.EscCode = 10; % Escape button
         end
 
@@ -57,28 +57,28 @@ switch task_type
         p.BackGrColor = 127;
         switch p.Situation
             case 'MyPC'
-                p.LeftKeyCode = 74; % J
-                p.RightKeyCode = 75; % K
+                p.d.anticlockwiseKey = 74; % J
+                p.d.clockwiseKey = 75; % K
                 p.EscCode = 27; % Escape button
     
             case 'Blab2'
-                p.LeftKeyCode = 45; % J
-                p.RightKeyCode = 46; % K
+                p.d.anticlockwiseKey = 45; % J
+                p.d.clockwiseKey = 46; % K
                 p.EscCode = 10; % Escape button
     
             case 'Blab1' % for eyelink testing
-                p.LeftKeyCode = 45; % J
-                p.RightKeyCode = 46; % K
+                p.d.anticlockwiseKey = 45; % J
+                p.d.clockwiseKey = 46; % K
                 p.EscCode = 10; % Escape button
     
             case 'Prisma'
-                p.LeftKeyCode = 16; % Left buttonbox blue button (index finger)
-                p.RightKeyCode = 11; % Right buttonbox blue button (index finger)
+                p.d.anticlockwiseKey = 16; % Left buttonbox blue button (index finger)
+                p.d.clockwiseKey = 11; % Right buttonbox blue button (index finger)
                 p.EscCode = 10; % Escape button
     
             case 'Rembrandt'
-                p.LeftKeyCode = 45; % J
-                p.RightKeyCode = 46; % K
+                p.d.anticlockwiseKey = 45; % J
+                p.d.clockwiseKey = 46; % K
                 p.EscCode = 10; % Escape button
         end
 

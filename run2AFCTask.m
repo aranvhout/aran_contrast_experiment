@@ -235,11 +235,11 @@ for tIdx = 1 : nT
         if hasResponded == false
             [~, currTime, keys] = getKey();
             handleQuit(k.quitKeyCode, keys);
-            if length(keys) ~= 1 || ~ismember(keys, [k.leftKeyCode, k.rightKeyCode]); continue; end
+            if length(keys) ~= 1 || ~ismember(keys, [d.anticlockwiseKey, k.d.clockwiseKey]); continue; end
         
             tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
-            if keys == k.leftKeyCode; tInfo.respClockwise(tIdx) = 0;
-            elseif keys == k.rightKeyCode; tInfo.respClockwise(tIdx) = 1; end
+            if keys == d.anticlockwiseKey; tInfo.respClockwise(tIdx) = 0;
+            elseif keys == k.d.clockwiseKey; tInfo.respClockwise(tIdx) = 1; end
             eyetracker.sendMessage('RESPONSE-RECEIVED', tIdx); % Send message to eyetracker
             hasResponded = true;
         end

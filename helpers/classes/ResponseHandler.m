@@ -8,6 +8,8 @@ classdef ResponseHandler
     % That way you only need to define one KeyInfo object per run.
     % Remember to take this table 
 properties
+    acKey;
+    cwKey;
     k;                  % Key codes for keys to be used
 
     % Current information
@@ -32,17 +34,21 @@ end
 methods
     % --- MAIN METHODS, CALLED BY EXPERIMENT ---
     % Constructor
-    function obj = ResponseHandler(runIdx, nRows, k, isConfidence)
+    function obj = ResponseHandler(runIdx, nRows, k, acKey, cwKey, isConfidence)
         arguments
             runIdx (1,1) double {mustBeInteger, mustBePositive};  % Index of the current run
             nRows (1,1) double {mustBePositive};  % Number of rows to preallocate for keyInfo
             k (1,1) struct;  % Key codes for left and right keys
+            acKey (1,1) double;
+            cwKey (1,1) double;
             isConfidence (1,1) logical = false;  % Flag to indicate if this is a confidence response handler
         end
 
         obj.runN = runIdx;  % Store the run index
         obj.keyInfo = nan(nRows, 5);        % Preallocate keyInfo array
         obj.k = k;                          % Store key codes
+        obj.acKey = acKey;
+        obj.cwKey = cwKey;
         obj.isConfidence = isConfidence;    % Store confidence flag
     end
     
@@ -66,7 +72,9 @@ methods
         if  keyIsDown && ...
             ismember(obj.currentState, [States.invalid]) && ...
             isscalar(keys) && ...
-            ismember(keys, [obj.k.leftKeyCode, obj.k.rightKeyCode])
+            ismember(keys, [obj.acKey, obj.cwKey])
+            
+            disp(keys)
             
             % Log current states
             obj.currentState = States.downThisFrame;
@@ -147,7 +155,7 @@ methods
         if (relTime < 0); relTime = 0; end  % prevent clock inaccuracies from affecting
         
         % Calculate modifiers
-        isRight = 2*(key == obj.k.rightKeyCode) -1;  % Left key = -1, right key = +1
+        isRight = 2*(key == obj.cwKey) -1;  % Left key = -1, right key = +1
         modValue = (obj.isConfidence + 1) * 180;  % 180 degrres for response, 360 degrees for confidence
     
         % Comprised of constant scaling of exponential speed increase... really weird...

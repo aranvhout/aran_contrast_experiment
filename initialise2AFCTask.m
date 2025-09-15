@@ -4,12 +4,11 @@ function initialise2AFCTask()
 addpath(genpath('helpers'))
 beep off
 close all
-
+ 
 % Load initial variables from config file
-% g = general settings
+% g = general settings11666116111111616116161161691
 % d = display settings
 % t = trial timing settings
-
 
 % s = stimulus settings
 % k = keycode settings

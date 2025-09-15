@@ -112,6 +112,7 @@ elseif isfile(runTablePath) && isfile(participantPath)
 else
     % If the run table does not exist, we generate it from the 2AFC results
     filepath = fileHandler.genPath(depth=2, taskName=g.taskName2AFC, suffix=g.fit2AFCSuffix);
+    disp(filepath)
     if ~exist(filepath, 'file'); gracefulQuit(MException('MyComponent:NoRunTable', 'Run table does not exist and no override provided. Please run the 2AFC task first.')); end
     responseSigma = load(filepath, 'sigma').sigma;
 
@@ -153,9 +154,10 @@ while fileHandler.trueRunN < max(g.nRuns)
 
     try
         % Get reward threshold for this run
-        if g.RToverride; RT = g.RToverride;
-        else
-            
+        if g.RToverride
+            RT = g.RToverride;
+            RTVal = "Easy";
+        else 
             RTCond = gRunTable.RTCondition(gRunTable.runN == fileHandler.trueRunN);
             alpha0s = [1/sqrt(6), 1];  % Easy, difficult
             alpha0 = alpha0s(RTCond);  % Index at the given value
@@ -166,10 +168,12 @@ while fileHandler.trueRunN < max(g.nRuns)
             % Multiply to make it easier (>1) or harder (<1) if needed
             RT = RT * ppData.RTMultiplier;
 
-            if RTCond == 1; RTVal = "Difficult";
-            else; RTVal = "Easy";
+            if RTCond == 1; RTVal = "Easy";
+            else; RTVal = "Difficult";
             end
             
+            disp(ppData.RTMultiplier)
+            disp(RT)
             if (RT < 0) || (RT > 90); error('Illegal value for reward threshold: %s', mat2str(RT)); end
         end
 
