@@ -1,6 +1,6 @@
 %%%90 TRs%%% - True dat (verified by RB on 12/03/2012)
 
-function runFunctionalLocaliser(d)
+function runFunctionalLocaliser(d, fixRadPix)
 % roiRD_FT: Flickering Random-Dot Localizer program
 % Protocol:  First fix 12s, alternating randomChecks presented in LVF and RVF (12-s, 10blocks/cond) , Last fix 12s
 % Duration = 300 s (5 min 0 sec) or 150 acq (TR=2)
@@ -10,7 +10,6 @@ function runFunctionalLocaliser(d)
 % Task: press button 1 whenever flickering`` checks briefly disappear.
 %
 % Stimulus parameters:
-%      	contrast 100%: white and black checks
 %		Flicker rate: 10 Hz
 %
 %	Stimulus window: regular or Gaussian-blurred window
@@ -22,138 +21,46 @@ function runFunctionalLocaliser(d)
 % Created by Frank Tong on July 25, 2006, modified for OSx on July 13, 2007, by Janneke Jehee
 % (And reappropriated for Donders by RB on March 12, 2012)
 
-% echo off
-% clear all				% clear all variables
-% close all hidden;		% close all windows including hidden ones
-
-% KbName('UnifyKeyNames');
-
-% rsp = inputdlg({'Subject ID:', 'Run nr.:', 'Situation:'}, 'Run Info');
-% subName = rsp{1};
-% scanNum = str2double(rsp{2});
-
+% Initialise variables
 windowID = d.windowID;
 
-% hardcode FOR NOW
-subName = "s1"
-scanNum = 1
-
-
-% listen
-% switch rsp{3}
-%     case 'MacTest'
-%         situation = 'MacTest';
-%         RspKeys = [30 31 32 33];
-%         EscCode = 41;
-%         Windows = false;
-%         datadir = 'TestData/';
-%         CRChars = 1:4;
-%     case 'Prisma'
-%         situation = 'Prisma';
-%         RspKeys = [11 12 13 14];
-%         EscCode = 10;     %Doesn't exist;
-%         Windows = false;
-%         datadir = sprintf('ScanData/%s', subName);
-%         if ~exist(datadir, 'dir'), mkdir(datadir); end
-%         CRChars = 1:4;      %CHECK THIS BEFORE SCANNING!!
-%     case 'BLab2'
-%         situation = 2;
-%         RspKeys = [30 31 32 33];    %Verify this!
-%         EscCode = 41;
-%         Windows = false;
-%         datadir = 'PilotData/';
-%         CRChars = 1:4;
-%         % case 'WindowsTest'
-%         %     Windows = true;
-%         %     situation = 0;
-%         %     RspKeys = [49 50 51 52];
-%         %     EscCode = 27;
-%         %     datadir = 'TestData/';
-%         %     CRChars = 1:4;
-%     case 'MyPC'
-%         Windows = true;
-%         RspKeys = [49 50 51 52];
-%         EscCode = 27;
-%         datadir = 'TestData/';
-%         CRChars = 1:4;
-%         situation = 'MyPC';
-
-%         Screen('Preference', 'SkipSyncTests', 1);
-
-%     otherwise
-%         errordlg('I do not recognize that place. Are you sure it exists? (Valid answers are ''MacTest'', ''MyPC'',  ''Trio'' or ''BLab2'')', 'Really?');
-%         return
-% end
-
-
-% INFO TO FEED
-% rsp keys and esc code
-
-
-
-%%%%%%%%%%%%%%%%     Basic Program Settings & Variables    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% global expdir mpimagelist mpcmaplist wptr dacsize globaldir	%Cognitive toolbox global variables
-
-
-% Hardcode monitor vars for now 
-situation = 2;
-RspKeys = [30 31 32 33];    %Verify this!
 EscCode = 41;
 Windows = false;
-datadir = 'PilotData/';
-CRChars = 1:4;
 
 
-%%%%%  Get Info from User  %%%%%
-%[subName scanNum theDate] = GetUserInfo;					% function gets subject's initials, scan number & dat
-% info = GetMonitorInfo(situation); %0=elsewhere, 1=old scanner, 2=new scanner
-
-% default presentation screen = 1st monitor
-d.windowRect=Screen('Rect', windowID);   				% Get size of presentation screen in local
-
-theDate = datestr(now,'ddmmyy');
-datafile = ['d', theDate, subName, '_loc', sprintf('%03d', scanNum)];
-
-
-%%%%%%%%%%%%%%%%     Main Experimental Parameters     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Initialise experimental parameters
 % Experimental Conditions and Block Times
 p.block_dur = 12;	% duration of each stimulus period (seconds)
-p.contrast = [1.0, 1.0, 1.0];	% contrast of each component
 
-%sequence of stimulus blocks
-% p.stim_seq = [0,  1 0 1 0, 1 0 1 0, 1 0 1 0, 1 0 1 0, 1 0 1 0, 0;...	% LVF, 0 = fixation rest, 1=45-deg grating, 2=135 tilted grating
-%  			  0,  0 1 0 1, 0 1 0 1, 0 1 0 1, 0 1 0 1, 0 1 0 1, 0];		% RVF
-p.stim_seq = [	0 1 0 0 0 1 0 0 0 1 0 0 0 1 0;...	% CENTRAL~HACK, (original: LVF) 0 = fixation rest, 1=flickering checks
-    0 0 0 1 0 0 0 1 0 0 0 1 0 0 0];		% CENTRAL (original: RVF)
+% Sequences of stimulus blocks
+p.stim_seq = [
+    % CENTRAL~HACK, (original: LVF) 0 = fixation rest, 1=flickering checks
+    0 1 0 0 0 1 0 0 0 1 0 0 0 1 0;
 
-% p.stim_seq = [1 0 1 0;...	% LVF, 0 = fixation rest, 1=flickering checks
-%  			  0 1 0 1];		% RVF
+    % CENTRAL (original: RVF)
+    0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
+];		
 
-idx = 1:length(p.stim_seq); 	% index locations in p.stim_seq
-idx(p.stim_seq(1,:)>0) = Shuffle(idx(p.stim_seq(1,:)>0));	% find all non-zero conditions, idx locations, and shuffle them
-p.stim_seq = p.stim_seq(:,idx);	% randomized order of stimulus conditions
+% On off sequence, starting with off
+p.stim_seq = [
+    0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
+];	
 
+% TODO change back
+p.stim_seq = [
+    1 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
+];	
 p.nblocks = length(p.stim_seq);			% number of blocks per expt
-p.nconds = max(p.stim_seq);
+
 p.trialsPerBlock = 1;
 resp.rt = zeros(p.trialsPerBlock, p.nblocks);
 resp.key = zeros(p.trialsPerBlock, p.nblocks);
 
-disp(['Order of conditions: ' num2str(p.stim_seq(1,:))]);	% display order of conditions, back-up if program crashs partway through expt
-disp(['Order of conditions: ' num2str(p.stim_seq(2,:))]);	% display order of conditions, back-up if program crashs partway through expt
-
-p.ppd = d.pixPerDeg;	 % pix_per_deg = 40.76 	% d.pixPerDeg for Vandy avotec scanner at 1024 x 768 resolution
-p.meanRGB =  [0.5, 0.5, 0.5];	% mean luminance of each component grating [R,G,B], ** G OR B MUST EQUAL ZERO *,
-p.frame_rate = 	d.framerate;
-
-% Set random seed
+% Initialise random seed (should already be set but I guess we can save it)
 rng('shuffle', 'twister');
 p.randseed = rng().Seed; % stores the current state of the rand number generator
 
-
 % Define colors
-black_idx = 0;
-white_idx = 255;
 ncolors = 255;
 mid_cmap_idx = ceil((ncolors)/2)-1;
 
@@ -178,12 +85,10 @@ s.start_linear_decay = round(s.start_linear_decay_in_degree*d.pixPerDeg);
 s.gauss_thresh = round(s.width_in_pixels/2);
 s.numImages = 10;	% number of random check images to make
 
-s.bcolor = p.meanRGB(1);
-s.contrast = [p.contrast];		% contrast of each component
-s.fixRadius_in_degree = .25;
-s.fixRadius_in_pixels = round([1/3 2/3 1]*s.fixRadius_in_degree*d.pixPerDeg);
-s.fixSize = [max(s.fixRadius_in_pixels) max(s.fixRadius_in_pixels)]*2;	%image size, width, height
-s.fixLoc = round([(d.windowRect(3:4)-s.fixSize)]/2);	% fixation point at center of screen;
+% s.fixRadius_in_degree = .25;
+% s.fixRadius_in_pixels = round([1/3 2/3 1]*s.fixRadius_in_degree*d.pixPerDeg);
+% s.fixSize = [max(s.fixRadius_in_pixels) max(s.fixRadius_in_pixels)]*2;	%image size, width, height
+% s.fixLoc = round([(d.windowRect(3:4)-s.fixSize)]/2);	% fixation point at center of screen;
 
 s.onDur = 0.10;		% duration that stimulus is on for each presentation
 s.offDur = 0;		% duration between each stimulus presentation
@@ -193,12 +98,12 @@ s.onOffDur = s.onDur + s.offDur;
 %% INITIALISE MONITORS
 try
     rect = [s.loc, s.loc + s.size_in_pixels];
-    middle_rect = [round(d.windowRect(3:4)/2) - [s.fixRadius_in_pixels(3), s.fixRadius_in_pixels(3)], round(d.windowRect(3:4)/2) + [s.fixRadius_in_pixels(3), s.fixRadius_in_pixels(3)]];	% rect (location) for fixation in middle of screen
 
     % Create mask
     mask1 = makeLinearMaskCircleAnn(s.width_in_pixels,s.width_in_pixels, s.gauss_center, s.start_linear_decay, s.gauss_thresh); %create mask
 
     % Create images
+    % Images are stored in mpimagelist which is a bit crazy
     mpimagelist = [];	% index of pointer to images
     for n = 1:s.numImages
         img = MakeRandomChecks(s.width_in_pixels,s.width_in_pixels,s.checksize, -1, 1);
@@ -207,10 +112,8 @@ try
         mpimagelist(n,1) = Screen('MakeTexture', windowID, img);
     end
 
-    % make blank fixation image
-    stim = MakeFixation(black_idx, white_idx, mid_cmap_idx, s.fixRadius_in_pixels(1), s.fixRadius_in_pixels(2), s.fixRadius_in_pixels(3));
-    blank_img_idx = length(mpimagelist)+1;% index of blank image with fixation point
-    mpimagelist(blank_img_idx,1) = Screen('MakeTexture', windowID, stim);
+    % Create fixation bounding box and texture at given pixel size
+    [fixBb, fixTexture] = createFixation(windowID, fixRadPix, 3, 2);
 
 
     %% START EXPERIMENT
@@ -225,19 +128,13 @@ try
 
     % Loop through each sequence?
     for i = 1:length(p.stim_seq)
-        if sum(p.stim_seq(:,i))
+        if p.stim_seq(i)
             a = rand(stimPerMovie,1)*(p.probe_Trange(2)-p.probe_Trange(1)) + p.probe_Trange(1);	% random intervals between probes
             a = round(cumsum(a) / s.onOffDur); % when to present probe`, by image number in movie
             a = a(a<stimPerMovie);
             p.task_list(a,i) = 1;	% present probe for these images in the movielist
-        end
 
-        if p.stim_seq(1,i)	% if a stimulus block for LVF %%HACK, both are central
             p.lvf_list(:,i) = randSamp([1:s.numImages], stimPerMovie, 'n');	% select random sequence of images
-        end
-
-        if p.stim_seq(2,i)	% if a stimulus block, for RVF %%HACK, both are central
-            p.rvf_list(:,i) = randSamp([1:s.numImages], stimPerMovie, 'n');	% select random sequence of images
         end
     end
 
@@ -252,9 +149,10 @@ try
     Screen(windowID,'TextStyle',[1]);
     txt = 'Waiting for trigger to begin';		% draw text message, reader for exp't
     txtloc = [50 50];
-    Screen('DrawTexture', windowID, mpimagelist(blank_img_idx), [], middle_rect);
-    Screen('DrawText',windowID,txt,txtloc(1), txtloc(2),white_idx); %add text to fixation point
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+    Screen('DrawText',windowID,txt,txtloc(1), txtloc(2), 255); %add text to fixation point
     Screen('Flip', windowID);% draw text message, reader for exp't
+
     half_flip_interval = 0.5*Screen('GetFlipInterval',windowID); % Create value in seconds that is half the frame period.
 
 
@@ -272,30 +170,26 @@ try
 
     fprintf('Tigger received, starting experiment...\n')
 
-    Screen('DrawTexture', windowID, mpimagelist(blank_img_idx), [], middle_rect);
+    Screen('DrawTexture', windowID, fixTexture, [], fixBb);
     flip_time_stamp = Screen('Flip', windowID);% draw fixation point
     T.start_time = flip_time_stamp;
     for i = 1:length(p.stim_seq) %% i = block
 
-        if sum(p.stim_seq(:,i))	% if a stimulus block
+        % If in a stimulus block
+        if p.stim_seq(i)
 
             keyboard_response_detected = 0;
             for n = 1:stimPerMovie
                 if n == 1
 
                     if p.task_list(n,i)
-                        Screen('DrawTexture', windowID, mpimagelist(blank_img_idx)); % draw fixation point
+                        Screen('DrawTexture', windowID, fixTexture, [], fixBb); % draw fixation point
                         flip_time_stamp = Screen('Flip', windowID);
 
                     elseif p.task_list(n,i) == 0
 
                         if p.lvf_list(n,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.lvf_list(n,i),1) mpimagelist(blank_img_idx)], [], [rect; middle_rect]');	% draw central image
-                            flip_time_stamp = Screen('Flip', windowID);
-                        end
-
-                        if p.rvf_list(n,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.rvf_list(n,i),1) mpimagelist(blank_img_idx)], [], [rect; middle_rect]');	% draw central image
+                            Screen('DrawTextures', windowID, [mpimagelist(p.lvf_list(n,i),1) fixTexture], [], [rect; fixBb]');	% draw central image
                             flip_time_stamp = Screen('Flip', windowID);
                         end
                     end
@@ -313,21 +207,21 @@ try
                 if n < stimPerMovie
                     if p.task_list(n,i)
 
-                        Screen('DrawTexture', windowID, mpimagelist(blank_img_idx)); % draw fixation point
+                        Screen('DrawTexture', windowID, fixTexture); % draw fixation point
 
                     elseif p.task_list(n,i) == 0
 
                         if p.lvf_list(n+1,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.lvf_list(n+1,i),1) mpimagelist(blank_img_idx)], [], [rect; middle_rect]');	% draw central image
+                            Screen('DrawTextures', windowID, [mpimagelist(p.lvf_list(n+1,i),1) fixTexture], [], [rect; fixBb]');	% draw central image
                         end
 
                         if p.rvf_list(n+1,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.rvf_list(n+1,i),1) mpimagelist(blank_img_idx)], [], [rect; middle_rect]');	% draw central image
+                            Screen('DrawTextures', windowID, [mpimagelist(p.rvf_list(n+1,i),1) fixTexture], [], [rect; fixBb]');	% draw central image
                         end
                     end
 
                 elseif n == stimPerMovie
-                    Screen('DrawTexture', windowID, mpimagelist(blank_img_idx)); % draw fixation point
+                    Screen('DrawTexture', windowID, fixTexture); % draw fixation point
                 end %end prep next screen
 
                 %             T.stim_dur(i,n) = flip_time_stamp; %%DEBUG
@@ -373,7 +267,7 @@ try
             flip_time_stamp = Screen('Flip', windowID); % n==stimPerMovie, draw fixation
 
         else	% otherwise, a fixation rest period
-            Screen('DrawTexture', windowID, mpimagelist(blank_img_idx)); % draw fixation point
+            Screen('DrawTexture', windowID, fixTexture); % draw fixation point
             flip_time_stamp = Screen('Flip', windowID);
 
             T.start_block(i) = flip_time_stamp - T.start_time;
@@ -412,7 +306,7 @@ end %try..catch..
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % Safe Save Data File
-% varNames = ['p s T resp info.calib_file d.windowRect subName scanNum theDate ']; 	% list of variables to save
+% varNames = ['p s T resp info.calib_file d.windowRect subName theDate ']; 	% list of variables to save
 SaveDataFile;	% script saves all variables in datafile, prepends "TEMP" to filename if file already exists
 
 % Code to analyze behavorial performance, detection of probes in movielist

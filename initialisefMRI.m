@@ -65,7 +65,7 @@ ListenChar(2);
 
 %% TEST running functional localiser
 % Pass in screen parameters
-runFunctionalLocaliser(d);
+runFunctionalLocaliser(d, pix.fixRad);
 
 
 %% Read in the pp data .json file if it exists
