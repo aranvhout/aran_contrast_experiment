@@ -18,8 +18,8 @@ methods
         arguments
             rootFolder (1,1) string
             projectName (1,1) string
-            taskName (1,1) string
-            defaultSuffix (1,1) string
+            taskName (1,1) string = ""
+            defaultSuffix (1,1) string = ""
             subN = []
         end
         obj.rootFolder = rootFolder;
