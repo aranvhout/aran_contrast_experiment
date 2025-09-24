@@ -1,4 +1,4 @@
-fileHandler = BIDSFileHandler(rootFolder, baseFolder, projectName, fileSuffix, ppN);
+fileHandler = BIDSFileHandler(rootFolder, projectName, baseFolder, fileSuffix, ppN);
 paths = fileHandler.allPathsInSubject();
 for path = paths
     tmp = load(path);

@@ -26,7 +26,7 @@ end
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.taskNameMatch, g.projectName, g.behSuffix);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectName, g.taskNameMatch, g.behSuffix);
 if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
 
 

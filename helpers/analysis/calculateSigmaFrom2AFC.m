@@ -12,7 +12,7 @@ g = config().g;  % load general settings
 
 
 %% LOAD FILEHANDLER and get data
-fileHandler = BIDSFileHandler(g.rootSavepath, g.taskName2AFC, g.projectName, g.behSuffix, subN);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectName, g.taskName2AFC, g.behSuffix, subN);
 filePaths = fileHandler.allPathsInSubject();
 T = loadDataAsTable(filePaths);
 

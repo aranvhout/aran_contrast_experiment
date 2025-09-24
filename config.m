@@ -44,7 +44,7 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 % --- DISPLAY VARIABLES ---
 % [bhvLab2, officeRight, rioHome, dummyScanner]
-monitor = Monitors.dummyScanner;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
   
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)

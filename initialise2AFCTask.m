@@ -18,7 +18,7 @@ c = config();
 
 %% Generate BIDS-compatible filename (automatically, with manual override)
 % Initialise the filename templates acc ording to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.taskName2AFC, g.projectName, g.behSuffix);
+fileHandler = BIDSFileHandler(g.rootSavepath, g.projectName, g.taskName2AFC, g.behSuffix);
 if g.showDialogue; fileHandler = fileHandler.initialiseSession(); end  % Launch the new session dialogue
 
 

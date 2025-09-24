@@ -14,11 +14,11 @@ end
 
 methods
     % Constructor
-    function obj = BIDSFileHandler(rootFolder, taskName, projectName, defaultSuffix, subN)
+    function obj = BIDSFileHandler(rootFolder, projectName, taskName, defaultSuffix, subN)
         arguments
             rootFolder (1,1) string
-            taskName (1,1) string
             projectName (1,1) string
+            taskName (1,1) string
             defaultSuffix (1,1) string
             subN = []
         end
