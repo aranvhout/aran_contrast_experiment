@@ -36,28 +36,36 @@ end
 
 
 %% Assign screen settings and load the screen
-% KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
-% Screen('Preference', 'DefaultFontName', g.displayFont);
-% Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
-% Screen('Preference', 'DefaultFontSize', pix.textSize);
-% Screen('Preference', 'Verbosity', 2);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
+KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
+Screen('Preference', 'DefaultFontName', g.displayFont);
+Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
+Screen('Preference', 'DefaultFontSize', pix.textSize);
+Screen('Preference', 'Verbosity', 2);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
 
-% % Open screen
-% [d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
+%TODO hardcoded for now 
+d.screenNumber = 2;
 
-% % Specify alpha blending 'functions' allowing for transparent objects to be superimposed
-% Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
+% Open screen
+[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
 
-% % Set text properties for the screen
-% Screen('TextFont', d.windowID, g.displayFont);
-% Screen('TextSize', d.windowID, pix.textSize);
+% Specify alpha blending 'functions' allowing for transparent objects to be superimposed
+Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
 
-% % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-% d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
+% Set text properties for the screen
+Screen('TextFont', d.windowID, g.displayFont);
+Screen('TextSize', d.windowID, pix.textSize);
 
-% % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
-% HideCursor;  % TODO doesn't currently work I think? 
-% ListenChar(2);
+% Get gamma-corrected colour lookup table (CLUT) if exists, and load it
+d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
+
+% Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
+HideCursor;  % TODO doesn't currently work I think? 
+ListenChar(2);
+
+
+%% TEST running functional localiser
+% Pass in screen parameters
+runFunctionalLocaliser(d);
 
 
 %% Read in the pp data .json file if it exists
@@ -91,7 +99,6 @@ end
 
 % For now, just hard code the session data 
 uniqueRunIDs = [1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2]; 
-runOptions = [runFunctionalLocaliser, runMatchTask];  % 1 = localiser, 2 = match task
 taskNames = ["funcLoc", "match"];
 
 
