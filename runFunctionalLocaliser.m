@@ -31,16 +31,6 @@ Windows = false;
 %% Initialise experimental parameters
 % Experimental Conditions and Block Times
 p.block_dur = 12;	% duration of each stimulus period (seconds)
-
-% Sequences of stimulus blocks
-p.stim_seq = [
-    % CENTRAL~HACK, (original: LVF) 0 = fixation rest, 1=flickering checks
-    0 1 0 0 0 1 0 0 0 1 0 0 0 1 0;
-
-    % CENTRAL (original: RVF)
-    0 0 0 1 0 0 0 1 0 0 0 1 0 0 0
-];		
-
 % On off sequence, starting with off
 p.stim_seq = [
     0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
@@ -62,7 +52,6 @@ p.randseed = rng().Seed; % stores the current state of the rand number generator
 
 % Define colors
 ncolors = 255;
-mid_cmap_idx = ceil((ncolors)/2)-1;
 
 
 %% DEFINE STIMULUS PARAMETERS FOR HEMIFIELD GABOR GRATINGS
@@ -85,11 +74,6 @@ s.start_linear_decay = round(s.start_linear_decay_in_degree*d.pixPerDeg);
 s.gauss_thresh = round(s.width_in_pixels/2);
 s.numImages = 10;	% number of random check images to make
 
-% s.fixRadius_in_degree = .25;
-% s.fixRadius_in_pixels = round([1/3 2/3 1]*s.fixRadius_in_degree*d.pixPerDeg);
-% s.fixSize = [max(s.fixRadius_in_pixels) max(s.fixRadius_in_pixels)]*2;	%image size, width, height
-% s.fixLoc = round([(d.windowRect(3:4)-s.fixSize)]/2);	% fixation point at center of screen;
-
 s.onDur = 0.10;		% duration that stimulus is on for each presentation
 s.offDur = 0;		% duration between each stimulus presentation
 s.onOffDur = s.onDur + s.offDur;
@@ -104,7 +88,7 @@ try
 
     % Create images
     % Images are stored in mpimagelist which is a bit crazy
-    mpimagelist = [];	% index of pointer to images
+    mpimagelist = nan(s.numImages);	% index of pointer to images
     for n = 1:s.numImages
         img = MakeRandomChecks(s.width_in_pixels,s.width_in_pixels,s.checksize, -1, 1);
         img = img.*mask1;		% make Gaussian masked grating
@@ -117,34 +101,44 @@ try
 
 
     %% START EXPERIMENT
+    % TODO figure out how the blinks are calculated
     p.block_switch_times = [0 p.block_dur * (1:p.nblocks)];	% when to switch between block types (starting at time 0)
-    stimPerMovie = floor(p.block_dur/(s.onDur+s.offDur));
-    p.trial_switch_times = [0 (1:stimPerMovie)*(s.onDur+s.offDur)]; % when to switch between block types (starting at time 0)
 
-    p.lvf_list = zeros(stimPerMovie, p.nblocks);	% list of LVF images to be shown in each stimulus block
-    p.rvf_list = zeros(stimPerMovie, p.nblocks);	% list of RVF images to be shown in each stimulus block
-    p.task_list = zeros(stimPerMovie, p.nblocks);	%
+
+    % How many frames to show in each block (stimulus presentation)
+    nFramesPerBlock = floor(p.block_dur/(s.onDur+s.offDur));
+    p.trial_switch_times = [0 (1:nFramesPerBlock)*(s.onDur+s.offDur)]; % when to switch between block types (starting at time 0)
+
+    % List of images to be shown in each stimulus block
+    p.frameIdxs = zeros(nFramesPerBlock, p.nblocks);
+    p.probeIdxs = zeros(nFramesPerBlock, p.nblocks);
+
+    % Info about probes
     p.probe_Trange = [2, 8]; % time interval between probes
 
-    % Loop through each sequence?
+    %Loop through each sequence and initialise the stimuli and probes
     for i = 1:length(p.stim_seq)
-        if p.stim_seq(i)
-            a = rand(stimPerMovie,1)*(p.probe_Trange(2)-p.probe_Trange(1)) + p.probe_Trange(1);	% random intervals between probes
-            a = round(cumsum(a) / s.onOffDur); % when to present probe`, by image number in movie
-            a = a(a<stimPerMovie);
-            p.task_list(a,i) = 1;	% present probe for these images in the movielist
-
-            p.lvf_list(:,i) = randSamp([1:s.numImages], stimPerMovie, 'n');	% select random sequence of images
-        end
+        % Skip no-stim blocks
+        if ~p.stim_seq(i); continue; end
+        
+        % Populate all frames for this block with idxs corresponding to images
+        % Use no replacement so that all images are shown once before any are repeated
+        p.frameIdxs(:, i) = randSamp(1:s.numImages, nFramesPerBlock, 'n');
+        
+        % Randomly select times to present probes
+        randIntervals = rand(nFramesPerBlock,1) * diff(p.probe_Trange) + p.probe_Trange(1);
+        cumFrames = round(cumsum(randIntervals) / s.onOffDur);  % convert to frame numbers
+        cumFrames = cumFrames(cumFrames < nFramesPerBlock); % remove out-of-bounds frames
+        p.probeIdxs(cumFrames, i) = 1;  
     end
 
     % Initialise response arrays per block
-    resp.rt = zeros(stimPerMovie, p.nblocks);	%  response time on each block
-    resp.key = zeros(stimPerMovie, p.nblocks);	%  response key (1 or 2) on each block
+    resp.rt = zeros(nFramesPerBlock, p.nblocks);	%  response time on each block
+    resp.key = zeros(nFramesPerBlock, p.nblocks);	%  response key (1 or 2) on each block
 
 
-    % Start Experiment: prepare presentation screen, color table, and clear
     %% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
+    % Start Experiment: prepare presentation screen, color table, and clear
     Screen(windowID,'TextSize',14);
     Screen(windowID,'TextStyle',[1]);
     txt = 'Waiting for trigger to begin';		% draw text message, reader for exp't
@@ -167,98 +161,49 @@ try
         if (isscalar(key)); break; end
         WaitSecs(0.1);
     end
-
     fprintf('Tigger received, starting experiment...\n')
 
+    % Draw initial fixation and flip screen
     Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-    flip_time_stamp = Screen('Flip', windowID);% draw fixation point
-    T.start_time = flip_time_stamp;
-    for i = 1:length(p.stim_seq) %% i = block
-
+    T.start_time = Screen('Flip', windowID);
+    
+    % Iterate through all blocks and display stimuli
+    for i = 1:length(p.stim_seq)
         % If in a stimulus block
         if p.stim_seq(i)
-
             keyboard_response_detected = 0;
-            for n = 1:stimPerMovie
-                if n == 1
+            for n = 1:nFramesPerBlock
+                % Record start of each block
+                if n == 1; T.start_block(i) = flip_time_stamp - T.start_time; end
 
-                    if p.task_list(n,i)
-                        Screen('DrawTexture', windowID, fixTexture, [], fixBb); % draw fixation point
-                        flip_time_stamp = Screen('Flip', windowID);
+                % Draw fixation
+                Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
-                    elseif p.task_list(n,i) == 0
-
-                        if p.lvf_list(n,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.lvf_list(n,i),1) fixTexture], [], [rect; fixBb]');	% draw central image
-                            flip_time_stamp = Screen('Flip', windowID);
-                        end
-                    end
-
-                    T.start_block(i) = flip_time_stamp - T.start_time;
-
-                elseif n > 1
-                    flip_time_stamp = Screen('Flip', windowID);
-                    %                 T.stim_dur(i,n-1) = flip_time_stamp- T.stim_dur(i,n-1); %%DEBUG
+                % If NOT a probe, draw the stimulus image
+                if p.probeIdxs(n,i) == 0
+                    Screen('DrawTexture', windowID, mpimagelist(p.frameIdxs(n,i),1), [], rect);
                 end
+                    
+                Screen('Flip', windowID);
+                T.startFrame(i,n) = flip_time_stamp - T.start_time - T.start_block(i);
 
-                T.start_trial(i,n) = flip_time_stamp - T.start_time - T.start_block(i);
 
-                % prepare the next video page
-                if n < stimPerMovie
-                    if p.task_list(n,i)
-
-                        Screen('DrawTexture', windowID, fixTexture); % draw fixation point
-
-                    elseif p.task_list(n,i) == 0
-
-                        if p.lvf_list(n+1,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.lvf_list(n+1,i),1) fixTexture], [], [rect; fixBb]');	% draw central image
-                        end
-
-                        if p.rvf_list(n+1,i)
-                            Screen('DrawTextures', windowID, [mpimagelist(p.rvf_list(n+1,i),1) fixTexture], [], [rect; fixBb]');	% draw central image
-                        end
-                    end
-
-                elseif n == stimPerMovie
-                    Screen('DrawTexture', windowID, fixTexture); % draw fixation point
-                end %end prep next screen
-
-                %             T.stim_dur(i,n) = flip_time_stamp; %%DEBUG
-
+                
+                % Get responses during the stimulus presentation
                 FlushEvents('keyDown');
-
-                while GetSecs -p.block_switch_times(i)-T.start_time < s.onOffDur*(n-1) + s.onDur - half_flip_interval	% wait for end of time for given stimulus
-                    if Windows
-                        [keyIsDown, secs, keyCode] = KbCheck;
-                        if (keyIsDown && keyboard_response_detected == 0)
-                            key = KbName(keyCode);
-                            if ~iscell(key(1))
-                                if (key(1) == '1')
-                                    resp.rt(n,i) =  secs-T.start_time;	% record time of keypress
-                                    resp.key(n,i) = str2num(key(1));
-                                    keyboard_response_detected = 1;
-                                elseif key == KbName(EscCode), error('Experiment aborted by user.');
-                                end
+                while (GetSecs - p.block_switch_times(i) - T.start_time) < (s.onOffDur*(n-1) + s.onDur - half_flip_interval)	% wait for end of time for given stimulus
+                    [keyIsDown, secs, keyCode] = KbCheck;
+                    if (keyIsDown && keyboard_response_detected == 0)
+                        key = KbName(keyCode);
+                        if ~iscell(key(1))
+                            if (key(1) == '1')
+                                resp.rt(n,i) =  secs-T.start_time;	% record time of keypress
+                                resp.key(n,i) = str2num(key(1));
+                                keyboard_response_detected = 1;
+                            elseif key(1) == KbName(EscCode), error('Experiment aborted by user.');
                             end
-                        elseif (~keyIsDown && keyboard_response_detected == 1)
-                            keyboard_response_detected = 0;
                         end
-                    end
-                    if ~Windows
-                        [keyIsDown, secs, keyCode] = KbCheck;
-                        if (keyIsDown && keyboard_response_detected == 0)
-                            key = KbName(keyCode);
-                            if ~iscell(key(1))
-                                if (key(1) == '1')
-                                    resp.rt(n,i) =  secs-T.start_time;	% record time of keypress
-                                    resp.key(n,i) = str2num(key(1));
-                                    keyboard_response_detected = 1;
-                                elseif key(1) == KbName(EscCode), error('Experiment aborted by user.');
-                                end
-                            end
-                            FlushEvents('keyDown');		% discard all characters from the Event Manager queue
-                        end
+                        FlushEvents('keyDown');
                     end
 
                 end %while
@@ -318,7 +263,7 @@ numFA = 0;
 rtWin = [0.25 1.25];	% window for analyzing RT data
 
 for n = 1:p.nblocks
-    probetimes = find(p.task_list(:,n)>0) * s.onOffDur - s.onOffDur;
+    probetimes = find(p.probeIdxs(:,n)>0) * s.onOffDur - s.onOffDur;
     resptimes = resp.rt(resp.rt(:,n)>0,n) - T.start_block(n);
     numResp = numResp + length(resptimes);
     numProbes = numProbes + length(probetimes);
