@@ -1,6 +1,6 @@
 %%%90 TRs%%% - True dat (verified by RB on 12/03/2012)
 
-function runFunctionalLocaliser(d, fixRadPix, responseKey)
+function runFunctionalLocaliser(d, fixRadPix, responseKey, saveFile)
 % roiRD_FT: Flickering Random-Dot Localizer program
 % Protocol:  First fix 12s, alternating randomChecks presented in LVF and RVF (12-s, 10blocks/cond) , Last fix 12s
 % Duration = 300 s (5 min 0 sec) or 150 acq (TR=2)
@@ -21,14 +21,14 @@ function runFunctionalLocaliser(d, fixRadPix, responseKey)
 % Created by Frank Tong on July 25, 2006, modified for OSx on July 13, 2007, by Janneke Jehee
 % (And reappropriated for Donders by RB on March 12, 2012)
 
+% TODO allow quitting
+
 % Initialise variables
 windowID = d.windowID;
 
-EscCode = 41;
-
-%% Initialise experimental parameters
+%% DEFINE PARAMETERS
 % Experimental Conditions and Block Times
-p.block_dur = 2;	% duration of each stimulus period (seconds)
+p.block_dur = 4;	% duration of each stimulus period (seconds)
 % On off sequence, starting with off
 p.stim_seq = [
     0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
@@ -38,54 +38,48 @@ p.stim_seq = [
 ];	
 p.nblocks = length(p.stim_seq);			% number of blocks per expt
 
-p.trialsPerBlock = 1;
-resp.rt = zeros(p.trialsPerBlock, p.nblocks);
-resp.key = zeros(p.trialsPerBlock, p.nblocks);
-
 % Initialise random seed (should already be set but I guess we can save it)
 rng('shuffle', 'twister');
 p.randseed = rng().Seed; % stores the current state of the rand number generator
 
-% Define colors
-ncolors = 255;
 
-
-%% DEFINE STIMULUS PARAMETERS FOR HEMIFIELD GABOR GRATINGS
 % Stimulus Parameters for hemifield Gabor gratings
-s.size_in_degree = 15; % outer radius = 7.5 deg
-s.width_in_pixels = round(s.size_in_degree*d.pixPerDeg); %width of rect stim
-s.size_in_pixels = [s.width_in_pixels s.width_in_pixels];	% width, height of stimulus
-s.radius = round(s.width_in_pixels/2);
+s.sizeDeg = 15;
+s.sizePix = round(s.sizeDeg*d.pixPerDeg); %width of rect stim
+s.dimPix = [s.sizePix s.sizePix];	% width, height of stimulus
+s.loc = [(round((d.windowRect(3) -s.dimPix(1))/2)), round((d.windowRect(4)-s.dimPix(2))/2)];
 
-s.loc = [(round((d.windowRect(3) -s.size_in_pixels(1))/2)), round((d.windowRect(4)-s.size_in_pixels(2))/2)];
-
+% Define cycles per degree?
 s.checksize_cpd = 1;
 s.checksize = round(d.pixPerDeg/(2*s.checksize_cpd));
 
 s.gauss_center_in_degree = 1.5;
 s.gauss_center = s.gauss_center_in_degree*d.pixPerDeg;
-s.gauss_sd = round(s.width_in_pixels/4);
 s.start_linear_decay_in_degree = .5;
 s.start_linear_decay = round(s.start_linear_decay_in_degree*d.pixPerDeg);
-s.gauss_thresh = round(s.width_in_pixels/2);
+s.gauss_thresh = round(s.sizePix/2);
 s.numImages = 10;	% number of random check images to make
 
+% Define stimulus durations
 s.onDur = 0.10;		% duration that stimulus is on for each presentation
 s.offDur = 0;		% duration between each stimulus presentation
 s.onOffDur = s.onDur + s.offDur;
 
 
 %% INITIALISE MONITORS
-rect = [s.loc, s.loc + s.size_in_pixels];
+rect = [s.loc, s.loc + s.dimPix];
 
 % Create mask
-mask1 = makeLinearMaskCircleAnn(s.width_in_pixels,s.width_in_pixels, s.gauss_center, s.start_linear_decay, s.gauss_thresh); %create mask
+mask1 = makeLinearMaskCircleAnn(s.sizePix,s.sizePix, s.gauss_center, s.start_linear_decay, s.gauss_thresh); %create mask
+
+mask2 = GaborHandler(s.sizePix/2, s.start_linear_decay, s.gauss_thresh)
 
 % Create images
 % Images are stored in mpimagelist which is a bit crazy
+ncolors = 255;
 mpimagelist = nan(s.numImages);	% index of pointer to images
 for n = 1:s.numImages
-    img = MakeRandomChecks(s.width_in_pixels,s.width_in_pixels,s.checksize, -1, 1);
+    img = MakeRandomChecks(s.sizePix,s.sizePix,s.checksize, -1, 1);
     img = img.*mask1;		% make Gaussian masked grating
     img = round(img*(ncolors-1)/2 + (ncolors-1)/2);	% adjust range to meanlum-amp to meanlum+amp
     mpimagelist(n,1) = Screen('MakeTexture', windowID, img);
@@ -96,9 +90,8 @@ end
 
 
 %% START EXPERIMENT
-% TODO figure out how the blinks are calculated
-p.block_switch_times = [0 p.block_dur * (1:p.nblocks)];	% when to switch between block types (starting at time 0)
-
+% when to switch between block types (starting at time 0)
+p.block_switch_times = [0 p.block_dur * (1:p.nblocks)];	
 
 % How many frames to show in each block (stimulus presentation)
 nFramesPerBlock = floor(p.block_dur/(s.onDur+s.offDur));
@@ -130,6 +123,7 @@ end
 % Initialise response arrays per block
 resp.rt = zeros(nFramesPerBlock, p.nblocks);	%  response time on each block
 
+
 %% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
 % Start Experiment: prepare presentation screen, color table, and clear
 Screen(windowID,'TextSize',14);
@@ -142,19 +136,17 @@ Screen('Flip', windowID);% draw text message, reader for exp't
 
 half_flip_interval = 0.5*Screen('GetFlipInterval',windowID); % Create value in seconds that is half the frame period.
 
-
 % Wait for the trigger
 % TODO fix this
 while true
-    [keyIsDown, ~, key] = getKey();
-    if isscalar(key); disp(key); end
+    [~, ~, key] = getKey();
     if (isscalar(key) && key == 15); break; end
 
     % FOR NOW JUST GET ANY KEY
     if (isscalar(key)); break; end
     WaitSecs(0.1);
 end
-fprintf('Tigger received, starting experiment...\n')
+fprintf('Trigger received, starting experiment...\n')
 
 % Draw initial fixation and flip screen
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
@@ -206,35 +198,14 @@ T.expt_duration = T.end_time - T.start_time;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% TODO save this data
-
-% Code to analyze behavorial performance, detection of probes in movielist
-numProbes = 0;
-numResp = 0;
-numHits = 0;
-rtWin = [0.25 1.25];	% window for analyzing RT data
-
-for n = 1:p.nblocks
-    probetimes = find(p.probeIdxs(:,n)>0) * s.onOffDur - s.onOffDur;
-    resptimes = resp.rt(resp.rt(:,n)>0,n) - T.start_block(n);
-    numResp = numResp + length(resptimes);
-    numProbes = numProbes + length(probetimes);
-
-    for n2 = 1:length(probetimes)
-        boolean = resptimes > probetimes(n2) + rtWin(1) ....
-            & 	resptimes < probetimes(n2) + rtWin(2);
-        if sum(boolean) > 0
-            numHits = numHits + 1;
-        end
-    end
+if ~isempty(saveFile)
+    save(saveFile, 'resp', 'p', 'T', 's', 'd');
 end
 
-numFA = numResp - numHits;
-propHits = numHits/numProbes;
-propFA = numFA/numProbes;
-
-disp(['Number of correct responses = ' num2str(numHits) '/' num2str(numProbes) ]);
-disp(['Number of false alarms = ' num2str(numFA) '/' num2str(numProbes) ]);
-disp(['Percent correct (Hits - FA) = ' num2str(round((propHits-propFA)*100)) '%']);
+%% Print table giving basic feedback
+probesPerBlock = sum(p.probeIdxs, 1);
+respsPerBlock = sum(diff(resp.rt) == 1);  % how many contiguous blocks of keydown
+disp(table((1:size(resp.rt,2))', probesPerBlock', respsPerBlock', ...
+    'VariableNames', {'Block','NumProbes','NumRespBlocks'}))
 
 end

@@ -65,8 +65,8 @@ ListenChar(2);
 
 %% TEST running functional localiser
 % Pass in screen parameters
-runFunctionalLocaliser(d, pix.fixRad, d.clockwiseKey);
-a = 2
+funcLocFilepath = BIDSFHRevised(g.rootSavepath, g.projectName, subN, "match").genPath(sesN=sesN, suffix="funcLoc.mat");
+runFunctionalLocaliser(d, pix.fixRad, d.clockwiseKey, funcLocFilepath);
 
 %% Read in the pp data .json file if it exists
 % Read pp data into memory, or else define as struct
