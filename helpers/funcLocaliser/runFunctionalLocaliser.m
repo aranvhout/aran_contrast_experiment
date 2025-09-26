@@ -1,101 +1,70 @@
-%%%90 TRs%%% - True dat (verified by RB on 12/03/2012)
+function runFunctionalLocaliser(v)
+arguments 
+    v.stimuli struct
+    v.windowID (1,1) double
+    v.pixelsPerDegree (1,1)
+    v.responseKey (1,1) double
+    v.quitKeyCode (1,1) double
+    v.triggerKeyCode (1,1) = nan
+    v.savePath (1,1) string = ""
+end
+% Task:
+%   Checkerboard stimulus will be displayed. Press `responseKey` button whenever it flashes off.
+%
+% Stimulus parameters (hardcoded):
+%   Block length: 12s    
+%   Flicker rate: 10Hz (duration of each frame)
+%   Check size: 1 cpd
+%   Number of blocks: 10
+%   Total duration = ??
+%   Number of distinct 'frames': 10, alternated randomly without replacement (repeated only after all have been presented).
+%
+% Created by Frank Tong on July 25, 2006
+% Modified for OSx on July 13, 2007, by Janneke Jehee
+% Reappropriated for Donders by RB on March 12, 2012
+% Streamlined for use within a bigger experiment by Rio Raimundo, 25.09.2025
 
-function runFunctionalLocaliser(d, fixRadPix, responseKey, saveFile)
-% roiRD_FT: Flickering Random-Dot Localizer program
-% Protocol:  First fix 12s, alternating randomChecks presented in LVF and RVF (12-s, 10blocks/cond) , Last fix 12s
-% Duration = 300 s (5 min 0 sec) or 150 acq (TR=2)
-%
-% Stimulus Conditions: Flickering random checks presented in left or right
-% visual field
-% Task: press button 1 whenever flickering`` checks briefly disappear.
-%
-% Stimulus parameters:
-%		Flicker rate: 10 Hz
-%
-%	Stimulus window: regular or Gaussian-blurred window
-%	Stimulus size = 1.5-7.5 deg for regular window
-%		(inset by 1 deg compared to orientation stimulus in reg window of 1-9 deg radius)
-%		By selecting a smaller retinotopic ROI, can minimize edge effects
-%
-%
-% Created by Frank Tong on July 25, 2006, modified for OSx on July 13, 2007, by Janneke Jehee
-% (And reappropriated for Donders by RB on March 12, 2012)
+% If triggerKeyCode not given, use responseKey
+if isnan(v.triggerKeyCode); v.triggerKeyCode = v.responseKey; end
 
-% TODO allow quitting
+% Unpack desired stimuli from struct of stimulus objects
+gaborMask = v.stimuli.gabor.opacityMask;
+fixTexture = v.stimuli.fix.texture;
+fixBb = v.stimuli.fix.BB;
 
-% Initialise variables
-windowID = d.windowID;
 
 %% DEFINE PARAMETERS
 % Experimental Conditions and Block Times
-p.block_dur = 4;	% duration of each stimulus period (seconds)
-% On off sequence, starting with off
+% 0 is blank, 1 is stimulus presentation
+p.block_dur = 12;	% duration of each stimulus period (seconds)
 p.stim_seq = [
     0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
-];	
-p.stim_seq = [
-    0 1;
-];	
+];		
 p.nblocks = length(p.stim_seq);			% number of blocks per expt
 
 % Initialise random seed (should already be set but I guess we can save it)
+% TODO figure out if we should keep this; random seed is already set in the experiment itself. 
+% TODO figure out how random seeds work more generally -> probably generate a new one for every block! Consider where randomness is used -> is it all in block? Manage these better
 rng('shuffle', 'twister');
 p.randseed = rng().Seed; % stores the current state of the rand number generator
 
-
 % Stimulus Parameters for hemifield Gabor gratings
-s.sizeDeg = 15;
-s.sizePix = round(s.sizeDeg*d.pixPerDeg); %width of rect stim
-s.dimPix = [s.sizePix s.sizePix];	% width, height of stimulus
-s.loc = [(round((d.windowRect(3) -s.dimPix(1))/2)), round((d.windowRect(4)-s.dimPix(2))/2)];
-
-% Define cycles per degree?
-s.checksize_cpd = 1;
-s.checksize = round(d.pixPerDeg/(2*s.checksize_cpd));
-
-s.gauss_center_in_degree = 1.5;
-s.gauss_center = s.gauss_center_in_degree*d.pixPerDeg;
-s.start_linear_decay_in_degree = .5;
-s.start_linear_decay = round(s.start_linear_decay_in_degree*d.pixPerDeg);
-s.gauss_thresh = round(s.sizePix/2);
+% Define the size of the checkerboard elements
 s.numImages = 10;	% number of random check images to make
+s.checksize_cpd = 1;
+s.checksize = round(v.pixelsPerDegree/(2*s.checksize_cpd));
 
 % Define stimulus durations
-s.onDur = 0.10;		% duration that stimulus is on for each presentation
-s.offDur = 0;		% duration between each stimulus presentation
-s.onOffDur = s.onDur + s.offDur;
+s.duration = 0.10;		% duration that stimulus is on for each presentation
+s.sizePix = size(gaborMask, 1);     % size of stimulus in pixels (assumed square)
 
 
-%% INITIALISE MONITORS
-rect = [s.loc, s.loc + s.dimPix];
-
-% Create mask
-mask1 = makeLinearMaskCircleAnn(s.sizePix,s.sizePix, s.gauss_center, s.start_linear_decay, s.gauss_thresh); %create mask
-
-mask2 = GaborHandler(s.sizePix/2, s.start_linear_decay, s.gauss_thresh)
-
-% Create images
-% Images are stored in mpimagelist which is a bit crazy
-ncolors = 255;
-mpimagelist = nan(s.numImages);	% index of pointer to images
-for n = 1:s.numImages
-    img = MakeRandomChecks(s.sizePix,s.sizePix,s.checksize, -1, 1);
-    img = img.*mask1;		% make Gaussian masked grating
-    img = round(img*(ncolors-1)/2 + (ncolors-1)/2);	% adjust range to meanlum-amp to meanlum+amp
-    mpimagelist(n,1) = Screen('MakeTexture', windowID, img);
-end
-
-% Create fixation bounding box and texture at given pixel size
-[fixBb, fixTexture] = createFixation(windowID, fixRadPix, 3, 2);
-
-
-%% START EXPERIMENT
 % when to switch between block types (starting at time 0)
-p.block_switch_times = [0 p.block_dur * (1:p.nblocks)];	
+p.blockStartTimes = [0 p.block_dur * (1:p.nblocks)];	
 
 % How many frames to show in each block (stimulus presentation)
-nFramesPerBlock = floor(p.block_dur/(s.onDur+s.offDur));
-p.trial_switch_times = [0 (1:nFramesPerBlock)*(s.onDur+s.offDur)]; % when to switch between block types (starting at time 0)
+nFramesPerBlock = floor(p.block_dur/(s.duration));
+p.trial_switch_times = [0 (1:nFramesPerBlock)*(s.duration)]; % when to switch between block types (starting at time 0)
 
 % List of images to be shown in each stimulus block
 p.frameIdxs = zeros(nFramesPerBlock, p.nblocks);
@@ -104,20 +73,50 @@ p.probeIdxs = zeros(nFramesPerBlock, p.nblocks);
 % Info about probes
 p.probe_Trange = [2, 8]; % time interval between probes
 
+
+%% Define set of checkerboard frames which can be displayed
+ncolors = 255;
+framesList = nan(s.numImages);	% index of pointer to images
+for n = 1:s.numImages
+    % Create the (square) checkerboard
+    img = createChecks(s.sizePix, s.sizePix, s.checksize, -1, 1);
+
+    % Mask it based on the stimulus mask
+    img = img.*gaborMask;
+
+    % Scale it to have a mean of gray and an intensity of 255 (black and white)
+    img = round(img*(ncolors-1)/2 + (ncolors-1)/2);
+    if n==1
+        img
+    end
+
+    framesList(n,1) = Screen('MakeTexture', v.windowID, img);
+end
+
+
+%% START EXPERIMENT
 %Loop through each sequence and initialise the stimuli and probes
-for i = 1:length(p.stim_seq)
+for blockN = 1:length(p.stim_seq)
     % Skip no-stim blocks
-    if ~p.stim_seq(i); continue; end
+    if ~p.stim_seq(blockN); continue; end
     
     % Populate all frames for this block with idxs corresponding to images
     % Use no replacement so that all images are shown once before any are repeated
-    p.frameIdxs(:, i) = randSamp(1:s.numImages, nFramesPerBlock, 'n');
+    % TODO CHECK THIS WORKS AS INTENDED
+    randlist = zeros(num, nFramesPerBlock);
+	nlists = ceil(num/setsize); % # of random list to be drawn from the list of variables
+	for l = 1:nlists
+		ind = (l-1)*(s.numImages)+1 : (l*s.numImages);
+		[~, ord] = sort(rand(1,s.numImages));
+		randlist(ind,:) = framesList(ord, :);
+	end
+	p.frameIdxs(:, l) = randlist(1:num,:);
     
     % Randomly select times to present probes
     randIntervals = rand(nFramesPerBlock,1) * diff(p.probe_Trange) + p.probe_Trange(1);
-    cumFrames = round(cumsum(randIntervals) / s.onOffDur);  % convert to frame numbers
+    cumFrames = round(cumsum(randIntervals) / s.duration);  % convert to frame numbers
     cumFrames = cumFrames(cumFrames < nFramesPerBlock); % remove out-of-bounds frames
-    p.probeIdxs(cumFrames, i) = 1;  
+    p.probeIdxs(cumFrames, blockN) = 1;  
 end
 
 % Initialise response arrays per block
@@ -125,82 +124,88 @@ resp.rt = zeros(nFramesPerBlock, p.nblocks);	%  response time on each block
 
 
 %% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
-% Start Experiment: prepare presentation screen, color table, and clear
-Screen(windowID,'TextSize',14);
-Screen(windowID,'TextStyle', 1);
-txt = 'Waiting for trigger to begin';		% draw text message, reader for exp't
+% Add text in upper left corner about waiting for trigger
+Screen(v.windowID,'TextSize',14);
+Screen(v.windowID,'TextStyle', 1);
+txt = 'Waiting for trigger to begin';
 txtloc = [50 50];
-Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-Screen('DrawText',windowID,txt,txtloc(1), txtloc(2), 255); %add text to fixation point
-Screen('Flip', windowID);% draw text message, reader for exp't
+Screen('DrawText',v.windowID, txt, txtloc(1), txtloc(2), 255);
 
-half_flip_interval = 0.5*Screen('GetFlipInterval',windowID); % Create value in seconds that is half the frame period.
+% Draw texture and flip screen
+Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
+Screen('Flip', v.windowID);% draw text message, reader for exp't
+
+% Get half frame interval
+halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in seconds that is half the frame period.
 
 % Wait for the trigger
 % TODO fix this
 while true
     [~, ~, key] = getKey();
-    if (isscalar(key) && key == 15); break; end
-
-    % FOR NOW JUST GET ANY KEY
-    if (isscalar(key)); break; end
-    WaitSecs(0.1);
+    if (isscalar(key) && key == v.triggerKeyCode); break; end
+    WaitSecs(0.01);
 end
 fprintf('Trigger received, starting experiment...\n')
 
 % Draw initial fixation and flip screen
-Screen('DrawTexture', windowID, fixTexture, [], fixBb);
-flip_time_stamp = Screen('Flip', windowID);
-T.start_time = flip_time_stamp;
+Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
+flipTimeStamp = Screen('Flip', v.windowID);
+T.start_time = flipTimeStamp;
 
 
 % Iterate through all blocks and display stimuli
-for i = 1:length(p.stim_seq)
+for blockN = 1:length(p.stim_seq)
     % If in a stimulus block
-    if p.stim_seq(i)
+    if p.stim_seq(blockN)
         for n = 1:nFramesPerBlock
 
             % Draw image if not a probe
-            if ~p.probeIdxs(n,i)
-                Screen('DrawTexture', windowID, mpimagelist(p.frameIdxs(n,i),1), [], rect);
+            if ~p.probeIdxs(n,blockN)
+                Screen('DrawTexture', v.windowID, framesList(p.frameIdxs(n,blockN),1));
             end
 
             % Draw fixation
-            Screen('DrawTexture', windowID, fixTexture, [], fixBb);
+            Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
 
             % Flip screen and record time
-            flip_time_stamp = Screen('Flip', windowID);
-            if n == 1; T.start_block(i) = flip_time_stamp - T.start_time; end
-            T.start_trial(i,n) = flip_time_stamp - T.start_time - T.start_block(i);
+            flipTimeStamp = Screen('Flip', v.windowID);
+            if n == 1; T.startBlock(blockN) = flipTimeStamp - T.start_time; end
+            T.start_trial(blockN,n) = flipTimeStamp - T.start_time - T.startBlock(blockN);
 
             
             % Record all frames when key is down
             % Only do this for first half of frame for timing reasons
-            while GetSecs -p.block_switch_times(i)-T.start_time < s.onOffDur*(n-1) + s.onDur - half_flip_interval
+            while GetSecs -p.blockStartTimes(blockN)-T.start_time < s.duration*(n-1) + s.duration - halfFlipInterval
                 [~, ~, keys] = getKey();
-                if isscalar(keys) && keys == responseKey; resp.rt(n, i) = 1; end
+                handleQuit(v.quitKeyCode, keys);
+                if isscalar(keys) && keys == v.responseKey; resp.rt(n, blockN) = 1; end
                 WaitSecs(0.001);
             end
         end
-    else
-        Screen('DrawTexture', windowID, fixTexture, [], fixBb); % draw fixation point
-        flip_time_stamp = Screen('Flip', windowID);
-        T.start_block(i) = flip_time_stamp - T.start_time;
 
-        while (GetSecs - T.start_time) < (p.block_switch_times(i+1)- half_flip_interval)
+    % If in a break block
+    else
+        Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
+        flipTimeStamp = Screen('Flip', v.windowID);
+        T.startBlock(blockN) = flipTimeStamp - T.start_time;
+
+        % Wait until end of block, allowing quits
+        while (GetSecs - T.start_time) < (p.blockStartTimes(blockN+1)- halfFlipInterval)
+            handleQuit(v.quitKeyCode);
             WaitSecs(0.001);
         end
     end
 end
-flip_time_stamp = Screen('Flip', windowID);
-T.end_time = flip_time_stamp;
+
+% Flip empty and load timestamps
+flipTimeStamp = Screen('Flip', v.windowID);
+T.end_time = flipTimeStamp;
 T.expt_duration = T.end_time - T.start_time;
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-if ~isempty(saveFile)
-    save(saveFile, 'resp', 'p', 'T', 's', 'd');
-end
+%% Save the data
+if ~isempty(v.savePath); save(v.savePath, 'resp', 'p', 'T', 's'); end
+
 
 %% Print table giving basic feedback
 probesPerBlock = sum(p.probeIdxs, 1);
@@ -208,4 +213,43 @@ respsPerBlock = sum(diff(resp.rt) == 1);  % how many contiguous blocks of keydow
 disp(table((1:size(resp.rt,2))', probesPerBlock', respsPerBlock', ...
     'VariableNames', {'Block','NumProbes','NumRespBlocks'}))
 
+end
+
+% HELPER FUNCTIONS
+function [img] = createChecks(ih,iw,checksize,color1,color2,r1,r2,bcolor)
+% [img] = createChecks(ih,iw,checksize,color1,color2,r1,r2,bcolor)
+%
+% Function makes a pattern of random checks in a rectangular, circular or annulus aperature.
+% ih = image height, iw = image width (in pixels)
+% checksize = width of checks (pixels)
+% color1, color2 = color of checks
+% r1 and r2 = inner and outer radii of annulus (r1=0 makes circle), 
+% if r1,r2 not specified, program makes rectangle 
+% bcolor = background color (default = (color1 + color2)/2)
+
+% Created on 2006/07/24 by Frank Tong
+% based partly on function MakeChecks by FT
+
+checksize = round(checksize);	% line added on 2002/07/24 to eliminate non-integer indices
+temp_iw = ceil(iw/checksize);
+temp_ih = ceil(ih/checksize); 
+
+img = rand(temp_ih, temp_iw);
+med = median(img(:));
+img(img<=med) = color1;
+img(img>med) = color2;
+
+img = kron(img,ones(checksize));											% magnify to given checksize
+
+crop = [round((size(img,1)-ih)/2), round((size(img,2)-iw)/2)];				% crop edges of img to desired size (ih x iw)
+img = img(1+crop(1):ih+crop(1),1+crop(2):iw+crop(2));						
+% img = img*(color1-color2)+color2;											% replace with color1 and color2
+
+
+if nargin > 6
+	if nargin < 8; bcolor = round((color1+color2)/2); end		% bcolor = mean intensity if not specified
+	[X,Y] = meshgrid(1:iw,1:ih);								% specify range of grid (or image size)
+	eccen=sqrt((X-(iw+1)/2).^2+(Y-(ih+1)/2).^2); 				% calculate eccentricity map of grid (relative to center, units= pixels)
+	img(eccen < r1 | eccen > r2) = bcolor;						% fill regions outside r1 and r2 (annulus) with background color	
+end
 end

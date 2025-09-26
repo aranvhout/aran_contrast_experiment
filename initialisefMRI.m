@@ -20,6 +20,9 @@ close all
 c = config();
 [g, d, t, s, pix, k, conf] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.conf);
 
+% HARDCODE FOR NOW
+d.screenNumber = 0
+
 
 %% Confirm valid trial duration according to TR
 if mod(t.durTrial, g.scanFrequency)
@@ -42,9 +45,6 @@ Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'DefaultFontSize', pix.textSize);
 Screen('Preference', 'Verbosity', 2);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
 
-%TODO hardcoded for now 
-d.screenNumber = 2;
-
 % Open screen
 [d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
 
@@ -63,10 +63,27 @@ HideCursor;  % TODO doesn't currently work I think?
 ListenChar(2);
 
 
-%% TEST running functional localiser
+%% CREATE STIMULI TEXTURES THAT ONLY NEED TO EXIST ONCE AND ASSIGN TO STRUCT
+stimuli = struct();
+[stimuli.fix.BB, stimuli.fix.texture] = createFixation(d.windowID, pix.fixRad, 3, s.fixTexScaling);
+stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+
 % Pass in screen parameters
 funcLocFilepath = BIDSFHRevised(g.rootSavepath, g.projectName, subN, "match").genPath(sesN=sesN, suffix="funcLoc.mat");
-runFunctionalLocaliser(d, pix.fixRad, d.clockwiseKey, funcLocFilepath);
+try
+    % Don't pass trigger key for now, instead will use response key as default for trigger
+    runFunctionalLocaliser( ...
+        stimuli = stimuli, ...
+        windowID = d.windowID, ...
+        pixelsPerDegree = d.pixPerDeg, ...
+        responseKey = d.clockwiseKey, ...
+        quitKeyCode = k.quitKeyCode, ...
+        savePath = funcLocFilepath ...
+    );
+catch expError
+    gracefulQuit(expError);
+end
+return;
 
 %% Read in the pp data .json file if it exists
 % Read pp data into memory, or else define as struct
