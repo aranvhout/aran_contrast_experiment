@@ -111,7 +111,7 @@ if ~isfield(ppDataStruct.data, 'PTConds')
     ppDataStruct.write();  % write back to file
 end
 
-% If sigmaResponse does not exist, warn and set a deafult value here for now
+% If sigmaResponse does not exist, warn and set a default value here for now
 % TODO implement proper logic to extract this
 if ~isfield(ppDataStruct.data, 'sigmaResponse')
     warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
@@ -120,85 +120,21 @@ if ~isfield(ppDataStruct.data, 'sigmaResponse')
 end
 
 
-
-% Generate a run table handling the reward thresholds for each run
-% Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
-if isnumeric(g.RToverride)  % skip loop if we have an RT override
-elseif isfile(participantPath)
-    runTable = readtable(runTablePath);
-else
-    % If the run table does not exist, we generate it from the 2AFC results
-    filepath = fileHandler.genPath(depth=2, taskName=g.taskName2AFC, suffix=g.fit2AFCSuffix);
-    disp(filepath)
-    if ~exist(filepath, 'file')
-        compError = MException('MyComponent:NoRunTable', 'Run table does not exist and no override provided. Please run the 2AFC task first.');
-        gracefulQuit(d, eyetracker, compError)
-    end
-    responseSigma = load(filepath, 'sigma').sigma;
-
-    % Infer internal sigma from the 2AFC results and add to ppData
-    internalSigma = responseSigma / sqrt(2);
-    ppData.sigmaVal = internalSigma;
-
-    % Write back ppData to the participant .json file
-    fid = fopen(participantPath, 'w');
-    fwrite(fid, jsonencode(ppData), 'char');
-    fclose(fid);
-
-    % NOW WE JUST SAVE THE CONDITIONS DIRECTLY
-    runTable = table();
-    runTable.runN = (1:g.nRuns)';
-    
-    % Create a matrix where each column contains two of each reward threshold, to shuffle
-    % Note nRuns must be divisible by 4
-    PTConds = repmat([1; 2], 2, g.nRuns/4);
-    
-    % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
-    startingRTIdx = mod(fileHandler.subN-1, 2) + 1;
-    if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
-
-    % Randomise every other column by shuffling (block of 4 runs)
-    for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
-
-    runTable.RTCondition = PTConds(:);  % concat columns into longform
-
-    % Write run table to file
-    if ~exist(fileparts(runTablePath), 'dir'); mkdir(fileparts(runTablePath)); end
-    writetable(runTable, runTablePath);
-end
-
-
 %% Initialise each match run
+% Change this to use variables in ppData struct?
 while fileHandler.trueRunN < max(g.nRuns)  
     fileHandler = fileHandler.findNextAvailableRun();
+    
+    % TODO figure out how to set the reward conditions - for now just use 0.5 and 2
+    % Generate the two reward conditions for this run
+    PTCond = ppDataStruct.data.PTConds(fileHandler.trueRunN);  % Get the RT condition for this run, easy or difficult
+    ease_conds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
+    PTRun = ease_conds(PTCond);  % Get the multiplier for this run
+
+    if PTCond == 1; PTName = "Easy"; else; PTName = "Difficult"; end
 
     try
-        % Get reward threshold for this run
-        if g.RToverride
-            RT = g.RToverride;
-            RTVal = "Override";
-        else
-            
-            RTCond = runTable.RTCondition(runTable.runN == fileHandler.trueRunN);
-            alpha0s = [1/sqrt(6), 1];  % Easy, difficult
-            alpha0 = alpha0s(RTCond);  % Index at the given value
-
-            % self.r_t = avg_sigma_0 / avg_alpha_0
-            RT = ppData.sigmaVal / alpha0; 
-
-            % Multiply to make it easier (>1) or harder (<1) if needed
-            RT = RT * ppData.RTMultiplier;
-
-            if RTCond == 1; RTVal = "Easy";
-            else; RTVal = "Difficult";
-            end
-            
-            disp(ppData.RTMultiplier)
-            disp(RT)
-            if (RT < 0) || (RT > 90); error('Illegal value for reward threshold: %s', mat2str(RT)); end
-        end
-
-        runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, RTVal, fileHandler.trueRunN);
+        runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, PTRun, PTName, fileHandler.trueRunN);
     catch expError
         gracefulQuit(d, eyetracker, expError);
         return;
