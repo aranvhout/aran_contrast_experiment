@@ -4,8 +4,11 @@ function [c] = config()
 addpath('helpers')
 
 % --- GENERAL VARIABLES ---
+% Monitor: [bhvLab2, officeRight, rioHome, dummyScanner]
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+
 % Path variables
-c.g.projectName = "selfTesting";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";
@@ -43,9 +46,6 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-% [bhvLab2, officeRight, rioHome, dummyScanner]
-monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
-  
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)

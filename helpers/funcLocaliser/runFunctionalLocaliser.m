@@ -103,14 +103,16 @@ for blockN = 1:length(p.stim_seq)
     % Populate all frames for this block with idxs corresponding to images
     % Use no replacement so that all images are shown once before any are repeated
     % TODO CHECK THIS WORKS AS INTENDED
-    randlist = zeros(num, nFramesPerBlock);
-	nlists = ceil(num/setsize); % # of random list to be drawn from the list of variables
-	for l = 1:nlists
-		ind = (l-1)*(s.numImages)+1 : (l*s.numImages);
+    randlist = zeros(nFramesPerBlock);
+	nSets = ceil(nFramesPerBlock / s.numImages);  % number of sets of stimuli
+
+    % Iterate through each set of unique images, shuffle and append
+	for setN = 1:nSets
+		setIdxs = (setN-1)*(s.numImages) + 1 : (setN*s.numImages);
 		[~, ord] = sort(rand(1,s.numImages));
-		randlist(ind,:) = framesList(ord, :);
+		randlist(setIdxs,:) = framesList(ord, :);
 	end
-	p.frameIdxs(:, l) = randlist(1:num,:);
+	p.frameIdxs(blockN, setN) = randlist(1:num);
     
     % Randomly select times to present probes
     randIntervals = rand(nFramesPerBlock,1) * diff(p.probe_Trange) + p.probe_Trange(1);

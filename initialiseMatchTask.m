@@ -1,30 +1,29 @@
-function initialiseMatchTask()
+function initialiseMatchTask(isPractice)
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
 % Load in helper packages from folders
 addpath(genpath('helpers'))
 beep off  % turn off annoying MATLAB error noise
 close all
 
-% Load initial variables from config file
+% First we unload the settings variables from the config file
 % g = general settings
 % d = display settings
 % t = trial timing settings
 % s = stimulus settings
-
 % pix = pixel values (derived from degree settings)
 % k = keycode settings
 % conf = confidence settings
 c = config();
 [g, d, t, s, pix, k, conf] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.conf);
 
-% Check if trial duration is valid
+% If in scanner, check if trial duration is valid according to the T.R. If not, return
 if g.inScanner && mod(t.durTrial, g.scanFrequency)
     errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
     return;
 end 
 
 
-%% Generate BIDS-compatible filename (automatically, with manual override)
+%% Generate BIDS-compatible filename and show dialogue (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFileHandler(g.rootSavepath, g.projectName, g.taskNameMatch, g.behSuffix);
 if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
@@ -51,6 +50,7 @@ Screen('TextSize', d.windowID, pix.textSize);
 d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
 
 % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
+% ListenChar doesn't seem to work, not sure
 HideCursor;
 ListenChar(2);
 
@@ -62,38 +62,29 @@ if g.onlyFeedback
     fileHandler.sesN = 2;
     fileHandler.runN = 6;
 
-    % Show feedback with fake data
+    % Generate feedback screen with previous data
     try
         figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
 
         figTexture = Screen('MakeTexture', d.windowID, figImage);
         Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
         Screen('Flip', d.windowID);
-
-    catch feedbackError; gracefulQuit(feedbackError);
+    catch feedbackError; gracefulQuit(d, [], feedbackError);
     end
 
     while true
         [~, ~, keys] = getKey();
         if isscalar(keys) && keys == k.quitKeyCode; break; end
     end
-    gracefulQuit();
+    gracefulQuit(d);
     return
 end
 
 
-%% Read in the pp data .json file if it exists
+%% Read in the participant data .json file if it exists
 % Read pp data into memory, or else define as struct
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-if isfile(participantPath)
-    fid = fopen(participantPath,'r');
-    raw = fread(fid, inf, '*char')';
-    fclose(fid);
-    ppData = jsondecode(raw);
-else
-    ppData = struct();
-    ppData.RTMultiplier = 1;  % Default value
-end
+ppDataStruct = jsonStruct(participantPath);  % initialise participant data struct
 
 
 %% Initialise eyetracker (if enabled)
@@ -101,19 +92,48 @@ targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calib
 eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
 
 
-%% Figure out which reward thresholds to use from the 2AFC analysis
+%% Extract response threshold information from the practice task
+% Add randomised run table if it does not exist
+if ~isfield(ppDataStruct.data, 'PTConds')
+    % Create a matrix where each column contains two of each performance threshold, to shuffle
+    % Note nRuns must be divisible by 4
+    PTConds = repmat([1; 2], 2, g.nRuns/4);
+    
+    % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
+    startingRTIdx = mod(fileHandler.subN-1, 2) + 1;
+    if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
+
+    % Randomise every other column by shuffling (block of 4 runs)
+    for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
+
+    % Append to participant data struct and write back to file
+    ppDataStruct.data.PTConds = PTConds(:);  % concat columns into longform and add to struct
+    ppDataStruct.write();  % write back to file
+end
+
+% If sigmaResponse does not exist, warn and set a deafult value here for now
+% TODO implement proper logic to extract this
+if ~isfield(ppDataStruct.data, 'sigmaResponse')
+    warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
+    ppDataStruct.data.sigmaResponse = 5;  % default value
+    ppDataStruct.write();
+end
+
+
+
 % Generate a run table handling the reward thresholds for each run
 % Have blocks of 4 (with 2 of each reward threshold) but randomise the order of runs within blocks
-runTablePath = fileHandler.genPath(depth=2, suffix='runTable.csv');
-
 if isnumeric(g.RToverride)  % skip loop if we have an RT override
-elseif isfile(runTablePath) && isfile(participantPath)
-    gRunTable = readtable(runTablePath);
+elseif isfile(participantPath)
+    runTable = readtable(runTablePath);
 else
     % If the run table does not exist, we generate it from the 2AFC results
     filepath = fileHandler.genPath(depth=2, taskName=g.taskName2AFC, suffix=g.fit2AFCSuffix);
     disp(filepath)
-    if ~exist(filepath, 'file'); gracefulQuit(MException('MyComponent:NoRunTable', 'Run table does not exist and no override provided. Please run the 2AFC task first.')); end
+    if ~exist(filepath, 'file')
+        compError = MException('MyComponent:NoRunTable', 'Run table does not exist and no override provided. Please run the 2AFC task first.');
+        gracefulQuit(d, eyetracker, compError)
+    end
     responseSigma = load(filepath, 'sigma').sigma;
 
     % Infer internal sigma from the 2AFC results and add to ppData
@@ -126,25 +146,25 @@ else
     fclose(fid);
 
     % NOW WE JUST SAVE THE CONDITIONS DIRECTLY
-    gRunTable = table();
-    gRunTable.runN = (1:g.nRuns)';
+    runTable = table();
+    runTable.runN = (1:g.nRuns)';
     
     % Create a matrix where each column contains two of each reward threshold, to shuffle
     % Note nRuns must be divisible by 4
-    RTConditions = repmat([1; 2], 2, g.nRuns/4);
+    PTConds = repmat([1; 2], 2, g.nRuns/4);
     
     % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
     startingRTIdx = mod(fileHandler.subN-1, 2) + 1;
-    if startingRTIdx == 2; RTConditions(:, 1) = flip(RTConditions(:, 1)); end
+    if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
 
     % Randomise every other column by shuffling (block of 4 runs)
-    for i = 2:size(RTConditions, 2); RTConditions(:, i) = RTConditions(randperm(size(RTConditions, 1)), i); end  % shuffle each column
+    for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
 
-    gRunTable.RTCondition = RTConditions(:);  % concat columns into longform
+    runTable.RTCondition = PTConds(:);  % concat columns into longform
 
     % Write run table to file
     if ~exist(fileparts(runTablePath), 'dir'); mkdir(fileparts(runTablePath)); end
-    writetable(gRunTable, runTablePath);
+    writetable(runTable, runTablePath);
 end
 
 
@@ -159,7 +179,7 @@ while fileHandler.trueRunN < max(g.nRuns)
             RTVal = "Override";
         else
             
-            RTCond = gRunTable.RTCondition(gRunTable.runN == fileHandler.trueRunN);
+            RTCond = runTable.RTCondition(runTable.runN == fileHandler.trueRunN);
             alpha0s = [1/sqrt(6), 1];  % Easy, difficult
             alpha0 = alpha0s(RTCond);  % Index at the given value
 
@@ -180,37 +200,9 @@ while fileHandler.trueRunN < max(g.nRuns)
 
         runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, RT, RTVal, fileHandler.trueRunN);
     catch expError
-        gracefulQuit(expError);
+        gracefulQuit(d, eyetracker, expError);
         return;
     end
-end
-
-function gracefulQuit(expError)
-    % Reload the original lookup table
-    try
-        if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
-    catch lookupError; disp('Error when reloading original CLUT!')
-    end
-
-    % Abort eyetracking session if running
-    if exist('eyetracker','var'); eyetracker.shutdown(); end
-
-    % Reset settings
-    ShowCursor;
-    Screen('Close'); Screen('CloseAll');
-    if g.saveDebug; saveInFolder(fileHandler.genPath(suffix='debug.mat')); end
-    ListenChar; ListenChar(0);
-
-    % Rethrow any error that occurred
-    hasError = exist('expError', 'var') && ~isempty(expError);
-    if ~hasError; return; end
-
-    % Special case for user abort errors
-    if strcmp(expError.identifier, 'exp:userabort'); fprintf('\nExperimented aborted by user.\n'); return; end
-    
-    % Handle errors passed as arguments differently
-    if isempty(expError.stack); throw(expError)
-    else; rethrow(expError); end
 end
 
 end
