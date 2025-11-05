@@ -1,4 +1,4 @@
-function initialiseMatchTask(isPractice)
+function initialiseMatchTask(sesN)
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
 % Load in helper packages from folders
 addpath(genpath('helpers'))
@@ -55,30 +55,9 @@ HideCursor;
 ListenChar(2);
 
 
-%% OPTIONALLY display feedback directly (for debugging purposes)
-if g.onlyFeedback
-    % Example subject, sub, run
-    fileHandler.subN = 1;
-    fileHandler.sesN = 2;
-    fileHandler.runN = 6;
-
-    % Generate feedback screen with previous data
-    try
-        figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
-
-        figTexture = Screen('MakeTexture', d.windowID, figImage);
-        Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
-        Screen('Flip', d.windowID);
-    catch feedbackError; gracefulQuit(d, [], feedbackError);
-    end
-
-    while true
-        [~, ~, keys] = getKey();
-        if isscalar(keys) && keys == k.quitKeyCode; break; end
-    end
-    gracefulQuit(d);
-    return
-end
+%% Initialise eyetracker (if enabled)
+targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
+eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
 
 
 %% Read in the participant data .json file if it exists
@@ -87,12 +66,24 @@ participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
 ppDataStruct = jsonStruct(participantPath);  % initialise participant data struct
 
 
-%% Initialise eyetracker (if enabled)
-targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
-eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
+%% Populate the participant .json file
+% The current protocol has one behavioral session, then 3 fMRI sessions withn 12 runs and 2 localisers each, along with a practice at the start
+% Add the protocol to the participant data struct if it does not exist
+% PROTOCOL FORMAT: 0 = practice run, 1 = main run, 2 = functional localiser run
+if ~isfield(ppDataStruct.data, 'protocol')
+    ppDataStruct.protocol = {
+        [0, 0, 0, 0, 0, 0, 0, 0], ...
+        [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1], ...
+        [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1], ...
+        [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1] ...
+    };
 
+    ppDataStruct.data.runCounts = zeros(1, 4);  % number of runs completed in each session
+    ppDataStruct.data.easeConds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
 
-%% Extract response threshold information from the practice task
+    ppDataStruct.write();  % write back to file
+end
+
 % Add randomised run table if it does not exist
 if ~isfield(ppDataStruct.data, 'PTConds')
     % Create a matrix where each column contains two of each performance threshold, to shuffle
@@ -120,7 +111,7 @@ if ~isfield(ppDataStruct.data, 'sigmaResponse')
 end
 
 
-%% Initialise each match run
+%% Initialise each match run in the seession
 % Change this to use variables in ppData struct?
 while fileHandler.trueRunN < max(g.nRuns)  
     fileHandler = fileHandler.findNextAvailableRun();
@@ -128,17 +119,20 @@ while fileHandler.trueRunN < max(g.nRuns)
     % TODO figure out how to set the reward conditions - for now just use 0.5 and 2
     % Generate the two reward conditions for this run
     PTCond = ppDataStruct.data.PTConds(fileHandler.trueRunN);  % Get the RT condition for this run, easy or difficult
-    ease_conds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
-    PTRun = ease_conds(PTCond);  % Get the multiplier for this run
-
+    PTRun = ppDataStruct.data.easeConds(PTCond);  % Get the multiplier for this run
     if PTCond == 1; PTName = "Easy"; else; PTName = "Difficult"; end
 
+    % Run the correct file based on the protocol for this session and run
     try
         runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, PTRun, PTName, fileHandler.trueRunN);
     catch expError
         gracefulQuit(d, eyetracker, expError);
         return;
     end
+
+    % Increment run counts to file each time a run is completed
+    ppDataStruct.runCounts(sesN) = ppDataStruct.runCounts(sesN) + 1;  % increment the run count for this session
+    ppDataStruct.write();  % write back to file
 end
 
 end
