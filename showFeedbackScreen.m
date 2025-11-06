@@ -1,4 +1,4 @@
-function genFeedback(subN, sesN, runN, projectName)
+function showFeedbackScreen(subN, sesN, runN, projectName)
     arguments
         subN (1,1) double {mustBePositive, mustBeInteger}
         sesN (1,1) double {mustBePositive, mustBeInteger}
@@ -28,7 +28,14 @@ if projectName == ""; projectName = g.projectName; end
 
 %% Generate BIDS-compatible filename and manually set parameters
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, projectName, g.taskNameMatch, g.behSuffix);
+fileHandler = BIDSFHRevised( ...
+    rootFolder = g.rootSavepath, ...
+    projectName = projectName, ...
+    taskName = g.taskNameMatch, ...
+    defaultSuffix = g.behSuffix, ...
+    subN = subN, ...
+    sesN = sesN ...
+);
 fileHandler.subN = subN;
 fileHandler.sesN = sesN;
 fileHandler.runN = runN;
@@ -73,7 +80,6 @@ end
 
 while true
     [~, ~, keys] = getKey();
-    disp(keys);
     if ismember(k.quitKeyCode, keys); break; end
     if isscalar(keys) && keys == k.quitKeyCode; break; end
     WaitSecs(0.1);

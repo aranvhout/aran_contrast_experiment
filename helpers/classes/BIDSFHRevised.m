@@ -38,6 +38,16 @@ methods
 
 
     % --- SEARCHING FUNCTIONS ---
+    function [paths] = allPathsInSession(obj)
+        paths = strings(1, obj.runN);
+        for i = 1:obj.runN
+            path = obj.genPath(runN=i);
+            if ~exist(path, 'file'); warning('Data for previous run %.1f not found', i); continue; end
+            paths(i) = path;
+        end
+        paths = paths(~cellfun('isempty', paths));
+    end
+    
     % Extract all paths for the current subject for a given task and suffix
     function [paths] = allPathsInSubject(obj, subN, suffix)
         arguments

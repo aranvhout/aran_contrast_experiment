@@ -15,6 +15,7 @@ filename = fileHandler.genPath();  % Generate default filename
 if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 runID = fileHandler.genID(); % Ger unique ID for this run
 includePT = isempty(PT);
+if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
@@ -56,10 +57,8 @@ tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
 tInfo.sesN = repmat(fileHandler.sesN, nT, 1);       % Session number
 tInfo.subN = repmat(fileHandler.subN, nT, 1);       % Subject number
 
-if includePT
-    tInfo.PerformanceThreshold = repmat(PT.value, nT, 1);              % Performance threshold (degrees)
-    tInfo.PerformanceThresholdCond = repmat(PT.name, nT, 1); % Performance threshold condition (Narrow/Wide)
-end
+tInfo.performanceThreshold = repmat(PT.value, nT, 1);              % Performance threshold (degrees)
+tInfo.performanceThresholdCond = repmat(PT.name, nT, 1); % Performance threshold condition (Narrow/Wide)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)

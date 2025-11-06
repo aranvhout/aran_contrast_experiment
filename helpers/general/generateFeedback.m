@@ -2,13 +2,12 @@
 % Check how it works when only one is considered infinite; does this affect the mean? Maybe it's auto excluded.
 % ALSO WE COULD TURN THIS INTO A CLASS, WITH SPLIT FUNCTIONS 'GETFEEDBACKDATA' AND 'GENERATEFEEDBACK' (OR SIMILAR)
 
-function figOut = generateFeedback(dimensions, fileHandler, pixTextSize, asTexture, includePT)
+function figOut = generateFeedback(dimensions, fileHandler, pixTextSize, asTexture)
 arguments
     dimensions (1, 2) double       % [width, height] in normalized units
     fileHandler  BIDSFHRevised   % File handler to get paths and other info
     pixTextSize  double            % Font size for text in pixels
     asTexture logical = true       % Whether to render as texture or normal figure
-    includePT bool = true          % Whether to include the performance threshold information
 end
 
 % --- PROCESS DATA ---
@@ -18,21 +17,23 @@ if numel(paths) == 0; error('No runs found in session. Please check the file han
 
 % Iterate through paths and take information that we need
 paths = fileHandler.allPathsInSession();
-nCorrect = 0; nTrials = 0;
+nCorrect = 0; nTrials = 0; totalBehavError = 0;
 
 for pathIdx = 1:numel(paths)
     tmpInfo = load(paths(pathIdx), 'tInfo').tInfo;
     nCorrect = nCorrect + sum(tmpInfo.pointAwarded);
+    totalBehavError = totalBehavError + sum(tmpInfo.behavioralError);
     nTrials = nTrials + height(tmpInfo);
 
     % Handle current run
     if pathIdx == numel(paths)
+        behavError = tmpInfo.behavioralError;
         nCorrectThisRun = sum(tmpInfo.pointAwarded);
         nTrialsThisRun = height(tmpInfo);
         nTimeouts = sum(tmpInfo.respTimeout);
 
-        PT = unique(tmpInfo.performanceThreshold);  % should only be one value
-        if ~isscalar(PT); error('More than one RT recorded for run %d', fileHandler.runN); end
+        PT = tmpInfo.performanceThreshold(1);  % take first value as all equivalent
+        includePT = ~isnan(PT);
     end
 end
 
@@ -49,16 +50,29 @@ annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixText
 
 % Polar plot figure goes here on the screen (not generated till later)
 
-% Generate the this run text, on the left of the middle
 spread = 0.15;
-annotate(0.5-spread, 0.45, "You earned", "normal", pixTextSize*4/5, fontColor);
-annotate(0.5-spread, 0.40, sprintf("%d out of 18 points", nCorrectThisRun), "bold", pixTextSize*4/5, fontColor);
-annotate(0.5-spread, 0.35, "on this run.", "normal", pixTextSize*4/5, fontColor);
 
-% Generate this session text, on the right of the middle
-annotate(0.5+spread, 0.45, "You have earned", "normal", pixTextSize*4/5, fontColor);
-annotate(0.5+spread, 0.40, sprintf("%d total points", nCorrect), "bold", pixTextSize*4/5, fontColor);
-annotate(0.5+spread, 0.35, "this session.", "normal", pixTextSize*4/5, fontColor);
+if includePT
+    % Generate the this run text, on the left of the middle
+    annotate(0.5-spread, 0.45, "You earned", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, 0.40, sprintf("%d out of 18 points", nCorrectThisRun), "bold", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, 0.35, "on this run.", "normal", pixTextSize*4/5, fontColor);
+
+    % Generate this session text, on the right of the middle
+    annotate(0.5+spread, 0.45, "You have earned", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, 0.40, sprintf("%d total points", nCorrect), "bold", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, 0.35, "this session.", "normal", pixTextSize*4/5, fontColor);
+else
+    % Generate the this run text, on the left of the middle
+    annotate(0.5-spread, 0.45, "You responded with", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, 0.40, sprintf("%.1f° of average error", sum(behavError)/nTrialsThisRun), "bold", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, 0.35, "on trials this run.", "normal", pixTextSize*4/5, fontColor);
+
+    % Generate this session text, on the right of the middle
+    annotate(0.5+spread, 0.45, "and", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, 0.40, sprintf("%.1f° of average error", totalBehavError/nTrials), "bold", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, 0.35, "on trials this session.", "normal", pixTextSize*4/5, fontColor);
+end
 
 % Generate number of timeouts text, at the bottom
 if nTimeouts == 0
@@ -98,10 +112,11 @@ pax.ThetaLim = [-90, 90];
 pax.RAxis.TickLabels = [];
 pax.ThetaAxis.TickValues = [-90, 90];
 
-
 % Draw the reward threshold wedge
-thetaregion(-rt.valRad, rt.valRad, FaceColor=rt.color, FaceAlpha=rt.opacity);
-rlim([0 1]);
+if includePT
+    thetaregion(-rt.valRad, rt.valRad, FaceColor=rt.color, FaceAlpha=rt.opacity);
+    rlim([0 1]);
+end
 
 % Convert to texture if a windowID is provided
 % Assumes that the size is set to the entire size of the window
