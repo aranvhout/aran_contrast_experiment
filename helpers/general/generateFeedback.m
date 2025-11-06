@@ -2,12 +2,13 @@
 % Check how it works when only one is considered infinite; does this affect the mean? Maybe it's auto excluded.
 % ALSO WE COULD TURN THIS INTO A CLASS, WITH SPLIT FUNCTIONS 'GETFEEDBACKDATA' AND 'GENERATEFEEDBACK' (OR SIMILAR)
 
-function figOut = generateFeedback(dimensions, fileHandler, pixTextSize, asTexture)
+function figOut = generateFeedback(dimensions, fileHandler, pixTextSize, asTexture, includePT)
 arguments
     dimensions (1, 2) double       % [width, height] in normalized units
     fileHandler  BIDSFileHandler   % File handler to get paths and other info
     pixTextSize  double            % Font size for text in pixels
     asTexture logical = true       % Whether to render as texture or normal figure
+    includePT bool = true          % Whether to include the performance threshold information
 end
 
 % --- PROCESS DATA ---
@@ -15,31 +16,24 @@ end
 paths = fileHandler.allPathsInSession();
 if numel(paths) == 0; error('No runs found in session. Please check the file handler and ensure data is saved correctly.'); end
 
-% Use current path to get RT which we will use to filter the other paths
-currentPath = fileHandler.genPath();
-currInfo = load(currentPath, 'tInfo').tInfo;
-rewardThreshold = unique(currInfo.rewardThreshold);  % should only be one value
-if ~isscalar(rewardThreshold); error('More than one RT recorded for run %d', fileHandler.runN); end
-nTimeouts = sum(currInfo.respTimeout);
-
-% Load data from all other paths into cell array
+% Iterate through paths and take information that we need
 paths = fileHandler.allPathsInSession();
-paths = paths(paths ~= currentPath);
+nCorrect = 0; nTrials = 0;
 
-% Keep track of stats this run
-behavError = currInfo.behavioralError;  % get reference to current run
-nCorrectThisRun = sum(abs(behavError) <= rewardThreshold);
-nTrialsThisRun = numel(behavError);
-
-% We keep track of the nCorrect in each run so we can display points on the last run
-% Now we keep track of the TOTAL NCORRECT across both reward conditions
-nCorrect = nCorrectThisRun; nTrials = nTrialsThisRun;
-for path = 1:numel(paths)
-    tmpInfo = load(paths(path), 'tInfo').tInfo;
-    tmp_rt = tmpInfo.rewardThreshold(1);
-    nCorrectPreviousRun = sum(abs(tmpInfo.behavioralError) <= tmp_rt);
-    nCorrect = nCorrect + nCorrectPreviousRun;
+for pathIdx = 1:numel(paths)
+    tmpInfo = load(paths(pathIdx), 'tInfo').tInfo;
+    nCorrect = nCorrect + sum(tmpInfo.pointAwarded);
     nTrials = nTrials + height(tmpInfo);
+
+    % Handle current run
+    if pathIdx == numel(paths)
+        nCorrectThisRun = sum(tmpInfo.pointAwarded);
+        nTrialsThisRun = height(tmpInfo);
+        nTimeouts = sum(tmpInfo.respTimeout);
+
+        PT = unique(tmpInfo.performanceThreshold);  % should only be one value
+        if ~isscalar(PT); error('More than one RT recorded for run %d', fileHandler.runN); end
+    end
 end
 
 % --- GENERATE FIGURE --- 
@@ -53,7 +47,7 @@ set(fig,'Visible','off')
 % Generate title text
 annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize*4/5, fontColor);
 
-% Polar plot figure goes here on the screen
+% Polar plot figure goes here on the screen (not generated till later)
 
 % Generate the this run text, on the left of the middle
 spread = 0.15;
@@ -86,7 +80,7 @@ pp.pointOpacity = 0.5;
 % Reward threshold parameters 
 rt.color = [0 1 0];
 rt.opacity = 0.2;
-rt.valRad = deg2rad(rewardThreshold);
+rt.valRad = deg2rad(PT);
 
 % Generate the polar axes and limit to half the circle
 pax = polaraxes(Position = pp.pos); % Expliclty create polar axes

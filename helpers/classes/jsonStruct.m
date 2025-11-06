@@ -35,7 +35,7 @@ methods
         if ~isempty(folder) && ~exist(folder, 'dir'); mkdir(folder); end
 
         % Write to file
-        jsonText = jsonencode(obj.data);
+        jsonText = jsonencode(obj.data, PrettyPrint=true);
         fid = fopen(obj.filename, 'w');
         fwrite(fid, jsonText, 'char');
         fclose(fid);

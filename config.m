@@ -32,7 +32,9 @@ c.g.showIntroStim = true;               % whether to show example reward thresho
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
+
+c.g.PTNames = ["Narrow", "Wide"];
+c.g.PTMultipliers = [0.5, 2];           % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -205,7 +207,6 @@ warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showIntroStim', true, c.g.showIntroStim)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
-warn('RToverride', false, c.g.RToverride)
 warn('onlyFeedback', false, c.g.onlyFeedback)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)

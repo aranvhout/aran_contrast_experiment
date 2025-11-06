@@ -70,53 +70,40 @@ eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, tar
 %% Read in the participant data .json file if it exists
 % Read pp data into memory, or else define as struct
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-ppDataStruct = jsonStruct(participantPath);  % initialise participant data struct
+ppStruct = jsonStruct(participantPath);  % initialise participant data struct
 
-
-%% Populate the participant .json file
-% The current protocol has one behavioral session, then 3 fMRI sessions withn 12 runs and 2 localisers each, along with a practice at the start
-% Add the protocol to the participant data struct if it does not exist
-% PROTOCOL FORMAT: 0 = practice run, 1 = main run, 2 = functional localiser run
-% TODO move this all into config
-if ~isfield(ppDataStruct.data, 'protocol')
-    ppDataStruct.data.protocol = {
-        [0, 0, 0, 0, 0, 0, 0, 0], ...
-        [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1], ...
-        [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1], ...
-        [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1] ...
+% If the path does not already exist, we initialise the participant data .json file
+if ~isfile(participantPath)
+    % Initialise the protocol for all sessions (should match the fMRI protocol, discuss with Yuxuan)
+    % PROTOCOL FORMAT: 1 = practice run, 2 = main run, 3 = functional localiser run
+    ppStruct.data.protocol = {
+        [1, 1, 1, 1, 1, 1, 1, 1], ...
+        [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
+        [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
+        [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
     };
+    ppStruct.data.runCounts = ones(1, length(ppStruct.data.protocol));  % initialise number of runs completed in each session
 
-    ppDataStruct.data.runCounts = ones(1, 4);  % number of runs completed in each session
-    ppDataStruct.data.easeConds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
-
-    ppDataStruct.write();  % write back to file
-end
-
-% TODO put logic into a helder function to generate the randomised trials
-% Add randomised run table if it does not exist
-if ~isfield(ppDataStruct.data, 'PTConds')
-    % Create a matrix where each column contains two of each performance threshold, to shuffle
-    % Note nRuns must be divisible by 4
-    PTConds = repmat([1; 2], 2, g.nRuns/4);
+    % Generate performance thresholds for each main task run
+    % Do this by extracting only 2s from protocol array, then casting another array of conditions (1 = narrow, 2 = wide)
+    lengths = cellfun(@numel, ppStruct.data.protocol);  % get lengths in cell array
     
-    % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
-    startingRTIdx = mod(fileHandler.subN-1, 2) + 1;
-    if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
+    % Get array of all main runs in protocol
+    main = [ppStruct.data.protocol{:}];  % flatten to single array
+    main = double(main==2);  % take only main trials and convert to double (so we can have '2's in there)
+    PTConds = genPTConds(sum(main), subN);  % generate pseudorandom participant conditions for number of main trials
+    main(main == 1) = PTConds;  % Populate the array with the conditions
+    castPTConds = mat2cell(main, 1, lengths);  % Cast the array in the same shape as before
+    ppStruct.data.PTConds = castPTConds;  % attach back to struct
+    
+    % TODO move these to config since they won't vary per participant
+    ppStruct.data.easeConds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
 
-    % Randomise every other column by shuffling (block of 4 runs)
-    for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
-
-    % Append to participant data struct and write back to file
-    ppDataStruct.data.PTConds = PTConds(:);  % concat columns into longform and add to struct
-    ppDataStruct.write();  % write back to file
-end
-
-% If sigmaResponse does not exist, warn and set a default value here for now
-% TODO implement proper logic to extract this
-if ~isfield(ppDataStruct.data, 'sigmaResponse')
+    % TODO work this out from proper data
     warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
-    ppDataStruct.data.sigmaResponse = 5;  % default value
-    ppDataStruct.write();
+    ppStruct.data.sigmaResponse = 5;  % default value
+
+    ppStruct.write();  % write back to file
 end
 
 
@@ -124,34 +111,38 @@ end
 stimuli = struct();
 [stimuli.fix.BB, stimuli.fix.texture] = createFixation(d.windowID, pix.fixRad, 3, s.fixTexScaling);
 stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+stimuli.flash.texture = createFixation(d.windowID, pix.fixRad, 1, s.fixTexScaling);
+
+% Response bar
+lineContrast = calcContrastValue(s.respContrast, g.bgColor);
+[stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth,pix.respInnerRadius, lineContrast);
 % TODO add response bar?
 
 
 %% Initialise each match run in the seession
 % Change this to use variables in ppData struct?
-while ppDataStruct.data.runCounts(sesN) <= length(ppDataStruct.data.protocol{sesN})  
-    fileHandler.runN = ppDataStruct.data.runCounts(sesN);  % update the run number in the file handler
-    runType = ppDataStruct.data.protocol{sesN}(ppDataStruct.data.runCounts(sesN));  % get the type of run to be performed
+while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN}) 
+    fileHandler.runN = ppStruct.data.runCounts(sesN);  % update the run number in the file handler
+    runType = ppStruct.data.protocol{sesN}(ppStruct.data.runCounts(sesN));  % get the type of run to be performed
 
     configs = {g, d, t, s, pix, k, conf};  % pack configs into cell for easy passing
 
     try
         % Handle practice match run
-        if runType == 0
-            runMatchTask(configs, eyetracker, fileHandler);  % don't pass performance thresholds
+        if runType == 1
+            runMatch(configs, stimuli, eyetracker, fileHandler);  % don't pass performance thresholds
 
         % Handle performance threshold run
-        elseif runType == 1
-            % TODO figure out how to set the reward conditions - for now just use 0.5 and 2
-            % Generate the two reward conditions for this run
-            PTCond = ppDataStruct.data.PTConds(fileHandler.trueRunN);  % Get the RT condition for this run, easy or difficult
-            PTRun = ppDataStruct.data.easeConds(PTCond);  % Get the multiplier for this run
-            if PTCond == 1; PTName = "Easy"; else; PTName = "Difficult"; end
-
-            runMatchTask(configs, eyetracker, fileHandler, PTRun, PTName);
+        elseif runType == 2
+            PTCond = ppStruct.data.PTConds{sesN}(ppStruct.data.runCounts(sesN));
+            PTStruct = { ...
+                "name", g.PTNames(PTCond), ...
+                "value", ppStruct.data.sigmaResponse * g.PTMultipliers(PTCond) ...
+            };
+            runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct);  % pass performnace threshold condition
 
         % Handle functional localiser run
-        elseif runType == 2
+        elseif runType == 3
             runFunctionalLocaliser( ...
                 stimuli = stimuli, ...
                 windowID = d.windowID, ...
@@ -169,8 +160,26 @@ while ppDataStruct.data.runCounts(sesN) <= length(ppDataStruct.data.protocol{ses
     end
 
     % Increment run counts to file each time a run is completed
-    ppDataStruct.runCounts(sesN) = ppDataStruct.runCounts(sesN) + 1;  % increment the run count for this session
-    ppDataStruct.write();  % write back to file in case of crash
+    ppStruct.runCounts(sesN) = ppStruct.runCounts(sesN) + 1;  % increment the run count for this session
+    ppStruct.write();  % write back to file in case of crash
 end
 
+end
+
+function PTConds = genPTConds(nRuns, subN)
+    if (nRuns/4) ~= round(nRuns/4); error('Number of main runs in protocol must be divisible by four!'); end
+
+    % Create a matrix where each column contains two of each performance threshold, to shuffle
+    % Note nRuns must be divisible by 4
+    PTConds = repmat([1; 2], 2, nRuns/4);
+    
+    % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
+    startingRTIdx = mod(subN-1, 2) + 1;
+    if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
+
+    % Randomise every other column by shuffling (block of 4 runs)
+    for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
+
+    % Append to participant data struct and write back to file
+    PTConds = PTConds(:);  % concat columns into longform and add to struct
 end
