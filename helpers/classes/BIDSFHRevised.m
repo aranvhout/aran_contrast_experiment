@@ -2,8 +2,8 @@
 classdef BIDSFHRevised
 properties
     rootFolder (1,1) string
-    taskName (1,1) string
     projectName (1,1) string
+    taskName (1,1) string
     defaultSuffix (1,1) string
     
     subN (1,1) double {mustBeInteger, mustBePositive} = 1
@@ -14,23 +14,28 @@ end
 
 methods
     % Constructor
-    function obj = BIDSFHRevised(rootFolder, projectName, subN, taskName, defaultSuffix)
+    function obj = BIDSFHRevised(v)
         arguments
-            rootFolder (1,1) string
-            projectName (1,1) string
-            subN = 0
-            taskName (1,1) string = ""
-            defaultSuffix (1,1) string = ""
-        end
-        obj.rootFolder = rootFolder;
-        obj.taskName = taskName;
-        obj.projectName = projectName;
-        obj.defaultSuffix = defaultSuffix;
+            v.rootFolder (1,1) string
+            v.projectName (1,1) string
+            v.taskName (1,1) string = ""
+            v.defaultSuffix (1,1) string = ""
 
-        % Default to a new subject if subN is not provided to prevent overwriting
-        if isempty(subN); obj = obj.newSubject;
-        else; obj.subN = subN; end
+            v.subN = 1
+            v.sesN = 1
+            v.runN = 1
+        end
+        obj.rootFolder = v.rootFolder;
+        obj.taskName = v.taskName;
+        obj.projectName = v.projectName;
+        obj.defaultSuffix = v.defaultSuffix;
+
+        % Set subject, session, run numbers
+        obj.subN = v.subN;
+        obj.sesN = v.sesN;
+        obj.runN = v.runN;
     end
+
 
     % --- SEARCHING FUNCTIONS ---
     % Extract all paths for the current subject for a given task and suffix
@@ -64,6 +69,7 @@ methods
         end
     end
 
+    % Extract information from a filepath and return them
     function [subN, sesN, runN] = extract(obj, filepath)
         arguments
             obj (1,1) BIDSFHRevised
@@ -74,6 +80,14 @@ methods
         tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
         codes = str2double([tokens{:}]);
         subN = codes(1); sesN = codes(2); runN = codes(3);
+    end
+
+    % Generate unique run id 
+    function id = genID(obj)
+        arguments
+            obj (1,1) BIDSFHRevised
+        end
+        id = sprintf("%02d-%02d-%02d", obj.subN, obj.sesN, obj.runN);
     end
 
 

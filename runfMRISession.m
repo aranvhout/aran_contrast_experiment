@@ -1,4 +1,4 @@
-function initialiseMatchTask(sesN)
+function runfMRISession(subN, sesN)
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
 % Load in helper packages from folders
 addpath(genpath('helpers'))
@@ -25,8 +25,15 @@ end
 
 %% Generate BIDS-compatible filename and show dialogue (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFileHandler(g.rootSavepath, g.projectName, g.taskNameMatch, g.behSuffix);
-if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
+fileHandler = BIDSFHRevised( ...
+    rootFolder = g.rootSavepath, ...
+    projectName = g.projectName, ...
+    taskName = g.taskNameMatch, ...
+    defaultSuffix = g.behSuffix, ...
+    subN = subN, ...
+    sesN = sesN ...
+);
+% if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
 
 
 %% Assign screen settings and load the screen
@@ -70,6 +77,7 @@ ppDataStruct = jsonStruct(participantPath);  % initialise participant data struc
 % The current protocol has one behavioral session, then 3 fMRI sessions withn 12 runs and 2 localisers each, along with a practice at the start
 % Add the protocol to the participant data struct if it does not exist
 % PROTOCOL FORMAT: 0 = practice run, 1 = main run, 2 = functional localiser run
+% TODO move this all into config
 if ~isfield(ppDataStruct.data, 'protocol')
     ppDataStruct.protocol = {
         [0, 0, 0, 0, 0, 0, 0, 0], ...
@@ -78,12 +86,13 @@ if ~isfield(ppDataStruct.data, 'protocol')
         [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1] ...
     };
 
-    ppDataStruct.data.runCounts = zeros(1, 4);  % number of runs completed in each session
+    ppDataStruct.data.runCounts = ones(1, 4);  % number of runs completed in each session
     ppDataStruct.data.easeConds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
 
     ppDataStruct.write();  % write back to file
 end
 
+% TODO put logic into a helder function to generate the randomised trials
 % Add randomised run table if it does not exist
 if ~isfield(ppDataStruct.data, 'PTConds')
     % Create a matrix where each column contains two of each performance threshold, to shuffle
@@ -111,20 +120,49 @@ if ~isfield(ppDataStruct.data, 'sigmaResponse')
 end
 
 
+%% Initialise stimuli that only need to be generated once
+stimuli = struct();
+[stimuli.fix.BB, stimuli.fix.texture] = createFixation(d.windowID, pix.fixRad, 3, s.fixTexScaling);
+stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
+% TODO add response bar?
+
+
 %% Initialise each match run in the seession
 % Change this to use variables in ppData struct?
-while fileHandler.trueRunN < max(g.nRuns)  
-    fileHandler = fileHandler.findNextAvailableRun();
-    
-    % TODO figure out how to set the reward conditions - for now just use 0.5 and 2
-    % Generate the two reward conditions for this run
-    PTCond = ppDataStruct.data.PTConds(fileHandler.trueRunN);  % Get the RT condition for this run, easy or difficult
-    PTRun = ppDataStruct.data.easeConds(PTCond);  % Get the multiplier for this run
-    if PTCond == 1; PTName = "Easy"; else; PTName = "Difficult"; end
+while ppDataStruct.runCounts(sesN) <= length(ppDataStruct.protocol{sesN})  
+    fileHandler.runN = ppDataStruct.runCounts(sesN);  % update the run number in the file handler
+    runType = ppDataStruct.protocol{sesN}(ppDataStruct.runCounts(sesN));  % get the type of run to be performed
 
-    % Run the correct file based on the protocol for this session and run
+    configs = {g, d, t, s, pix, k, conf};  % pack configs into cell for easy passing
+
     try
-        runMatchTask({g, d, t, s, pix, k, conf}, eyetracker, fileHandler, PTRun, PTName, fileHandler.trueRunN);
+        % Handle practice match run
+        if runType == 0
+            runMatchTask(configs, eyetracker, fileHandler);  % don't pass performance thresholds
+
+        % Handle performance threshold run
+        elseif runType == 1
+            % TODO figure out how to set the reward conditions - for now just use 0.5 and 2
+            % Generate the two reward conditions for this run
+            PTCond = ppDataStruct.data.PTConds(fileHandler.trueRunN);  % Get the RT condition for this run, easy or difficult
+            PTRun = ppDataStruct.data.easeConds(PTCond);  % Get the multiplier for this run
+            if PTCond == 1; PTName = "Easy"; else; PTName = "Difficult"; end
+
+            runMatchTask(configs, eyetracker, fileHandler, PTRun, PTName);
+
+        % Handle functional localiser run
+        elseif runType == 2
+            runFunctionalLocaliser( ...
+                stimuli = stimuli, ...
+                windowID = d.windowID, ...
+                pixelsPerDegree = d.pixPerDeg, ...
+                responseKey = d.clockwiseKey, ...
+                quitKeyCode = k.quitKeyCode, ...
+                savePath = funcLocFilepath ...
+            );
+        end
+
+    % Catch errors and gracefully quit
     catch expError
         gracefulQuit(d, eyetracker, expError);
         return;
@@ -132,7 +170,7 @@ while fileHandler.trueRunN < max(g.nRuns)
 
     % Increment run counts to file each time a run is completed
     ppDataStruct.runCounts(sesN) = ppDataStruct.runCounts(sesN) + 1;  % increment the run count for this session
-    ppDataStruct.write();  % write back to file
+    ppDataStruct.write();  % write back to file in case of crash
 end
 
 end

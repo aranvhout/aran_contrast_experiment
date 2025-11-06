@@ -1,11 +1,10 @@
-function runMatchTask(configs, eyetracker, fileHandler, RT, RTCond, runNumber)
+function runMatchTask(configs, eyetracker, fileHandler, RT, RTCond)
 arguments
     configs cell;                                           % Cell array of configurations
     eyetracker;                                             % Eyetracker object
-    fileHandler;                                            % File handler object
+    fileHandler BIDSFHRevised;                              % File handler object
     RT (1,1) double {mustBePositive};                       % Reward threshold for the run
     RTCond (1,1) string {mustBeMember(RTCond, {'Easy', 'Difficult', 'Override'})}; % Reward threshold condition for this run
-    runNumber (1,1) double {mustBePositive};                % The TRUE run number (ignoring sessions) of the experiment
 end
 
 %% Set up parameters
@@ -13,18 +12,19 @@ end
 windowID = d.windowID;  % Get the window ID from the parameters
 filename = fileHandler.genPath();  % Generate default filename
 if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
+runID = fileHandler.genID(); % Ger unique ID for this run
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runNumber, g.nResponseRows, k, d.anticlockwiseKey, d.clockwiseKey); responseTable = table();
+rHandler = ResponseHandler(runID, g.nResponseRows, k, d.anticlockwiseKey, d.clockwiseKey); responseTable = table();
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
 errors = table();
-errors.runN = runNumber;
+errors.runID = runID;
 errors.flipMissCount = 0;
 errors.stimOnsetMisses = nan;
 errors.stimOffsetMisses = nan;
@@ -59,10 +59,14 @@ end
 
 %% Define trialInfo table which will be used to store data
 % Variables with empty values (NaN, {}) will be assigned during the experiment
-tInfo = table(); nT = g.nTrialsInRunMatch;               % Number of trials
+tInfo = table(); nT = g.nTrialsInRunMatch;
+
 tInfo.trialN = (1:nT)';                             % Trial number
-tInfo.runN = repmat(runNumber, nT, 1);              % Run number
-tInfo.rewardThreshold = repmat(RT, nT, 1);          % Reward threshold (degrees)
+tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
+tInfo.sesN = repmat(fileHandler.sesN, nT, 1);       % Session number
+tInfo.subN = repmat(fileHandler.subN, nT, 1);       % Subject number
+
+tInfo.rewardThreshold = repmat(RT, nT, 1);              % Reward threshold (degrees)
 tInfo.rewardThresholdCondition = repmat(RTCond, nT, 1); % Reward threshold condition (Easy/Difficult)
 
 % Stimulus variables
@@ -130,7 +134,7 @@ else
 end
 
 % Flip the initial fixation screen (displays once per run)
-eyetracker = eyetracker.startRun(runNumber);
+eyetracker = eyetracker.startRun(fileHandler.runN);
 Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 Screen('Flip', windowID);
 
