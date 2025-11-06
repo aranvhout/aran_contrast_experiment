@@ -111,7 +111,7 @@ end
 stimuli = struct();
 [stimuli.fix.BB, stimuli.fix.texture] = createFixation(d.windowID, pix.fixRad, 3, s.fixTexScaling);
 stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRange);
-stimuli.flash.texture = createFixation(d.windowID, pix.fixRad, 1, s.fixTexScaling);
+[~, stimuli.flash.texture] = createFixation(d.windowID, pix.fixRad, 1, s.fixTexScaling);
 
 % Response bar
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
@@ -139,7 +139,7 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
                 "name", g.PTNames(PTCond), ...
                 "value", ppStruct.data.sigmaResponse * g.PTMultipliers(PTCond) ...
             };
-            runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct);  % pass performnace threshold condition
+            runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct, ppStruct);  % pass performnace threshold condition
 
         % Handle functional localiser run
         elseif runType == 3

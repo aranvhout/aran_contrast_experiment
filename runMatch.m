@@ -4,7 +4,7 @@ arguments
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFHRevised;                              % File handler object
-    PT struct = struct();                             % Contains name and PT value
+    PT struct = struct();                                   % Contains name and PT value
 end
 
 %% Set up parameters
@@ -14,6 +14,7 @@ windowID = d.windowID;  % Get the window ID from the parameters
 filename = fileHandler.genPath();  % Generate default filename
 if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 runID = fileHandler.genID(); % Ger unique ID for this run
+includePT = isempty(PT);
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
@@ -55,9 +56,10 @@ tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
 tInfo.sesN = repmat(fileHandler.sesN, nT, 1);       % Session number
 tInfo.subN = repmat(fileHandler.subN, nT, 1);       % Subject number
 
-%TODO only do this IF the performance threshold is given
-tInfo.PerformanceThreshold = repmat(PT.value, nT, 1);              % Performance threshold (degrees)
-tInfo.PerformanceThresholdCond = repmat(PT.name, nT, 1); % Performance threshold condition (Narrow/Wide)
+if includePT
+    tInfo.PerformanceThreshold = repmat(PT.value, nT, 1);              % Performance threshold (degrees)
+    tInfo.PerformanceThresholdCond = repmat(PT.name, nT, 1); % Performance threshold condition (Narrow/Wide)
+end
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
@@ -89,10 +91,11 @@ tInfo.pointAwarded = NaN(nT, 1);                    % points awarded based on pe
 if ~g.showIntroScreen; sessionStart = GetSecs;
 else
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
-    if g.showIntroStim || isempty(PT)
+    if (g.showIntroStim && includePT)
         % Define hourglass textures
         % TODO initialise these once in initialiseSession? 
         [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+        textY = hgBb(4) + (0.05 * d.windowRect(4));
 
         % Draw textures to the screen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
@@ -106,12 +109,13 @@ else
         % Now redraw the stimuli for the next flip
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
+    else
+        textY = d.windowRect(4)/2 + (0.05*d.windowRect(4));
     end
 
     % Now we draw the rest of the intro screen
     % Set text y-coordinate to just below bottom of hourglass
     msg = ["Press any key to begin", "Waiting for scanner..."];
-    textY = hgBb(4) + (0.05 * d.windowRect(4)); % 5% of screen height below bottom of hourglass
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     Screen('Flip', windowID);
@@ -119,7 +123,6 @@ else
     while true
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);
-        if (isscalar(key)); disp(key); end
         if (g.inScanner && isscalar(key) && key == 15) || (~g.inScanner && keyIsDown); break; end
     end
     sessionStart = secs;
@@ -163,10 +166,10 @@ for tIdx = 1 : nT
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
-    if conf.reportConfidence
-        confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
-        cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
-    end
+    % if conf.reportConfidence
+    %     confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
+    %     cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
+    % end
 
 
     %% Present pre-stimulus flash cue
@@ -243,7 +246,7 @@ for tIdx = 1 : nT
 
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
-    tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError) < PT.value);  % point awarded if error is less than performance threshold
+    if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError) < PT.value); end  % point awarded if error is less than performance threshold
 
 
     %% Confidence response window

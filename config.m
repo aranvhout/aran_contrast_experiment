@@ -17,16 +17,13 @@ c.g.taskName2AFC = "2AFC";
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nRuns = 32;                         % number of runs PER PARTICIPANT for the match task
-c.g.nTrialsInRunMatch = 18;              % 18 number of trials per run in the match task *LG
-
-c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
+c.g.nTrialsInRunMatch = 2;              % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
-c.g.inScanner = true;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
@@ -85,16 +82,17 @@ c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt r
 c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
 
 % 2AFC task timing variables
-c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
-c.t2afc.durPreFix = 1;                  % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
-c.t2afc.durPostFix = 0;                 % duration of fixation after experiment ends (s, once per run)
-c.t2afc.durITI = 1;                     % 1.5 % duration of inter-trial interval (s) *YD
+% c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
+% c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
+% c.t2afc.durPreFix = 1;                  % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
+% c.t2afc.durPostFix = 0;                 % duration of fixation after experiment ends (s, once per run)
+% c.t2afc.durITI = 1;                     % 1.5 % duration of inter-trial interval (s) *YD
 
-c.t2afc.onsetFlash = -0.5;              % onset of stimulus flash cue (s wrt stimulus onset) *YD
-c.t2afc.durFlash = 0.1;                 % duration of stimulus flash cue (s)
-c.t2afc.durStim = 0.5;                  % 4.5 % duration of stimulus presentation (s) *YD
-c.t2afc.durISI = 1;                     % duration of the inter-stimulus interval (s) *YD
-c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
+% c.t2afc.onsetFlash = -0.5;              % onset of stimulus flash cue (s wrt stimulus onset) *YD
+% c.t2afc.durFlash = 0.1;                 % duration of stimulus flash cue (s)
+% c.t2afc.durStim = 0.5;                  % 4.5 % duration of stimulus presentation (s) *YD
+% c.t2afc.durISI = 1;                     % duration of the inter-stimulus interval (s) *YD
+% c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
 
 
 % --- STIMULUS VARIABLES ---
@@ -143,8 +141,8 @@ if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration for 2AFC and match tasks
-c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
-c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
+% c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
+% c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
@@ -198,7 +196,6 @@ if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 % We're just going to do this manually because of problems with variable types
 fprintf(newline);
 warn('projectName', 'exp1Pilot', c.g.projectName)
-warn('nRuns', 32, c.g.nRuns)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('showDialogue', true, c.g.showDialogue)

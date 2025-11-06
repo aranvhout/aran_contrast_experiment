@@ -5,7 +5,7 @@
 function figOut = generateFeedback(dimensions, fileHandler, pixTextSize, asTexture, includePT)
 arguments
     dimensions (1, 2) double       % [width, height] in normalized units
-    fileHandler  BIDSFileHandler   % File handler to get paths and other info
+    fileHandler  BIDSFHRevised   % File handler to get paths and other info
     pixTextSize  double            % Font size for text in pixels
     asTexture logical = true       % Whether to render as texture or normal figure
     includePT bool = true          % Whether to include the performance threshold information
