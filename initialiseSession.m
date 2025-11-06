@@ -1,4 +1,4 @@
-function runfMRISession(subN, sesN)
+function initialiseSession(subN, sesN)
 %% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
 % Load in helper packages from folders
 addpath(genpath('helpers'))
@@ -79,7 +79,7 @@ ppDataStruct = jsonStruct(participantPath);  % initialise participant data struc
 % PROTOCOL FORMAT: 0 = practice run, 1 = main run, 2 = functional localiser run
 % TODO move this all into config
 if ~isfield(ppDataStruct.data, 'protocol')
-    ppDataStruct.protocol = {
+    ppDataStruct.data.protocol = {
         [0, 0, 0, 0, 0, 0, 0, 0], ...
         [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1], ...
         [0, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1], ...
@@ -129,9 +129,9 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 
 %% Initialise each match run in the seession
 % Change this to use variables in ppData struct?
-while ppDataStruct.runCounts(sesN) <= length(ppDataStruct.protocol{sesN})  
-    fileHandler.runN = ppDataStruct.runCounts(sesN);  % update the run number in the file handler
-    runType = ppDataStruct.protocol{sesN}(ppDataStruct.runCounts(sesN));  % get the type of run to be performed
+while ppDataStruct.data.runCounts(sesN) <= length(ppDataStruct.data.protocol{sesN})  
+    fileHandler.runN = ppDataStruct.data.runCounts(sesN);  % update the run number in the file handler
+    runType = ppDataStruct.data.protocol{sesN}(ppDataStruct.data.runCounts(sesN));  % get the type of run to be performed
 
     configs = {g, d, t, s, pix, k, conf};  % pack configs into cell for easy passing
 

@@ -1,8 +1,8 @@
-function gracefulQuit(d, eyetracker, error)
+function gracefulQuit(d, eyetracker, expError)
     arguments
         d struct
         eyetracker = []
-        error = []
+        expError = []
     end
 
     % Reload the original lookup table
@@ -20,13 +20,13 @@ function gracefulQuit(d, eyetracker, error)
     ListenChar; ListenChar(0);
 
     % Rethrow any error that occurred
-    hasError = exist('expError', 'var') && ~isempty(error);
+    hasError = exist('expError', 'var') && ~isempty(expError);
     if ~hasError; return; end
 
     % Special case for user abort errors
-    if strcmp(error.identifier, 'exp:userabort'); fprintf('\nExperimented aborted by user.\n'); return; end
+    if strcmp(expError.identifier, 'exp:userabort'); fprintf('\nExperimented aborted by user.\n'); return; end
     
     % Handle errors passed as arguments differently
-    if isempty(error.stack); throw(error)
-    else; rethrow(error); end
+    if isempty(expError.stack); throw(expError)
+    else; rethrow(expError); end
 end

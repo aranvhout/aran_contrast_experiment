@@ -1,4 +1,4 @@
-function runMatchTask(configs, eyetracker, fileHandler, RT, RTCond)
+function runMatch(configs, eyetracker, fileHandler, RT, RTCond)
 arguments
     configs cell;                                           % Cell array of configurations
     eyetracker;                                             % Eyetracker object

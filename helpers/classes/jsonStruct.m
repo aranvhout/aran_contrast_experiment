@@ -30,6 +30,10 @@ methods
             obj (1,1) jsonStruct
 
         end
+        % Create folder if not exist
+        [folder, ~, ~] = fileparts(obj.filename);
+        if ~isempty(folder) && ~exist(folder, 'dir'); mkdir(folder); end
+
         % Write to file
         jsonText = jsonencode(obj.data);
         fid = fopen(obj.filename, 'w');
