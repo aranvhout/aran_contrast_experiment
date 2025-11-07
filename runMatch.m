@@ -73,7 +73,7 @@ tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the
 tInfo.respOrientation = NaN(nT, 1);                 % final orientation of response line
 tInfo.respTimeout = false(nT, 1);                   % timeout if key held at end of response time
 tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees)
-tInfo.pointAwarded = NaN(nT, 1);                    % points awarded based on performance
+tInfo.pointAwarded = zeros(nT, 1);                  % points awarded based on performance, initialise as false
 
 % Confidence variables
 % if conf.reportConfidence

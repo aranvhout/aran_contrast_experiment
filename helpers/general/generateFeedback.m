@@ -2,11 +2,11 @@
 % Check how it works when only one is considered infinite; does this affect the mean? Maybe it's auto excluded.
 % ALSO WE COULD TURN THIS INTO A CLASS, WITH SPLIT FUNCTIONS 'GETFEEDBACKDATA' AND 'GENERATEFEEDBACK' (OR SIMILAR)
 
-function figOut = generateFeedback(dimensions, fileHandler, pixTextSize, asTexture)
+function figOut = generateFeedback(dimensions, fileHandler, pixPerDeg, asTexture)
 arguments
     dimensions (1, 2) double       % [width, height] in normalized units
     fileHandler  BIDSFHRevised   % File handler to get paths and other info
-    pixTextSize  double            % Font size for text in pixels
+    pixPerDeg  double            % Pixels per degree, for scaling everything (from the center!)
     asTexture logical = true       % Whether to render as texture or normal figure
 end
 
@@ -44,34 +44,42 @@ fontColor = [0 0 0];  % white font color
 fig = figure(Units='pixels', Position=[0 0 dimensions], Color=bgColor);
 set(fig,'Visible','off')
 
+% Initialise text scaling factors in dva (then multiply by pixPerDeg)
+% My janky attempt to have things scale from the middle of the screen (so outwards)
+titleSize = 0.8*pixPerDeg;
+spread = 0.003*pixPerDeg; % x dif from centre to blocks of text (should be from 0 to 1)
+textSize = 0.6*pixPerDeg;
+pointSize = 4*pixPerDeg;
+topText = 0.5-(0.002*pixPerDeg);
+middleText = 0.5-(0.003*pixPerDeg);
+bottomText = 0.5-(0.004*pixPerDeg);
+
 % GENERATE TEXT, TOP TO BOTTOM
 % Generate title text
-annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', pixTextSize*4/5, fontColor);
+annotate(0.5, 0.9, sprintf('Feedback: Run %d', fileHandler.runN),'bold', titleSize, fontColor);
 
 % Polar plot figure goes here on the screen (not generated till later)
 
-spread = 0.15;
-
 if includePT
     % Generate the this run text, on the left of the middle
-    annotate(0.5-spread, 0.45, "You earned", "normal", pixTextSize*4/5, fontColor);
-    annotate(0.5-spread, 0.40, sprintf("%d out of 18 points", nCorrectThisRun), "bold", pixTextSize*4/5, fontColor);
-    annotate(0.5-spread, 0.35, "on this run.", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, topText, "You earned", "normal", textSize, fontColor);
+    annotate(0.5-spread, middleText, sprintf("%d out of 18 points", nCorrectThisRun), "bold", textSize, fontColor);
+    annotate(0.5-spread, bottomText, "on this run.", "normal", textSize, fontColor);
 
     % Generate this session text, on the right of the middle
-    annotate(0.5+spread, 0.45, "You have earned", "normal", pixTextSize*4/5, fontColor);
-    annotate(0.5+spread, 0.40, sprintf("%d total points", nCorrect), "bold", pixTextSize*4/5, fontColor);
-    annotate(0.5+spread, 0.35, "this session.", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, topText, "You have earned", "normal", textSize, fontColor);
+    annotate(0.5+spread, middleText, sprintf("%d total points", nCorrect), "bold", textSize, fontColor);
+    annotate(0.5+spread, bottomText, "this session.", "normal", textSize, fontColor);
 else
     % Generate the this run text, on the left of the middle
-    annotate(0.5-spread, 0.45, "You responded with", "normal", pixTextSize*4/5, fontColor);
-    annotate(0.5-spread, 0.40, sprintf("%.1f° of average error", sum(abs(behavError))/nTrialsThisRun), "bold", pixTextSize*4/5, fontColor);
-    annotate(0.5-spread, 0.35, "on trials this run.", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, topText, "You responded with", "normal", textSize, fontColor);
+    annotate(0.5-spread, middleText, sprintf("%.1f° of average error", sum(abs(behavError))/nTrialsThisRun), "bold", textSize, fontColor);
+    annotate(0.5-spread, bottomText, "on trials this run.", "normal", textSize, fontColor);
 
     % Generate this session text, on the right of the middle
-    annotate(0.5+spread, 0.45, "and", "normal", pixTextSize*4/5, fontColor);
-    annotate(0.5+spread, 0.40, sprintf("%.1f° of average error", totalAbsBehavError/nTrials), "bold", pixTextSize*4/5, fontColor);
-    annotate(0.5+spread, 0.35, "on trials this session.", "normal", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, topText, "and", "normal", textSize, fontColor);
+    annotate(0.5+spread, middleText, sprintf("%.1f° of average error", totalAbsBehavError/nTrials), "bold", textSize, fontColor);
+    annotate(0.5+spread, bottomText, "on trials this session.", "normal", textSize, fontColor);
 end
 
 % Generate number of timeouts text, at the bottom
@@ -81,24 +89,25 @@ else
     if nTimeouts == 1; rText = "response was"; else; rText = "responses were"; end
     text = sprintf("%d %s too slow\nto be counted!", nTimeouts, rText);
 end
-annotate(0.5, 0.12, text, "normal", pixTextSize*3/5, fontColor);
+annotate(0.5, 0.12, text, "normal", textSize, fontColor);
 
 % Polar plot parameters
-pp.width = 0.4;
-pp.yOffset = +0.2;  % from the centre of the figure upwards, weirdly
-pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1];
-pp.pointSize = pixTextSize*3;
+pp.width = 0.01*pixPerDeg;
+pp.yOffset = 0.002*pixPerDeg;  % from the centre of the figure upwards, weirdly
+pp.pos = [(1-pp.width)/2, pp.yOffset, pp.width, 1/40*pixPerDeg];
+pp.pointSize = pointSize;
 pp.faceColor = [0.1 0.2 0.4];
 pp.pointOpacity = 0.5;
 
 % Generate the polar axes and limit to half the circle
 pax = polaraxes(Position = pp.pos); % Expliclty create polar axes
 % set(gcf, 'color', [1 1 0])
-polarscatter(deg2rad(behavError), ones(nTrialsThisRun, 1), ...
+polarscatter(deg2rad(behavError), ones(size(behavError)), ...
     pp.pointSize, pp.faceColor, 'filled', ...
     MarkerFaceAlpha = pp.pointOpacity ...
 );
 pax.Color = [0.8, 0.8, 0.8];
+pax.RLim = [0 1];
 
 % Limit the axes to half the circle
 pax.ThetaZeroLocation = 'top';
