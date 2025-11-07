@@ -90,11 +90,8 @@ if ~isfile(participantPath)
     main(main == 1) = PTConds;  % Populate the array with the conditions
     castPTConds = mat2cell(main, 1, lengths);  % Cast the array in the same shape as before
     ppStruct.data.PTConds = castPTConds;  % attach back to struct
-    
-    % TODO move these to config since they won't vary per participant
-    ppStruct.data.easeConds = [2, 0.5];  % multipliers for the response threshold relative to sigma, for the easy and difficult conditions
 
-    % TODO work this out from proper data
+    % TODO get sigma value from proper data
     warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
     ppStruct.data.sigmaResponse = 5;  % default value
 

@@ -31,7 +31,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 
 c.g.PTNames = ["Narrow", "Wide"];
-c.g.PTMultipliers = [0.5, 2];           % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
+c.g.PTMultipliers = [0.5, 1.7];           % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -209,8 +209,8 @@ warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 
 % If in scanner, check if trial duration is valid according to the T.R. If not, return
-if g.inScanner && mod(t.durTrial, g.scanFrequency)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
+if c.g.inScanner && mod(c.t.durTrial, c.g.scanFrequency)
+    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', c.t.durTrial, c.g.scanFrequency), 'Timing Error')
     return;
 end 
 

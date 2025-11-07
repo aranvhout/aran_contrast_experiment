@@ -35,7 +35,11 @@ methods
         if ~isempty(folder) && ~exist(folder, 'dir'); mkdir(folder); end
 
         % Write to file
-        jsonText = jsonencode(obj.data, PrettyPrint=true);
+        % jsonText = jsonencode(obj.data, PrettyPrint=true);
+        jsonText = jsonencode(obj.data);
+        jsonText = regexprep(jsonText, '"([^"]+)":', sprintf('\r"%s":\t', '$1'));
+        jsonText = [jsonText(1:end-1) sprintf('\r') jsonText(end)];
+
         fid = fopen(obj.filename, 'w');
         fwrite(fid, jsonText, 'char');
         fclose(fid);
