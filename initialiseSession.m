@@ -71,7 +71,7 @@ if ~isfile(participantPath)
     % Initialise the protocol for all sessions (should match the fMRI protocol, discuss with Yuxuan)
     % PROTOCOL FORMAT: 1 = practice run, 2 = main run, 3 = functional localiser run
     protocol = {
-        [1, 1, 1, 1, 1, 1, 1, 1], ...
+        [2, 2, 2, 2, 1, 1, 1, 1], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
@@ -90,10 +90,6 @@ if ~isfile(participantPath)
     main(main == 1) = PTConds;  % Populate the array with the conditions
     castPTConds = mat2cell(main, 1, lengths);  % Cast the array in the same shape as before
     ppStruct.data.PTConds = castPTConds;  % attach back to struct
-
-    % TODO get sigma value from proper data
-    warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
-    ppStruct.data.sigmaResponse = 5;  % default value
 
     ppStruct.write();  % write back to file
 end
@@ -142,9 +138,16 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
             % Initialise performance struct but only populate if in main task
             PTStruct = struct();
             if runType == 2  % for main runs
+                if ~isfield(ppStruct.data, "sigmaResponse")
+                    warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
+                    sigmaResponse = 5; % default value
+                else
+                    sigmaResponse = ppStruct.data.sigmaResponse;
+                end
+
                 PTCond = ppStruct.data.PTConds{sesN}(ppStruct.data.runCounts(sesN));
                 PTStruct.name = g.PTNames(PTCond);
-                PTStruct.value = ppStruct.data.sigmaResponse * g.PTMultipliers(PTCond);
+                PTStruct.value = sigmaResponse * g.PTMultipliers(PTCond);
             end
 
             % Call main script
