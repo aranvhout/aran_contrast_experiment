@@ -49,7 +49,7 @@ set(fig,'Visible','off')
 titleSize = 0.8*pixPerDeg;
 spread = 0.003*pixPerDeg; % x dif from centre to blocks of text (should be from 0 to 1)
 textSize = 0.6*pixPerDeg;
-pointSize = 4*pixPerDeg;
+pointSize = 5*pixPerDeg;
 topText = 0.5-(0.002*pixPerDeg);
 middleText = 0.5-(0.003*pixPerDeg);
 bottomText = 0.5-(0.004*pixPerDeg);
@@ -102,7 +102,7 @@ pp.pointOpacity = 0.5;
 % Generate the polar axes and limit to half the circle
 pax = polaraxes(Position = pp.pos); % Expliclty create polar axes
 % set(gcf, 'color', [1 1 0])
-polarscatter(deg2rad(behavError), ones(size(behavError)), ...
+polarscatter(deg2rad(behavError), 0.95*ones(size(behavError)), ...
     pp.pointSize, pp.faceColor, 'filled', ...
     MarkerFaceAlpha = pp.pointOpacity ...
 );
