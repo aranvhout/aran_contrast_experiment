@@ -1,4 +1,4 @@
-function [hgBb, hgTexture] = createHourglass(windowID, outerRadius, angle, brightness, innerRadius, alpha, fadeThreshold)
+function [hgBb, hgTexture, img] = createHourglass(windowID, outerRadius, angle, brightness, innerRadius, alpha, fadeThreshold)
 
 arguments
     windowID (1, 1) {mustBeNumeric};  % Window ID for the screen to draw on

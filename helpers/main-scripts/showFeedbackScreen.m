@@ -70,11 +70,15 @@ ListenChar(2);
 %% Display feedback directly (for debugging purposes)
 % Generate feedback screen with previous data
 try
-    figImage = generateFeedback(d.screenDimPx, fileHandler, d.pixPerDeg);
-
-    figTexture = Screen('MakeTexture', d.windowID, figImage);
-    Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
-    Screen('Flip', d.windowID);
+    if false
+        figImage = generateFeedback(d.screenDimPx, fileHandler, d.pixPerDeg);
+        figTexture = Screen('MakeTexture', d.windowID, figImage);
+        Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+        Screen('Flip', d.windowID);
+    else
+        figTexture = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID);
+    end
+    
 catch feedbackError; gracefulQuit(d, [], feedbackError);
 end
 
