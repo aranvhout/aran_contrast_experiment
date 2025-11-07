@@ -159,15 +159,13 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
 
             % Render feedback to the screen
             if g.showFeedbackScreen
-                figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
-                figTexture = Screen('MakeTexture', d.windowID, figImage);
-                Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
-                Screen('Flip', d.windowID);
+                figTexture = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID);
 
                 % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
                 WaitSecs(t.introStimWaitTime);
 
                 % Try drawing the texture again but with a press button to continue text
+                % TODO save function as texture so you can draw to screen
                 Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
                 DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
                 Screen('Flip', d.windowID);

@@ -71,7 +71,7 @@ ListenChar(2);
 % Generate feedback screen with previous data
 try
     if false
-        figImage = generateFeedback(d.screenDimPx, fileHandler, d.pixPerDeg);
+        generateFeedback(d.screenDimPx, fileHandler, d.pixPerDeg);
         figTexture = Screen('MakeTexture', d.windowID, figImage);
         Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
         Screen('Flip', d.windowID);
