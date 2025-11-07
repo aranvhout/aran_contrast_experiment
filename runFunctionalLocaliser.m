@@ -161,7 +161,7 @@ for blockN = 1:length(p.stim_seq)
 
             % Draw image if not a probe
             if ~p.probeIdxs(n,blockN)
-                Screen('DrawTexture', v.windowID, framesList(p.frameIdxs(n,blockN),1));
+                Screen('DrawTexture', v.windowID, p.frameIdxs(n, blockN));
             end
 
             % Draw fixation
