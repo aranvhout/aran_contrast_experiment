@@ -25,7 +25,6 @@ c.g.showDialogue = true;                % whether to show a dialogue box for use
 c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
 c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
-c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
@@ -125,7 +124,8 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.quitKeyCode = 27;                    % Keycode to quit the experiment (usually esc)
+c.k.quitKeyCode = 27;                   % Keycode to quit the experiment (usually esc)
+c.k.calibrationKeyCode = 82;            % Keycode to calibrate the eyescanner (usually R)
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -201,7 +201,6 @@ warn('skipSync', 0, c.g.skipSync)
 warn('showDialogue', true, c.g.showDialogue)
 warn('eyetracking', true, c.g.eyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
-warn('showIntroStim', true, c.g.showIntroStim)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
 warn('onlyFeedback', false, c.g.onlyFeedback)

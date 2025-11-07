@@ -18,7 +18,6 @@ properties
 
     % Automatically assigned properties
     eyelink                     % Eyetracker default values. Assigned in initialize()
-    eyeUsed                     % Eye used for tracking (left/right). Assigned in initialize()
     tmpFilename = 'tmp.edf'     % Filename used on the tracker PC (8 chars max!). NOT the filepath on the host PC. Defaults to 'tmp.edf'
 end
 
@@ -125,6 +124,11 @@ function endRun(obj, filepath)
     fprintf('Eyelink data retrieved successfully.\n');
 end
 
+function obj = runCalibration(obj)
+    if ~obj.isEyetracking; return; end
+    EyelinkDoTrackerSetup(obj.eyelink)
+end
+
 
 % --- INTERNAL METHODS ---
 function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
@@ -141,7 +145,7 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     el.helptext = '';  % disable text during startup, which is hidden by monitor plastic circle anyway
 
     % Assign default values and store them in the class if needed
-    EyelinkUpdateDefaults(el); obj.eyelink = el;
+    obj.eyelink = el; EyelinkUpdateDefaults(obj.eyelink); 
 
     % Check initialization of the connection with the Eyelink Gazetracker.
     if ~EyelinkInit(0); error('Eyelink failed to initialize.'); end
@@ -183,12 +187,6 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
 
     % Make sure we're still connected.
     if Eyelink('IsConnected') ~= 1; error('Eyelink connection failed.'); end
-
-    % Setup the eyetracker and assign the eye used
-    % I think this function is what calls the calibration / validation etc.
-    % screen
-    EyelinkDoTrackerSetup(el);
-    obj.eyeUsed = Eyelink('EyeAvailable');
 end
 
 end

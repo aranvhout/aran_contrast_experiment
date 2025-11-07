@@ -89,8 +89,11 @@ tInfo.pointAwarded = zeros(nT, 1);                  % points awarded based on pe
 % First, if skipping the screen entirely, just record experiment start time
 if ~g.showIntroScreen; sessionStart = GetSecs;
 else
+    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
+    Screen('Flip', windowID);
+
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
-    if (g.showIntroStim && includePT)
+    if includePT
         % Define hourglass textures
         % TODO initialise these once in initialiseSession? 
         [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
@@ -98,18 +101,26 @@ else
 
         % Draw textures to the screen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
+        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
 
-        % We wait for the minimum amount of time before allowing participants to continue
+        % Flip initial screenso participants can see and redraw
         Screen('Flip', windowID);
-        WaitSecs(t.introStimWaitTime);
+        tIntroScreen = GetSecs();
 
         % Now redraw the stimuli for the next flip
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
     else
+        tIntroScreen = GetSecs();
         textY = d.windowRect(4)/2 + (0.05*d.windowRect(4));
+    end
+
+    % Allow eyetracker calibration to be run during the initial wait by pressing 'R'.
+    while GetSecs < (tIntroScreen + t.introStimWaitTime)
+        [~, ~, key] = getKey();
+        if (isscalar(key) && key == k.calibrationKeyCode); eyetracker.runCalibration(); end
+        WaitSecs(0.05);
     end
 
     % Now we draw the rest of the intro screen
@@ -119,10 +130,13 @@ else
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     Screen('Flip', windowID);
 
+    % Also allow eyetracker calibration during the final wait if we want
     while true
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);
-        if (g.inScanner && isscalar(key) && key == 15) || (~g.inScanner && keyIsDown); break; end
+        if (isscalar(key) && key == k.calibrationKeyCode); eyetracker.runCalibration();
+        elseif (g.inScanner && isscalar(key) && key == 15) || (~g.inScanner && keyIsDown); break;
+        end
     end
     sessionStart = secs;
 end
