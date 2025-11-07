@@ -74,8 +74,6 @@ methods
             isscalar(keys) && ...
             ismember(keys, [obj.acKey, obj.cwKey])
             
-            disp(keys)
-            
             % Log current states
             obj.currentState = States.downThisFrame;
             obj.currentKey = keys;

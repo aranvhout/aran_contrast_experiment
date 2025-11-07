@@ -141,8 +141,8 @@ if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration for 2AFC and match tasks
+c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 % c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
-% c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
@@ -221,7 +221,7 @@ function machineConfigs = genMachineConfigs()
     dccn.g.skipSync = 2;
     dccn.t.durStim = 0.5;                        % 4.5 % duration of stimulus presentation (s)
     dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 0.5;                        % 4.5 % duration of response window (s)
+    dccn.t.durResp = 2;                        % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 0.5;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop

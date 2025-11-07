@@ -245,7 +245,7 @@ for tIdx = 1 : nT
 
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = degCircDist(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
-    fprintf("%2d, %2d, %2d\n", tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx), tInfo.behavioralError(tIdx))
+    fprintf("%2d, %.1f, %.1f\n", tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx), tInfo.behavioralError(tIdx))
     if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < PT.value); end  % point awarded if error is less than performance threshold
 
 
