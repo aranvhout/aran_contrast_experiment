@@ -16,12 +16,6 @@ close all
 c = config();
 [g, d, t, s, pix, k, conf] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.conf);
 
-% If in scanner, check if trial duration is valid according to the T.R. If not, return
-if g.inScanner && mod(t.durTrial, g.scanFrequency)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
-    return;
-end 
-
 
 %% Generate BIDS-compatible filename and show dialogue (automatically, with manual override)
 % Initialise the filename templates according to the BIDS standard.
@@ -77,7 +71,6 @@ if ~isfile(participantPath)
     % Initialise the protocol for all sessions (should match the fMRI protocol, discuss with Yuxuan)
     % PROTOCOL FORMAT: 1 = practice run, 2 = main run, 3 = functional localiser run
     protocol = {
-        [3,3,3,3], ...
         [1, 1, 1, 1, 1, 1, 1, 1], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...

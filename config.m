@@ -208,6 +208,12 @@ warn('onlyFeedback', false, c.g.onlyFeedback)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 
+% If in scanner, check if trial duration is valid according to the T.R. If not, return
+if g.inScanner && mod(t.durTrial, g.scanFrequency)
+    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', t.durTrial, g.scanFrequency), 'Timing Error')
+    return;
+end 
+
 
 function warn(fieldName, expected, found)
     if found == expected; return; end
