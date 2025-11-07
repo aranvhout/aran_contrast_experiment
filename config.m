@@ -125,7 +125,8 @@ c.s.respInnerRadius = nan;              % inner radius of the response line (dva
 
 % --- KEYCODE VARIABLES ---
 c.k.quitKeyCode = 27;                   % Keycode to quit the experiment (usually esc)
-c.k.calibrationKeyCode = 82;            % Keycode to calibrate the eyescanner (usually R)
+c.k.calibrationKeyCode = 82;            % Keycode to calibrate the eyescanner (usually 'R')
+c.k.triggerKeyCode = 15;                % Keycode that the scanner sends as a trigger (usually '5')
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---

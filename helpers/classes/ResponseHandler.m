@@ -154,7 +154,7 @@ methods
         
         % Calculate modifiers
         isRight = 2*(key == obj.cwKey) -1;  % Left key = -1, right key = +1
-        modValue = (obj.isConfidence + 1) * 180;  % 180 degrres for response, 360 degrees for confidence
+        modValue = (obj.isConfidence + 1) * 180;  % 180 degrees for response, 360 degrees for confidence
     
         % Comprised of constant scaling of exponential speed increase... really weird...
         dtAngle = 218 * relTime^(2.13);

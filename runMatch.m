@@ -134,7 +134,7 @@ else
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);
         if (isscalar(key) && key == k.calibrationKeyCode); eyetracker.runCalibration();
-        elseif (g.inScanner && isscalar(key) && key == 15) || (~g.inScanner && keyIsDown); break;
+        elseif (g.inScanner && isscalar(key) && key == k.triggerKeyCode) || (~g.inScanner && keyIsDown); break;
         end
     end
     sessionStart = secs;
@@ -257,8 +257,7 @@ for tIdx = 1 : nT
     if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.respTimeout(tIdx) = true; end
 
     % Also calculate the behavioural error to use for feedback
-    tInfo.behavioralError(tIdx) = degCircDist(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
-    fprintf("%2d, %.1f, %.1f\n", tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx), tInfo.behavioralError(tIdx))
+    tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
     if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < PT.value); end  % point awarded if error is less than performance threshold
 
 
