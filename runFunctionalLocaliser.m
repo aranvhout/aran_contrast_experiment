@@ -42,12 +42,6 @@ p.stim_seq = [
 ];		
 p.nblocks = length(p.stim_seq);			% number of blocks per expt
 
-% Initialise random seed (should already be set but I guess we can save it)
-% TODO figure out if we should keep this; random seed is already set in the experiment itself. 
-% TODO figure out how random seeds work more generally -> probably generate a new one for every block! Consider where randomness is used -> is it all in block? Manage these better
-rng('shuffle', 'twister');
-p.randseed = rng().Seed; % stores the current state of the rand number generator
-
 % Stimulus Parameters for hemifield Gabor gratings
 % Define the size of the checkerboard elements
 s.numImages = 10;	% number of random check images to make
@@ -100,7 +94,6 @@ for blockN = 1:length(p.stim_seq)
     
     % Populate all frames for this block with idxs corresponding to images
     % Use no replacement so that all images are shown once before any are repeated
-    % TODO CHECK THIS WORKS AS INTENDED
     randlist = zeros(nFramesPerBlock, 1);
 	nSets = ceil(nFramesPerBlock / s.numImages);  % number of sets of stimuli
 
@@ -139,7 +132,6 @@ Screen('Flip', v.windowID);% draw text message, reader for exp't
 halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in seconds that is half the frame period.
 
 % Wait for the trigger
-% TODO fix this
 while true
     [~, ~, key] = getKey();
     if (isscalar(key) && key == v.triggerKeyCode); break; end

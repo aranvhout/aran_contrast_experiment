@@ -108,7 +108,6 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 % Response bar
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth,pix.respInnerRadius, lineContrast);
-% TODO add response bar?
 
 
 %% Initialise each match run in the seession
@@ -122,6 +121,7 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
     try
         % First handle functional localiser runs as they're the most different
         if runType == 3
+            %TODO call with real trigger code if g.inscanner is true
             runFunctionalLocaliser( ...
                 stimuli = stimuli, ...
                 windowID = d.windowID, ...

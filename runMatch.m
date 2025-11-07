@@ -95,7 +95,6 @@ else
     % If we are going to show the intro stimulus, then we need to create all the extra textures for it
     if includePT
         % Define hourglass textures
-        % TODO initialise these once in initialiseSession? 
         [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
         textY = hgBb(4) + (0.05 * d.windowRect(4));
 
