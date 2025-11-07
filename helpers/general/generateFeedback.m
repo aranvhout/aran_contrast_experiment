@@ -17,12 +17,12 @@ if numel(paths) == 0; error('No runs found in session. Please check the file han
 
 % Iterate through paths and take information that we need
 paths = fileHandler.allPathsInSession();
-nCorrect = 0; nTrials = 0; totalBehavError = 0;
+nCorrect = 0; nTrials = 0; totalAbsBehavError = 0;
 
 for pathIdx = 1:numel(paths)
     tmpInfo = load(paths(pathIdx), 'tInfo').tInfo;
     nCorrect = nCorrect + sum(tmpInfo.pointAwarded);
-    totalBehavError = totalBehavError + sum(tmpInfo.behavioralError);
+    totalAbsBehavError = totalAbsBehavError + sum(abs(tmpInfo.behavioralError));
     nTrials = nTrials + height(tmpInfo);
 
     % Handle current run
@@ -65,12 +65,12 @@ if includePT
 else
     % Generate the this run text, on the left of the middle
     annotate(0.5-spread, 0.45, "You responded with", "normal", pixTextSize*4/5, fontColor);
-    annotate(0.5-spread, 0.40, sprintf("%.1f° of average error", sum(behavError)/nTrialsThisRun), "bold", pixTextSize*4/5, fontColor);
+    annotate(0.5-spread, 0.40, sprintf("%.1f° of average error", sum(abs(behavError))/nTrialsThisRun), "bold", pixTextSize*4/5, fontColor);
     annotate(0.5-spread, 0.35, "on trials this run.", "normal", pixTextSize*4/5, fontColor);
 
     % Generate this session text, on the right of the middle
     annotate(0.5+spread, 0.45, "and", "normal", pixTextSize*4/5, fontColor);
-    annotate(0.5+spread, 0.40, sprintf("%.1f° of average error", totalBehavError/nTrials), "bold", pixTextSize*4/5, fontColor);
+    annotate(0.5+spread, 0.40, sprintf("%.1f° of average error", totalAbsBehavError/nTrials), "bold", pixTextSize*4/5, fontColor);
     annotate(0.5+spread, 0.35, "on trials this session.", "normal", pixTextSize*4/5, fontColor);
 end
 
@@ -91,11 +91,6 @@ pp.pointSize = pixTextSize*3;
 pp.faceColor = [0.1 0.2 0.4];
 pp.pointOpacity = 0.5;
 
-% Reward threshold parameters 
-rt.color = [0 1 0];
-rt.opacity = 0.2;
-rt.valRad = deg2rad(PT);
-
 % Generate the polar axes and limit to half the circle
 pax = polaraxes(Position = pp.pos); % Expliclty create polar axes
 % set(gcf, 'color', [1 1 0])
@@ -114,7 +109,12 @@ pax.ThetaAxis.TickValues = [-90, 90];
 
 % Draw the reward threshold wedge
 if includePT
-    thetaregion(-rt.valRad, rt.valRad, FaceColor=rt.color, FaceAlpha=rt.opacity);
+    % Reward threshold parameters 
+    PTstim.color = [0 1 0];
+    PTstim.opacity = 0.2;
+    PTstim.valRad = deg2rad(PT);
+
+    thetaregion(-PTstim.valRad, PTstim.valRad, FaceColor=PTstim.color, FaceAlpha=PTstim.opacity);
     rlim([0 1]);
 end
 

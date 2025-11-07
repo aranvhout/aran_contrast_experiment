@@ -17,7 +17,7 @@ c.g.taskName2AFC = "2AFC";
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 2;              % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 4;              % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)

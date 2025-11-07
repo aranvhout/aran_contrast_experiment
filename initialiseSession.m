@@ -76,13 +76,15 @@ ppStruct = jsonStruct(participantPath);  % initialise participant data struct
 if ~isfile(participantPath)
     % Initialise the protocol for all sessions (should match the fMRI protocol, discuss with Yuxuan)
     % PROTOCOL FORMAT: 1 = practice run, 2 = main run, 3 = functional localiser run
-    ppStruct.data.protocol = {
+    protocol = {
+        [2,1,2,1,2,1,2,1], ...
         [1, 1, 1, 1, 1, 1, 1, 1], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
     };
-    ppStruct.data.runCounts = ones(1, length(ppStruct.data.protocol));  % initialise number of runs completed in each session
+    ppStruct.data.runCounts = ones(1, length(protocol));  % initialise number of runs completed in each session
+    ppStruct.data.protocol = protocol; % so you can edit run counts easier
 
     % Generate performance thresholds for each main task run
     % Do this by extracting only 2s from protocol array, then casting another array of conditions (1 = narrow, 2 = wide)
@@ -128,21 +130,8 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
     configs = {g, d, t, s, pix, k, conf};  % pack configs into cell for easy passing
 
     try
-        % Handle practice match run
-        if runType == 1
-            runMatch(configs, stimuli, eyetracker, fileHandler);  % don't pass performance thresholds
-
-        % Handle performance threshold run
-        elseif runType == 2
-            PTCond = ppStruct.data.PTConds{sesN}(ppStruct.data.runCounts(sesN));
-            PTStruct = { ...
-                "name", g.PTNames(PTCond), ...
-                "value", ppStruct.data.sigmaResponse * g.PTMultipliers(PTCond) ...
-            };
-            runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct, ppStruct);  % pass performnace threshold condition
-
-        % Handle functional localiser run
-        elseif runType == 3
+        % First handle functional localiser runs as they're the most different
+        if runType == 3
             runFunctionalLocaliser( ...
                 stimuli = stimuli, ...
                 windowID = d.windowID, ...
@@ -151,6 +140,51 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
                 quitKeyCode = k.quitKeyCode, ...
                 savePath = funcLocFilepath ...
             );
+
+            % Increment run counts to file each time a run is completed
+            ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;  % increment the run count for this session
+            ppStruct.write();  % write back to file in case of crash
+        
+        % Both practice and main runs require very similar scripting so we handle them in the same case
+        else
+            % Initialise performance struct but only populate if in main task
+            PTStruct = struct();
+            if runType == 2  % for main runs
+                PTCond = ppStruct.data.PTConds{sesN}(ppStruct.data.runCounts(sesN));
+                PTStruct.name = g.PTNames(PTCond);
+                PTStruct.value = ppStruct.data.sigmaResponse * g.PTMultipliers(PTCond);
+            end
+
+            % Call main script
+            runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct);
+
+            % Immediately increment the run count to file
+            ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;
+            ppStruct.write();
+
+            % Render feedback to the screen
+            if g.showFeedbackScreen
+                figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
+                figTexture = Screen('MakeTexture', d.windowID, figImage);
+                Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+                Screen('Flip', d.windowID);
+
+                % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
+                WaitSecs(t.introStimWaitTime);
+
+                % Try drawing the texture again but with a press button to continue text
+                Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+                DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
+                Screen('Flip', d.windowID);
+            end
+
+            % No matter what, wait for a button press to continue
+            while true
+                [isDown, ~, keys] = getKey();
+                handleQuit(k.quitKeyCode, keys);
+                if isDown; break; end
+                WaitSecs(0.1);
+            end
         end
 
     % Catch errors and gracefully quit
@@ -159,15 +193,12 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
         return;
     end
 
-    % Increment run counts to file each time a run is completed
-    ppStruct.runCounts(sesN) = ppStruct.runCounts(sesN) + 1;  % increment the run count for this session
-    ppStruct.write();  % write back to file in case of crash
 end
 
 end
 
 function PTConds = genPTConds(nRuns, subN)
-    if (nRuns/4) ~= round(nRuns/4); error('Number of main runs in protocol must be divisible by four!'); end
+    if (nRuns/4) ~= round(nRuns/4); gracefulQuit(d, eyetracker, error('Number of main runs in protocol must be divisible by four!')); end
 
     % Create a matrix where each column contains two of each performance threshold, to shuffle
     % Note nRuns must be divisible by 4

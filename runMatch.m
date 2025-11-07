@@ -14,7 +14,7 @@ windowID = d.windowID;  % Get the window ID from the parameters
 filename = fileHandler.genPath();  % Generate default filename
 if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 runID = fileHandler.genID(); % Ger unique ID for this run
-includePT = isempty(PT);
+includePT = ~isempty(fieldnames(PT));
 if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
 
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
@@ -244,8 +244,9 @@ for tIdx = 1 : nT
     if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.respTimeout(tIdx) = true; end
 
     % Also calculate the behavioural error to use for feedback
-    tInfo.behavioralError = degCircDist(tInfo.stimOrientation, tInfo.respOrientation);
-    if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError) < PT.value); end  % point awarded if error is less than performance threshold
+    tInfo.behavioralError(tIdx) = degCircDist(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
+    fprintf("%2d, %2d, %2d\n", tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx), tInfo.behavioralError(tIdx))
+    if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < PT.value); end  % point awarded if error is less than performance threshold
 
 
     %% Confidence response window
@@ -319,7 +320,7 @@ fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen ret
 if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'pix', 'responseTable', 'tInfo', 'errors'}); end
 
 
-%% Finalise and show feedback
+%% Finalise
 % Now we wait for the final trial to end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
@@ -329,30 +330,6 @@ Screen('Flip', windowID);
 
 % Save eyetracker response
 eyetracker.endRun(fileHandler.genPath(suffix='eyetracking.edf'));
-
-% Render feedback to the screen
-if g.showFeedbackScreen
-    figImage = generateFeedback(d.screenDimPx, fileHandler, pix.textSize);
-    figTexture = Screen('MakeTexture', d.windowID, figImage);
-    Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
-    Screen('Flip', d.windowID);
-
-    % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
-    WaitSecs(t.introStimWaitTime);
-
-    % Try drawing the texture again but with a press button to continue text
-    Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
-    DrawFormattedText(windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
-    Screen('Flip', d.windowID);
-end
-
-% Wait for a button press to continue
-while true
-    [isDown, ~, keys] = getKey();
-    rHandler.handleQuit(keys);
-    if isDown; break; end
-    WaitSecs(0.1);
-end
 
 
 end
