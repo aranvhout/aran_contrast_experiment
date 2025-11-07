@@ -76,7 +76,7 @@ p.probe_Trange = [2, 8]; % time interval between probes
 
 %% Define set of checkerboard frames which can be displayed
 ncolors = 255;
-framesList = nan(s.numImages);	% index of pointer to images
+framesList = NaN(s.numImages, 1);	% index of pointer to images
 for n = 1:s.numImages
     % Create the (square) checkerboard
     img = createChecks(s.sizePix, s.sizePix, s.checksize, -1, 1);
@@ -86,10 +86,8 @@ for n = 1:s.numImages
 
     % Scale it to have a mean of gray and an intensity of 255 (black and white)
     img = round(img*(ncolors-1)/2 + (ncolors-1)/2);
-    if n==1
-        img
-    end
 
+    % Save integer pointer in framesList
     framesList(n,1) = Screen('MakeTexture', v.windowID, img);
 end
 
@@ -103,7 +101,7 @@ for blockN = 1:length(p.stim_seq)
     % Populate all frames for this block with idxs corresponding to images
     % Use no replacement so that all images are shown once before any are repeated
     % TODO CHECK THIS WORKS AS INTENDED
-    randlist = zeros(nFramesPerBlock);
+    randlist = zeros(nFramesPerBlock, 1);
 	nSets = ceil(nFramesPerBlock / s.numImages);  % number of sets of stimuli
 
     % Iterate through each set of unique images, shuffle and append
@@ -112,13 +110,13 @@ for blockN = 1:length(p.stim_seq)
 		[~, ord] = sort(rand(1,s.numImages));
 		randlist(setIdxs,:) = framesList(ord, :);
 	end
-	p.frameIdxs(blockN, setN) = randlist(1:num);
+    p.frameIdxs(:, blockN) = randlist;
     
     % Randomly select times to present probes
     randIntervals = rand(nFramesPerBlock,1) * diff(p.probe_Trange) + p.probe_Trange(1);
-    cumFrames = round(cumsum(randIntervals) / s.duration);  % convert to frame numbers
-    cumFrames = cumFrames(cumFrames < nFramesPerBlock); % remove out-of-bounds frames
-    p.probeIdxs(cumFrames, blockN) = 1;  
+    probeFrameIdxs = round(cumsum(randIntervals) / s.duration);  % convert to frame indices
+    probeFrameIdxs = probeFrameIdxs(probeFrameIdxs < nFramesPerBlock); % remove out-of-bounds frames
+    p.probeIdxs(probeFrameIdxs, blockN) = 1;  
 end
 
 % Initialise response arrays per block
