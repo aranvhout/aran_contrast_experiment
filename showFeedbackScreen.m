@@ -22,7 +22,7 @@ close all
 % k = keycode settings
 % conf = confidence settings
 c = config();
-[g, d, pix, k] = deal(c.g, c.d, c.pix, c.k);
+[g, d, pix, k, t] = deal(c.g, c.d, c.pix, c.k, c.t);
 if projectName == ""; projectName = g.projectName; end
 
 
@@ -72,16 +72,16 @@ ListenChar(2);
 try
     offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
     Screen('DrawTexture', d.windowID, offscreenWin);
+    DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
     Screen('Flip', d.windowID);
 
     % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
-    WaitSecs(2);
+    WaitSecs(t.introStimWaitTime);
 
     % Try drawing the texture again but with a press button to continue text
     Screen('DrawTexture', d.windowID, offscreenWin);
     DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
     Screen('Flip', d.windowID);
-    Screen('Close', offscreenWin);  % close window now we're done with it 
     
 catch feedbackError; gracefulQuit(d, [], feedbackError);
 end
@@ -90,6 +90,7 @@ while true
     [~, ~, keys] = getKey();
     if ismember(k.quitKeyCode, keys); break; end
     if isscalar(keys) && keys == k.quitKeyCode; break; end
+
     WaitSecs(0.1);
 end
 gracefulQuit(d);

@@ -171,6 +171,7 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
             if g.showFeedbackScreen
                 offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
                 Screen('DrawTexture', d.windowID, offscreenWin);
+                DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
                 Screen('Flip', d.windowID);
 
                 % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
@@ -187,6 +188,7 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
                 [isDown, ~, keys] = getKey();
                 handleQuit(k.quitKeyCode, keys);
                 if isDown; break; end
+
                 WaitSecs(0.1);
             end
         end

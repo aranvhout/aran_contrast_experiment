@@ -31,6 +31,7 @@ end
 % INITIALISE OFFSCREEN WINDOW
 % We initialise an offscreen window to draw everything to
 offscreenWin = Screen('OpenOffscreenWindow', windowID, bgColor, [0 0 dimensions]);
+Screen('BlendFunction', offscreenWin, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 
 % --- TEXT ---
@@ -76,15 +77,6 @@ Screen('FillArc', offscreenWin, [150 150 150], [xc-radius yc-radius xc+radius yc
 
 % --- REWARD THRESHOLD ---
 if includePT
-    % TODO fix this
-    % [hourglassBB, ~, hourglassImg] = createHourglass(offscreenWin, radius, 5, 0, 0, 1, 0);
-
-    % % Rotate 90 degrees and remove the bottom
-    % hourglassImg = rot90(hourglassImg);
-    % hourglassImg(ceil(height(hourglassImg)/2)+1:end, :, 2) = 0;
-
-    % Screen('DrawTexture', offscreenWin, Screen('MakeTexture', offscreenWin, hourglassImg), [], hourglassBB)
-
     Screen('FillArc', offscreenWin, [50 200 30 255], [xc-radius yc-radius xc+radius yc+radius], -PT, 2*PT);
 end
 
@@ -92,7 +84,9 @@ end
 theta = deg2rad(behavError);
 xPoints = xc + radius*sin(theta);
 yPoints = yc - radius*cos(theta);
-Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, [25 50 100 160], [], 2);
+
+for i = 1:length(theta); Screen('DrawLine', offscreenWin, [25 50 100 100], xc, yc, xPoints(i), yPoints(i), 4); end
+Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, [25 50 100 255], [], 2);
 
 Screen('DrawTexture', windowID, offscreenWin);
 end
