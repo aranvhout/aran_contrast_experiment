@@ -71,11 +71,20 @@ if ~isfile(participantPath)
     % Initialise the protocol for all sessions (should match the fMRI protocol, discuss with Yuxuan)
     % PROTOCOL FORMAT: 1 = practice run, 2 = main run, 3 = functional localiser run
     protocol = {
-        [2, 2, 2, 2, 1, 1, 1, 1], ...
+        [1, 2, 3, 2, 2, 2, 1, 1], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
         [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
     };
+
+    % Actual protocol for main exp
+    % protocol = {
+    %     [1, 1, 1, 1, 1, 1, 1, 1], ...
+    %     [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
+    %     [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
+    %     [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
+    % };
+    
     ppStruct.data.runCounts = ones(1, length(protocol));  % initialise number of runs completed in each session
     ppStruct.data.protocol = protocol; % so you can edit run counts easier
 
@@ -86,7 +95,8 @@ if ~isfile(participantPath)
     % Get array of all main runs in protocol
     main = [ppStruct.data.protocol{:}];  % flatten to single array
     main = double(main==2);  % take only main trials and convert to double (so we can have '2's in there)
-    PTConds = genPTConds(sum(main), subN);  % generate pseudorandom participant conditions for number of main trials
+
+    try PTConds = genPTConds(sum(main), subN); catch PTError; gracefulQuit(d, eyetracker, PTError); end % generate pseudorandom participant conditions for number of main trials
     main(main == 1) = PTConds;  % Populate the array with the conditions
     castPTConds = mat2cell(main, 1, lengths);  % Cast the array in the same shape as before
     ppStruct.data.PTConds = castPTConds;  % attach back to struct
@@ -159,14 +169,15 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
 
             % Render feedback to the screen
             if g.showFeedbackScreen
-                figTexture = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID);
+                offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
+                Screen('DrawTexture', d.windowID, offscreenWin);
+                Screen('Flip', d.windowID);
 
                 % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
                 WaitSecs(t.introStimWaitTime);
 
                 % Try drawing the texture again but with a press button to continue text
-                % TODO save function as texture so you can draw to screen
-                Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
+                Screen('DrawTexture', d.windowID, offscreenWin);
                 DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
                 Screen('Flip', d.windowID);
             end
@@ -191,7 +202,7 @@ end
 end
 
 function PTConds = genPTConds(nRuns, subN)
-    if (nRuns/4) ~= round(nRuns/4); gracefulQuit(d, eyetracker, error('Number of main runs in protocol must be divisible by four!')); end
+    if (nRuns/4) ~= round(nRuns/4); error('Number of main runs in protocol must be divisible by four!'); end
 
     % Create a matrix where each column contains two of each performance threshold, to shuffle
     % Note nRuns must be divisible by 4

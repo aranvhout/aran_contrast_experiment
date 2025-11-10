@@ -70,14 +70,18 @@ ListenChar(2);
 %% Display feedback directly (for debugging purposes)
 % Generate feedback screen with previous data
 try
-    if false
-        generateFeedback(d.screenDimPx, fileHandler, d.pixPerDeg);
-        figTexture = Screen('MakeTexture', d.windowID, figImage);
-        Screen('DrawTexture', d.windowID, figTexture, [], [0 0 d.screenDimPx]);
-        Screen('Flip', d.windowID);
-    else
-        figTexture = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID);
-    end
+    offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
+    Screen('DrawTexture', d.windowID, offscreenWin);
+    Screen('Flip', d.windowID);
+
+    % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
+    WaitSecs(2);
+
+    % Try drawing the texture again but with a press button to continue text
+    Screen('DrawTexture', d.windowID, offscreenWin);
+    DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
+    Screen('Flip', d.windowID);
+    Screen('Close', offscreenWin);  % close window now we're done with it 
     
 catch feedbackError; gracefulQuit(d, [], feedbackError);
 end
