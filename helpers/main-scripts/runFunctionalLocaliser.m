@@ -132,7 +132,7 @@ halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in 
 % Wait for the trigger
 while true
     [~, ~, key] = getKey();
-    disp(key);
+    handleQuit(v.quitKeyCode, key);
     if (isscalar(key) && key == v.triggerKeyCode); break; end
 end
 

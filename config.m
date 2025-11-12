@@ -6,7 +6,7 @@ addpath('helpers')
 % --- GENERAL VARIABLES ---
 % Monitor: [bhvLab2, officeRight, rioHome, dummyScanner]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
-monitor = Monitors.dummyScanner;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
@@ -22,9 +22,9 @@ c.g.nTrialsInRunMatch = 4;              % 18 number of trials per run in the mat
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
-c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
-c.g.inScanner = true;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
+c.g.eyetracking = false;                % whether to use eyetracking (true/false)
+c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
@@ -128,6 +128,7 @@ c.s.respInnerRadius = nan;              % inner radius of the response line (dva
 c.k.quitKeyCode = 27;                   % Keycode to quit the experiment (usually esc)
 c.k.calibrationKeyCode = 82;            % Keycode to calibrate the eyescanner (usually 'R')
 c.k.triggerKeyCode = 15;                % Keycode that the scanner sends as a trigger (usually '5')
+c.k.continueInstructionsKeyCode = 32;   % Keycode to continue past the instructions window
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -200,7 +201,6 @@ fprintf(newline);
 warn('projectName', 'exp1Pilot', c.g.projectName)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
-warn('showDialogue', true, c.g.showDialogue)
 warn('eyetracking', true, c.g.eyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)

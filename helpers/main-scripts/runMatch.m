@@ -113,6 +113,7 @@ else
     else
         tIntroScreen = GetSecs();
     end
+    DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 255);
 
     % Allow eyetracker calibration to be run during the initial wait by pressing 'R'.
     % TODO consider only having this wait when in the main experiment

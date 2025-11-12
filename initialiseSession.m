@@ -116,6 +116,21 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth,pix.respInnerRadius, lineContrast);
 
 
+%% Display the initial instructions image
+if g.showInstructions
+    img = imread('instruction-images\task-instructions.png');
+    tex = Screen('MakeTexture', d.windowID, img);
+    Screen('DrawTexture', d.windowID, tex, [], Screen('Rect', d.windowID));
+    Screen('Flip', d.windowID);
+
+    while true
+        [~, ~, key] = getKey();
+        try handleQuit(k.quitKeyCode, key); catch expError; gracefulQuit(d, eyetracker, expError); end
+        if (isscalar(key) && key == k.continueInstructionsKeyCode); break; end
+    end
+end
+
+
 %% Initialise each match run in the seession
 % Change this to use variables in ppData struct?
 while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN}) 
