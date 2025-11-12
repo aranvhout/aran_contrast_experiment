@@ -42,15 +42,15 @@ ptb_drawformattedtext_disableClipping = 1;
 
 % Initialise rectangles for left and right blocks
 spread = 0.15;  % distance between centre and left/right text
-leftRect = repmat([0.5-spread, 0.6].*dimensions, 1, 2);  % we repeat it to create one with size 0, so the center = the coordinates we give
-rightRect = repmat([0.5+spread, 0.6].*dimensions, 1, 2);
+leftRect = repmat([0.5-spread, 0.65].*dimensions, 1, 2);  % we repeat it to create one with size 0, so the center = the coordinates we give
+rightRect = repmat([0.5+spread, 0.65].*dimensions, 1, 2);
 
 % Draw title text
 DrawFormattedText(offscreenWin, sprintf('Feedback: Run %d', fileHandler.runN), 'center', dimensions(2)*0.1, [0 0 0]);
 
 % Draw left and right blocks
 if includePT
-    lText = sprintf('You earned\n%d out of 18 points\non this run', nCorrectThisRun);    
+    lText = sprintf('You earned\n%d out of %d points\non this run', nCorrectThisRun, nTrialsThisRun);    
     rText = sprintf('You have earned\n%d total points\nthis session.', nCorrect);
 else
     lText = sprintf('You responded with\n%.1f° of average error\non trials this run', sum(abs(behavError))/nTrialsThisRun);

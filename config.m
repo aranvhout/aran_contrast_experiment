@@ -71,7 +71,7 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
 c.t.durPreFix = 1.5;                    % 1.5 % duration of fixation before experiment starts (s, once per run)
 c.t.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
-c.t.durITI = 1.5;                       % 1.5 % duration of inter-trial interval (s)
+c.t.durITI = 4.5;                       % 1.5 % duration of inter-trial interval (s)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)

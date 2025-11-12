@@ -39,10 +39,7 @@ fixBb = v.stimuli.fix.BB;
 p.block_dur = 12;	% duration of each stimulus period (seconds)
 p.stim_seq = [
     0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
-];		
-p.stim_seq = [
-    0 1;
-];	% TODO REMOVE TEMPORARY	
+];
 p.nblocks = length(p.stim_seq);			% number of blocks per expt
 
 % Stimulus Parameters for hemifield Gabor gratings

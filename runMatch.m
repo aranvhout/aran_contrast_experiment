@@ -96,7 +96,7 @@ else
     if includePT
         % Define hourglass textures
         [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
-        textY = hgBb(4) + (0.05 * d.windowRect(4));
+        % textY = hgBb(4) + (0.05 * d.windowRect(4));
 
         % Draw textures to the screen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
@@ -112,7 +112,6 @@ else
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
     else
         tIntroScreen = GetSecs();
-        textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
     end
 
     % Allow eyetracker calibration to be run during the initial wait by pressing 'R'.
@@ -125,6 +124,7 @@ else
 
     % Now we draw the rest of the intro screen
     % Set text y-coordinate to just below bottom of hourglass
+    textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
     msg = ["Press any key to begin", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
