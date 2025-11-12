@@ -40,6 +40,9 @@ p.block_dur = 12;	% duration of each stimulus period (seconds)
 p.stim_seq = [
     0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
 ];		
+p.stim_seq = [
+    0 1;
+];	% TODO REMOVE TEMPORARY	
 p.nblocks = length(p.stim_seq);			% number of blocks per expt
 
 % Stimulus Parameters for hemifield Gabor gratings
@@ -118,15 +121,13 @@ resp.rt = zeros(nFramesPerBlock, p.nblocks);	%  response time on each block
 
 %% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
 % Add text in upper left corner about waiting for trigger
-Screen(v.windowID,'TextSize',14);
-Screen(v.windowID,'TextStyle', 1);
-txt = 'Waiting for trigger to begin';
-txtloc = [50 50];
-Screen('DrawText',v.windowID, txt, txtloc(1), txtloc(2), 255);
+windowRect = Screen('Rect', v.windowID);
+textY = windowRect(4)/2 + (0.1*windowRect(4));
+DrawFormattedText(v.windowID, char("Waiting for scanner..."), 'center', textY, 255);
 
 % Draw texture and flip screen
 Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
-Screen('Flip', v.windowID);% draw text message, reader for exp't
+Screen('Flip', v.windowID);  % draw text message, reader for exp't
 
 % Get half frame interval
 halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in seconds that is half the frame period.
@@ -134,10 +135,9 @@ halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in 
 % Wait for the trigger
 while true
     [~, ~, key] = getKey();
+    disp(key);
     if (isscalar(key) && key == v.triggerKeyCode); break; end
-    WaitSecs(0.01);
 end
-fprintf('Trigger received, starting experiment...\n')
 
 % Draw initial fixation and flip screen
 Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
@@ -161,7 +161,7 @@ for blockN = 1:length(p.stim_seq)
 
             % Flip screen and record time
             flipTimeStamp = Screen('Flip', v.windowID);
-            if n == 1; T.startBlock(blockN) = flipTimeStamp - T.start_time; end
+            if n == 1; T.startBlock(blockN) = flipTimeStamp - T.start_time; disp(T.startBlock); end
             T.start_trial(blockN,n) = flipTimeStamp - T.start_time - T.startBlock(blockN);
 
             
@@ -196,14 +196,17 @@ T.expt_duration = T.end_time - T.start_time;
 
 
 %% Save the data
-if ~isempty(v.savePath); save(v.savePath, 'resp', 'p', 'T', 's'); end
+if ~isempty(v.savePath)
+    if ~exist(fileparts(v.savePath), 'dir'); mkdir(fileparts(v.savePath)); end 
+    save(v.savePath, 'resp', 'p', 'T', 's');
+end
 
 
 %% Print table giving basic feedback
 probesPerBlock = sum(p.probeIdxs, 1);
 respsPerBlock = sum(diff(resp.rt) == 1);  % how many contiguous blocks of keydown
 disp(table((1:size(resp.rt,2))', probesPerBlock', respsPerBlock', ...
-    'VariableNames', {'Block','NumProbes','NumRespBlocks'}))
+    'VariableNames', {'Block','NProbes','nResponses'}))
 
 end
 

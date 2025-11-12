@@ -112,7 +112,7 @@ else
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
     else
         tIntroScreen = GetSecs();
-        textY = d.windowRect(4)/2 + (0.05*d.windowRect(4));
+        textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
     end
 
     % Allow eyetracker calibration to be run during the initial wait by pressing 'R'.
