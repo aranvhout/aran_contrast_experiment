@@ -128,7 +128,7 @@ methods
         end
 
         % Call external function to handle quit key press
-        handleQuit(obj.k.quitKeyCode, keys);
+        handleQuit(obj.k.quit, keys);
     end
 
     % --- HELPER METHODS, INTERNAL ONLY ---
@@ -163,12 +163,12 @@ methods
 end
 end
 
-function handleQuit(quitKeyCode, keys)
+function handleQuit(quit, keys)
     %HANDLEQUIT Check for quit key press and abort experiment. If nothing passed, performs new check.
     arguments
-        quitKeyCode (1,1) double;
+        quit (1,1) double;
         keys (1,:) double = -1;  % Key code to check for quit key press
     end
     if keys == -1; [~, ~, keys] = getKey(); end
-    if isscalar(keys) && (keys == quitKeyCode); error('exp:userabort', 'Experiment aborted by user.'); end
+    if isscalar(keys) && (keys == quit); error('exp:userabort', 'Experiment aborted by user.'); end
 end

@@ -56,8 +56,8 @@ c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m
 c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
-c.d.anticlockwiseKey = nan;               % keycode for anticlockwise rotation (from Monitors.m)
-c.d.clockwiseKey = nan;                   % keycode for clockwise rotation (from Monitors.m
+c.d.anticlockwise = nan;               % keycode for anticlockwise rotation (from Monitors.m)
+c.d.clockwise = nan;                   % keycode for clockwise rotation (from Monitors.m
 
 dispOverrides = false;
 c.d = applyOverrides(c.d, monitor, dispOverrides);
@@ -125,10 +125,12 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.quitKeyCode = 27;                   % Keycode to quit the experiment (usually esc)
-c.k.calibrationKeyCode = 82;            % Keycode to calibrate the eyescanner (usually 'R')
-c.k.triggerKeyCode = 15;                % Keycode that the scanner sends as a trigger (usually '5')
-c.k.continueInstructionsKeyCode = 32;   % Keycode to continue past the instructions window
+c.k.anticlockwise = c.d.anticlockwise; % keycode for anticlockwise rotation (from Monitors.m)
+c.k.clockwise = c.d.clockwise;         % keycode for clockwise rotation (from Monitors.m
+c.k.quit = 27;                   % Keycode to quit the experiment (usually esc)
+c.k.calibrate = 82;            % Keycode to calibrate the eyescanner (usually 'R')
+c.k.trigger = 15;                % Keycode that the scanner sends as a trigger (usually '5')
+c.k.continue = 32;   % Keycode to continue past the instructions window
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -238,11 +240,11 @@ function machineConfigs = genMachineConfigs()
     rioPC.g.eyetracking = false;
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
-    rembrandt.k.quitKeyCode = 10;
+    rembrandt.k.quit = 10;
 
     % Prisma test machine (name unknown)
-    prisma.d.anticlockwiseKey = 35;
-    prisma.k.d.clockwiseKey = 30;
+    prisma.k.anticlockwise = 35;
+    prisma.k.clockwise = 30;
     prisma.t.durPreFix = 4.5;
     prisma.t.durPostFix = 15;
     

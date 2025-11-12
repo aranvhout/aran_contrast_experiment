@@ -22,7 +22,7 @@ if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runID, g.nResponseRows, k, d.anticlockwiseKey, d.clockwiseKey); responseTable = table();
+rHandler = ResponseHandler(runID, g.nResponseRows, k, k.clockwise, k.clockwise); responseTable = table();
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
@@ -119,7 +119,7 @@ else
     % TODO consider only having this wait when in the main experiment
     while GetSecs < (tIntroScreen + t.introStimWaitTime)
         [~, ~, key] = getKey();
-        if (isscalar(key) && key == k.calibrationKeyCode); eyetracker.runCalibration(); end
+        if (isscalar(key) && key == k.calibrate); eyetracker.runCalibration(); end
         WaitSecs(0.05);
     end
 
@@ -135,8 +135,8 @@ else
     while true
         [keyIsDown, secs, key] = getKey();
         rHandler.handleQuit(key);
-        if (isscalar(key) && key == k.calibrationKeyCode); eyetracker.runCalibration();
-        elseif (g.inScanner && isscalar(key) && key == k.triggerKeyCode) || (~g.inScanner && keyIsDown); break;
+        if (isscalar(key) && key == k.calibrate); eyetracker.runCalibration();
+        elseif (g.inScanner && isscalar(key) && key == k.trigger) || (~g.inScanner && keyIsDown); break;
         end
     end
     sessionStart = secs;

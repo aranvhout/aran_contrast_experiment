@@ -90,7 +90,7 @@ else
     % Wait for keypress
     while true
         [keyIsDown, secs, keys] = getKey();
-        handleQuit(k.quitKeyCode, keys);
+        handleQuit(k.quit, keys);
         if (g.inScanner && any(strcmpi(keys, '5%'))) || (~g.inScanner && keyIsDown); break; end
     end
     sessionStart = secs;
@@ -154,7 +154,7 @@ for tIdx = 1 : nT
     firstStim = tr.refInterval;  % 1 to show ref first, 2 to show probe first
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        handleQuit(k.quitKeyCode);
+        handleQuit(k.quit);
         Screen('DrawTexture', windowID, st.textures{firstStim}(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -197,7 +197,7 @@ for tIdx = 1 : nT
     secondStim = mod(firstStim, 2) + 1;  
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        handleQuit(k.quitKeyCode);
+        handleQuit(k.quit);
         Screen('DrawTexture', windowID, st.textures{secondStim}(frameIdx));
         Screen('DrawTexture', windowID, fixTexture, [], fixBb);
 
@@ -234,12 +234,12 @@ for tIdx = 1 : nT
     while GetSecs < tr.responseOffset
         if hasResponded == false
             [~, currTime, keys] = getKey();
-            handleQuit(k.quitKeyCode, keys);
-            if length(keys) ~= 1 || ~ismember(keys, [d.anticlockwiseKey, k.d.clockwiseKey]); continue; end
+            handleQuit(k.quit, keys);
+            if length(keys) ~= 1 || ~ismember(keys, [d.anticlockwise, k.k.clockwise]); continue; end
         
             tInfo.respTime(tIdx) = currTime - tr.responseOnset;  % TODO check this makes sense
-            if keys == d.anticlockwiseKey; tInfo.respClockwise(tIdx) = 0;
-            elseif keys == k.d.clockwiseKey; tInfo.respClockwise(tIdx) = 1; end
+            if keys == d.anticlockwise; tInfo.respClockwise(tIdx) = 0;
+            elseif keys == k.k.clockwise; tInfo.respClockwise(tIdx) = 1; end
             eyetracker.sendMessage('RESPONSE-RECEIVED', tIdx); % Send message to eyetracker
             hasResponded = true;
         end

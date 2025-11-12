@@ -125,8 +125,8 @@ if g.showInstructions
 
     while true
         [~, ~, key] = getKey();
-        try handleQuit(k.quitKeyCode, key); catch expError; gracefulQuit(d, eyetracker, expError); end
-        if (isscalar(key) && key == k.continueInstructionsKeyCode); break; end
+        try handleQuit(k.quit, key); catch expError; gracefulQuit(d, eyetracker, expError); end
+        if (isscalar(key) && key == k.continue); break; end
     end
 end
 
@@ -136,21 +136,23 @@ end
 while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN}) 
     fileHandler.runN = ppStruct.data.runCounts(sesN);  % update the run number in the file handler
     runType = ppStruct.data.protocol{sesN}(ppStruct.data.runCounts(sesN));  % get the type of run to be performed
-
     configs = {g, d, t, s, pix, k, conf};  % pack configs into cell for easy passing
+
+    runTypes = ["Practice run", "Threshold run", "Functional localiser"];
+    fprintf("Starting run %d: %s", fileHandler.runN, runTypes(runType));
 
     try
         % First handle functional localiser runs as they're the most different
         if runType == 3
             % Allow response key bypass if not in scanner
-            if g.inScanner; triggerKey = k.triggerKeyCode; else; triggerKey = d.clockwiseKey; end
+            if g.inScanner; trigger = k.trigger; else; trigger = k.clockwise; end
             runFunctionalLocaliser( ...
                 stimuli = stimuli, ...
                 windowID = d.windowID, ...
                 pixelsPerDegree = d.pixPerDeg, ...
-                responseKey = d.clockwiseKey, ...
-                quitKeyCode = k.quitKeyCode, ...
-                triggerKeyCode = triggerKey, ...
+                responseKey = k.clockwise, ...
+                quit = k.quit, ...
+                trigger = trigger, ...
                 savePath = fileHandler.genPath(suffix="funcLoc.mat") ...
             );
 
@@ -158,6 +160,7 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
             ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;  % increment the run count for this session
             ppStruct.write();  % write back to file in case of crash
         
+
         % Both practice and main runs require very similar scripting so we handle them in the same case
         else
             % Initialise performance struct but only populate if in main task
@@ -198,15 +201,18 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
                 Screen('Flip', d.windowID);
             end
 
-            % No matter what, wait for a button press to continue
+            % Regardless of if feedback is drawn, wait for a button press to continue
             while true
                 [isDown, ~, keys] = getKey();
-                handleQuit(k.quitKeyCode, keys);
+                handleQuit(k.quit, keys);
                 if isDown; break; end
 
                 WaitSecs(0.1);
             end
         end
+
+        % Now get response screen if in scanner
+        if g.inScanner; showResponseWindow(d.windowID, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit); end
 
     % Catch errors and gracefully quit
     catch expError

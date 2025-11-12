@@ -148,7 +148,7 @@ function showInstructionsBlock()
     hasResponded = false;
     while ~hasResponded
         [~, ~, keys] = getKey();
-        handleQuit(k.quitKeyCode, keys);
+        handleQuit(k.quit, keys);
         if isscalar(keys); break; end
     end
 
@@ -170,7 +170,7 @@ function showInstructionsBlock()
     frameIdx = 1;
     while ~hasResponded
         [~, ~, keys] = getKey();
-        handleQuit(k.quitKeyCode, keys);
+        handleQuit(k.quit, keys);
 
         % Get response only after delay time
         if (GetSecs - startTime > respDelayTime) && (isscalar(keys)); break; end
@@ -188,7 +188,7 @@ function showInstructionsBlock()
     hasResponded = false;
     while ~hasResponded
         [~, ~, keys] = getKey();
-        handleQuit(k.quitKeyCode, keys);
+        handleQuit(k.quit, keys);
         if (GetSecs - startTime > respDelayTime) && (isscalar(keys)); break; end
     end
 
@@ -210,7 +210,7 @@ function showInstructionsBlock()
     frameIdx = 1;
     while ~hasResponded
         [~, ~, keys] = getKey();
-        handleQuit(k.quitKeyCode, keys);
+        handleQuit(k.quit, keys);
 
         % Get response only after delay time
         if (GetSecs - startTime > respDelayTime) && (isscalar(keys)); break; end

@@ -88,8 +88,8 @@ end
 
 while true
     [~, ~, keys] = getKey();
-    if ismember(k.quitKeyCode, keys); break; end
-    if isscalar(keys) && keys == k.quitKeyCode; break; end
+    if ismember(k.quit, keys); break; end
+    if isscalar(keys) && keys == k.quit; break; end
 
     WaitSecs(0.1);
 end

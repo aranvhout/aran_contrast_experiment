@@ -4,8 +4,8 @@ arguments
     v.windowID (1,1) double
     v.pixelsPerDegree (1,1)
     v.responseKey (1,1) double
-    v.quitKeyCode (1,1) double
-    v.triggerKeyCode (1,1) = nan
+    v.quit (1,1) double
+    v.trigger (1,1) = nan
     v.savePath (1,1) string = ""
 end
 % Task:
@@ -24,8 +24,8 @@ end
 % Reappropriated for Donders by RB on March 12, 2012
 % Streamlined for use within a bigger experiment by Rio Raimundo, 25.09.2025
 
-% If triggerKeyCode not given, use responseKey
-if isnan(v.triggerKeyCode); v.triggerKeyCode = v.responseKey; end
+% If trigger not given, use responseKey
+if isnan(v.trigger); v.trigger = v.responseKey; end
 
 % Unpack desired stimuli from struct of stimulus objects
 gaborMask = v.stimuli.gabor.opacityMask;
@@ -132,8 +132,8 @@ halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in 
 % Wait for the trigger
 while true
     [~, ~, key] = getKey();
-    handleQuit(v.quitKeyCode, key);
-    if (isscalar(key) && key == v.triggerKeyCode); break; end
+    handleQuit(v.quit, key);
+    if (isscalar(key) && key == v.trigger); break; end
 end
 
 % Draw initial fixation and flip screen
@@ -166,7 +166,7 @@ for blockN = 1:length(p.stim_seq)
             % Only do this for first half of frame for timing reasons
             while GetSecs -p.blockStartTimes(blockN)-T.start_time < s.duration*(n-1) + s.duration - halfFlipInterval
                 [~, ~, keys] = getKey();
-                handleQuit(v.quitKeyCode, keys);
+                handleQuit(v.quit, keys);
                 if isscalar(keys) && keys == v.responseKey; resp.rt(n, blockN) = 1; end
                 WaitSecs(0.001);
             end
@@ -180,7 +180,7 @@ for blockN = 1:length(p.stim_seq)
 
         % Wait until end of block, allowing quits
         while (GetSecs - T.start_time) < (p.blockStartTimes(blockN+1)- halfFlipInterval)
-            handleQuit(v.quitKeyCode);
+            handleQuit(v.quit);
             WaitSecs(0.001);
         end
     end

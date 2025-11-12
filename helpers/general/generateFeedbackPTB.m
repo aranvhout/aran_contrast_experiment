@@ -37,8 +37,8 @@ Screen('BlendFunction', offscreenWin, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 % --- TEXT ---
 % To draw our text centred, we define rectangles with size 0 and the coordinates that we want, to draw text inside of
 % First we have to change the value of this global variable according to the docs
-global ptb_drawformattedtext_disableClipping
-ptb_drawformattedtext_disableClipping = 1;
+% global ptb_drawformattedtext_disableClipping
+% ptb_drawformattedtext_disableClipping = 0;
 
 % Initialise rectangles for left and right blocks
 spread = 0.15;  % distance between centre and left/right text

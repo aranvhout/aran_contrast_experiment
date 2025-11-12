@@ -27,12 +27,12 @@ properties
     calibrationFilepath
     pixPerDeg  % not specified manually
     CLUT  % not specified manually
-    anticlockwiseKey
-    clockwiseKey
+    anticlockwise
+    clockwise
 end
 methods
     function obj = Monitors(monitorName, scrNum, fr, dmCm, dmPx, dstCm, calibFP, acKey, cwKey)
-        [obj.monitorName, obj.screenNumber, obj.framerate, obj.screenDimCm, obj.screenDimPx, obj.screenDistCm, obj.calibrationFilepath, obj.anticlockwiseKey, obj.clockwiseKey] = deal(monitorName, scrNum, fr, dmCm, dmPx, dstCm, calibFP, acKey, cwKey);
+        [obj.monitorName, obj.screenNumber, obj.framerate, obj.screenDimCm, obj.screenDimPx, obj.screenDistCm, obj.calibrationFilepath, obj.anticlockwise, obj.clockwise] = deal(monitorName, scrNum, fr, dmCm, dmPx, dstCm, calibFP, acKey, cwKey);
         obj.pixPerDeg = getDva(dmCm, dmPx, dstCm);
 
         % Assign c.CLUT if CLUT filepath given
