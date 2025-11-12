@@ -13,6 +13,9 @@ enumeration
 
     % Dummy scanner
     dummyScanner("Dummy scanner", 1, 60, [69.7344, 39.2256], [1920, 1080], 134, "", 16, 11)
+
+    % Prisma fMRI scanner
+    prisma      ("Prisma scanner", 1, 120, [69.84, 39.29], [1920, 1080], 144, "", 16, 11)
 end
 properties
     monitorName 
@@ -22,8 +25,8 @@ properties
     screenDimPx
     screenDistCm
     calibrationFilepath
-    pixPerDeg
-    CLUT
+    pixPerDeg  % not specified manually
+    CLUT  % not specified manually
     anticlockwiseKey
     clockwiseKey
 end
