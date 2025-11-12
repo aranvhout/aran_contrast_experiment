@@ -77,7 +77,7 @@ Screen('FillArc', offscreenWin, [150 150 150], [xc-radius yc-radius xc+radius yc
 
 % --- REWARD THRESHOLD ---
 if includePT
-    Screen('FillArc', offscreenWin, [50 200 30 255], [xc-radius yc-radius xc+radius yc+radius], -PT, 2*PT);
+    Screen('FillArc', offscreenWin, [50 120 30 255], [xc-radius yc-radius xc+radius yc+radius], -PT, 2*PT);
 end
 
 % polar scatter points
@@ -85,8 +85,8 @@ theta = deg2rad(behavError);
 xPoints = xc + radius*sin(theta);
 yPoints = yc - radius*cos(theta);
 
-for i = 1:length(theta); Screen('DrawLine', offscreenWin, [25 50 100 100], xc, yc, xPoints(i), yPoints(i), 4); end
-Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, [25 50 100 255], [], 2);
+% for i = 1:length(theta); Screen('DrawLine', offscreenWin, [25 50 100 100], xc, yc, xPoints(i), yPoints(i), 4); end
+Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, [25 50 100 150], [], 2);
 
 Screen('DrawTexture', windowID, offscreenWin);
 end
