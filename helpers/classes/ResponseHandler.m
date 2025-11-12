@@ -5,7 +5,7 @@ classdef ResponseHandler
     % Then also store the final response (probably don't need to store first specially) so that it can be used 
 
     % Also have a single table that you add rows to inbetween trials, with a custom function. 
-    % That way you only need to define one KeyInfo object per run.
+    % That way you only need to define one KeyInfo object per .
     % Remember to take this table 
 properties
     acKey;
@@ -19,7 +19,7 @@ properties
     currentStartT = NaN;            % Time when the current KEY PRESS started
 
     % Response information (updated once per response period)
-    runN;             % Index of the current run
+    runID;             % Index of the current run
     trialN;               % Index of the current trial
     tOnset;             % Time when the response period started
     startOrientation;   % Starting orientation of the response
@@ -34,9 +34,9 @@ end
 methods
     % --- MAIN METHODS, CALLED BY EXPERIMENT ---
     % Constructor
-    function obj = ResponseHandler(runIdx, nRows, k, acKey, cwKey, isConfidence)
+    function obj = ResponseHandler(runID, nRows, k, acKey, cwKey, isConfidence)
         arguments
-            runIdx (1,1) double {mustBeInteger, mustBePositive};  % Index of the current run
+            runID (1,1) {mustBeText};  % Index of the current run
             nRows (1,1) double {mustBePositive};  % Number of rows to preallocate for keyInfo
             k (1,1) struct;  % Key codes for left and right keys
             acKey (1,1) double;
@@ -44,7 +44,7 @@ methods
             isConfidence (1,1) logical = false;  % Flag to indicate if this is a confidence response handler
         end
 
-        obj.runN = runIdx;  % Store the run index
+        obj.runID = runID;  % Store the run index
         obj.keyInfo = nan(nRows, 5);        % Preallocate keyInfo array
         obj.k = k;                          % Store key codes
         obj.acKey = acKey;
@@ -73,8 +73,6 @@ methods
             ismember(obj.currentState, [States.invalid]) && ...
             isscalar(keys) && ...
             ismember(keys, [obj.acKey, obj.cwKey])
-            
-            disp(keys)
             
             % Log current states
             obj.currentState = States.downThisFrame;
@@ -115,7 +113,7 @@ methods
         % Convert keyInfo into a table to return data
         % Only need to send non-NaN rows to the table so we filter first
         data = obj.keyInfo(~isnan(obj.keyInfo(:, 1)), :);
-        keyInfoTable = array2table(data, 'VariableNames', {'runN', 'trialN', 'eventTime', 'orientation', 'pressState'});
+        keyInfoTable = array2table(data, 'VariableNames', {'runID', 'trialN', 'eventTime', 'orientation', 'pressState'});
 
         % Clear keyInfo and reset the current row for the next trial
         obj.keyInfo = nan(size(obj.keyInfo));  % Clear keyInfo array
@@ -145,7 +143,7 @@ methods
     % Update keyInfo array
     function obj = updateKeyInfo(obj, eventTime, responseOrientation, pressState)
         relTime = eventTime - obj.tOnset;  % Calculate relative event time
-        obj.keyInfo(obj.currentRow, :) = [obj.runN, obj.trialN, relTime, responseOrientation, pressState];
+        obj.keyInfo(obj.currentRow, :) = [obj.runID, obj.trialN, relTime, responseOrientation, pressState];
         obj.currentRow = obj.currentRow + 1;  % Increment the current row for the next response
     end
 
@@ -156,7 +154,7 @@ methods
         
         % Calculate modifiers
         isRight = 2*(key == obj.cwKey) -1;  % Left key = -1, right key = +1
-        modValue = (obj.isConfidence + 1) * 180;  % 180 degrres for response, 360 degrees for confidence
+        modValue = (obj.isConfidence + 1) * 180;  % 180 degrees for response, 360 degrees for confidence
     
         % Comprised of constant scaling of exponential speed increase... really weird...
         dtAngle = 218 * relTime^(2.13);

@@ -4,8 +4,11 @@ function [c] = config()
 addpath('helpers')
 
 % --- GENERAL VARIABLES ---
+% Monitor: [bhvLab2, officeRight, rioHome, dummyScanner]
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+
 % Path variables
-c.g.projectName = "selfTesting";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.behSuffix = "beh.mat";
@@ -14,22 +17,20 @@ c.g.taskName2AFC = "2AFC";
 c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nRuns = 32;                         % number of runs PER PARTICIPANT for the match task
-c.g.nTrialsInRunMatch = 18;              % 18 number of trials per run in the match task *LG
-
-c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
+c.g.nTrialsInRunMatch = 4;              % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showDialogue = true;                % whether to show a dialogue box for user input (true/false)
 c.g.eyetracking = false;                 % whether to use eyetracking (true/false)
-c.g.inScanner = true;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
-c.g.showIntroStim = true;               % whether to show example reward threshold on the intro screen (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.RToverride = 10;                 % if set to a SINGLE number, will override the RT for the run. Otherwise will use the run table
+
+c.g.PTNames = ["Narrow", "Wide"];
+c.g.PTMultipliers = [0.5, 1.7];           % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
 c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
@@ -43,9 +44,6 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 
 % --- DISPLAY VARIABLES ---
-% [bhvLab2, officeRight, rioHome, dummyScanner]
-monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
-  
 % Assigned from Monitors enum
 c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
 c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
@@ -83,16 +81,17 @@ c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt r
 c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
 
 % 2AFC task timing variables
-c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
-c.t2afc.durPreFix = 1;                  % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
-c.t2afc.durPostFix = 0;                 % duration of fixation after experiment ends (s, once per run)
-c.t2afc.durITI = 1;                     % 1.5 % duration of inter-trial interval (s) *YD
+% c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
+% c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
+% c.t2afc.durPreFix = 1;                  % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
+% c.t2afc.durPostFix = 0;                 % duration of fixation after experiment ends (s, once per run)
+% c.t2afc.durITI = 1;                     % 1.5 % duration of inter-trial interval (s) *YD
 
-c.t2afc.onsetFlash = -0.5;              % onset of stimulus flash cue (s wrt stimulus onset) *YD
-c.t2afc.durFlash = 0.1;                 % duration of stimulus flash cue (s)
-c.t2afc.durStim = 0.5;                  % 4.5 % duration of stimulus presentation (s) *YD
-c.t2afc.durISI = 1;                     % duration of the inter-stimulus interval (s) *YD
-c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
+% c.t2afc.onsetFlash = -0.5;              % onset of stimulus flash cue (s wrt stimulus onset) *YD
+% c.t2afc.durFlash = 0.1;                 % duration of stimulus flash cue (s)
+% c.t2afc.durStim = 0.5;                  % 4.5 % duration of stimulus presentation (s) *YD
+% c.t2afc.durISI = 1;                     % duration of the inter-stimulus interval (s) *YD
+% c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
 
 
 % --- STIMULUS VARIABLES ---
@@ -125,7 +124,9 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.quitKeyCode = 27;                    % Keycode to quit the experiment (usually esc)
+c.k.quitKeyCode = 27;                   % Keycode to quit the experiment (usually esc)
+c.k.calibrationKeyCode = 82;            % Keycode to calibrate the eyescanner (usually 'R')
+c.k.triggerKeyCode = 15;                % Keycode that the scanner sends as a trigger (usually '5')
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -141,8 +142,8 @@ if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration for 2AFC and match tasks
-c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
 c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
+% c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
@@ -196,19 +197,22 @@ if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 % We're just going to do this manually because of problems with variable types
 fprintf(newline);
 warn('projectName', 'exp1Pilot', c.g.projectName)
-warn('nRuns', 32, c.g.nRuns)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('showDialogue', true, c.g.showDialogue)
 warn('eyetracking', true, c.g.eyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
-warn('showIntroStim', true, c.g.showIntroStim)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
-warn('RToverride', false, c.g.RToverride)
 warn('onlyFeedback', false, c.g.onlyFeedback)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
+
+% If in scanner, check if trial duration is valid according to the T.R. If not, return
+if c.g.inScanner && mod(c.t.durTrial, c.g.scanFrequency)
+    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', c.t.durTrial, c.g.scanFrequency), 'Timing Error')
+    return;
+end 
 
 
 function warn(fieldName, expected, found)
@@ -223,7 +227,7 @@ function machineConfigs = genMachineConfigs()
     dccn.g.skipSync = 2;
     dccn.t.durStim = 0.5;                        % 4.5 % duration of stimulus presentation (s)
     dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 0.5;                        % 4.5 % duration of response window (s)
+    dccn.t.durResp = 2;                        % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 0.5;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
