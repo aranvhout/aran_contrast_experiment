@@ -66,13 +66,14 @@ d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
 HideCursor;
 ListenChar(2);
 
+keyhandler = KeyHandler(k.quit);
+
 
 %% Display feedback directly (for debugging purposes)
 % Generate feedback screen with previous data
 try
     offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
     Screen('DrawTexture', d.windowID, offscreenWin);
-    DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
     Screen('Flip', d.windowID);
 
     % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
@@ -82,6 +83,13 @@ try
     Screen('DrawTexture', d.windowID, offscreenWin);
     DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
     Screen('Flip', d.windowID);
+
+    while true
+        keyhandler = keyhandler.update();
+        if ~isempty(keyhandler.keys); break; end
+    end
+
+    showResponseWindow(d.windowID, keyhandler, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit);
     
 catch feedbackError; gracefulQuit(d, [], feedbackError);
 end

@@ -22,7 +22,7 @@ if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runID, g.nResponseRows, k, k.clockwise, k.clockwise); responseTable = table();
+rHandler = ResponseHandler(runID, g.nResponseRows, k, k.anticlockwise, k.clockwise); responseTable = table();
 if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)

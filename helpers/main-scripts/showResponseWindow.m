@@ -1,4 +1,4 @@
-function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, quitKey)
+function showResponseWindow(windowID, keyhandler, pixPerDeg, continueKey, yesKey, noKey, quitKey)
     %% Prepare text and shapes
     rect = Screen('Rect', windowID);
     dim = rect(3:4);
@@ -33,17 +33,20 @@ function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
 
 
     %% Handle responses
-    response = -1;
+    response = nan;
     recentPressTime = -inf;
     while true
-        [~, ~, keys] = getKey();
-        handleQuit(quitKey, keys);
+        % Update key handler
+        keyhandler = keyhandler.update();
 
-        if isscalar(keys)
-            if keys == noKey; response = 0; recentPressTime = GetSecs;
-            elseif keys == yesKey; response = 1; recentPressTime = GetSecs;
-            elseif keys == continueKey; return;
-            end
+        if isKey(keyhandler.keys, noKey)
+            if keyhandler.keys(noKey).thisFrame; response=0; end
+            recentPressTime = GetSecs;
+        elseif isKey(keyhandler.keys, yesKey)
+            if keyhandler.keys(yesKey).thisFrame; response=1; end
+            recentPressTime = GetSecs;
+        elseif isKey(keyhandler.keys, continueKey) && keyhandler.keys(continueKey).thisFrame
+            return;
         end
 
         % Redraw text

@@ -234,6 +234,7 @@ function machineConfigs = genMachineConfigs()
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 0.5;
     dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
+    dccn.k.trigger = 32;
 
     % Rio PC laptop
     rioPC.g.skipSync = 2;
