@@ -13,6 +13,30 @@ methods
         obj.update(true);  % initial update to see which keys are currently down, and not allow holding down keys to count as new
     end
 
+    % Checks if a key was pressed down this frame. Should be called AFTER update in the frame queue
+    function isDownThisFrame = downThisFrame(obj, keycode)
+        arguments
+            obj (1,1) KeyHandler
+            keycode (1,1) = nan
+        end
+        isDownThisFrame = false;
+
+        % If no keycode provided, check if any keys are down this frame
+        if isnan(keycode)
+            if isempty(obj.keys); return; end
+            klist = keys(obj.keys);  % get reference to all keys in container map as cell array
+            for i = 1:numel(klist)
+                k = obj.keys(klist{i});
+                if k.thisFrame; isDownThisFrame = true; return; end
+            end
+        
+        % Otherwise search for specific key
+        else
+            if ~isKey(obj.keys, keycode); return; end
+            isDownThisFrame = obj.keys(keycode).thisFrame;
+        end
+    end
+
     function obj = update(obj, reset)
         arguments
             obj (1,1) KeyHandler

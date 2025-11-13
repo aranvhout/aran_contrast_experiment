@@ -22,7 +22,7 @@ c.g.nTrialsInRunMatch = 18;              % 18 number of trials per run in the ma
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
 c.g.isEyetracking = false;                % whether to use eyetracking (true/false)
-c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
+c.g.inScanner = false;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)

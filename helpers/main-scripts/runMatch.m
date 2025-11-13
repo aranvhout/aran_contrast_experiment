@@ -91,8 +91,7 @@ tInfo.pointAwarded = zeros(nT, 1);                  % points awarded based on pe
 
 %% Display initial experiment screen
 % First, if skipping the screen entirely, just record experiment start time
-if ~g.showIntroScreen; sessionStart = GetSecs;
-else
+if g.showIntroScreen
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
 
@@ -120,10 +119,11 @@ else
     DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 255);
 
     % Handle initial wait to show thresholds, but allow quits and eyetracker calibration
+    keyhandler = keyhandler.update(true);
     if includePT
         while GetSecs < (tIntroScreen + t.introStimWaitTime)
-            keyhandler.update(true);  % handles quit automatically
-            if isKey(keyhandler.keys, k.calibrate); eyetracker.runCalibration(); end
+            keyhandler = keyhandler.update();  % handles quit automatically
+            if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(); end
             WaitSecs(0.05);
         end
     end
@@ -137,14 +137,15 @@ else
     Screen('Flip', windowID);
 
     % Handle second wait until trigger
+    keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
     while true
-        keyhandler.update(true); % Reset so we need a new keypress
-        if isKey(keyhandler.keys, k.calibrate); eyetracker.runCalibration();
-        elseif (g.inScanner && isKey(keyhandler.keys, k.trigger)) || (~g.inScanner && ~isempty(keyhandler.keys)); break;
+        keyhandler = keyhandler.update(); % Reset so we need a new keypress
+        if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration();
+        elseif (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && keyhandler.downThisFrame()); break;
         end
     end
-    sessionStart = secs;
 end
+sessionStart = GetSecs;
 
 % Flip the initial fixation screen (displays once per run)
 eyetracker = eyetracker.startRun(fileHandler.runN);
