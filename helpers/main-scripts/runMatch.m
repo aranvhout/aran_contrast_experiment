@@ -8,7 +8,7 @@ arguments
 end
 
 %% Set up parameters
-[g, d, t, s, pix, k, conf] = configs{:}; % Unpack parameters
+[g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 
 windowID = d.windowID;  % Get the window ID from the parameters
 filename = fileHandler.genPath();  % Generate default filename
@@ -17,13 +17,17 @@ runID = fileHandler.genID(); % Get unique ID for this run (includes participant,
 includePT = ~isempty(fieldnames(PT));
 if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
 
+% Initialise keyhandler
+% Note, this is different to ResponseHandler... TODO make this clearer / integrate both somehow?
+keyhandler = KeyHandler(k.quit);
+
 % Generate the relative times of each frame of the stimulus display (used when generating textures)
 % Note that stimFrametimes includes the predicted offset time (which should not be rendered)
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
 rHandler = ResponseHandler(runID, g.nResponseRows, k, k.anticlockwise, k.clockwise); responseTable = table();
-if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
+% if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
 % TODO improve the errors struct
@@ -115,12 +119,13 @@ else
     end
     DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 255);
 
-    % Allow eyetracker calibration to be run during the initial wait by pressing 'R'.
-    % TODO consider only having this wait when in the main experiment
-    while GetSecs < (tIntroScreen + t.introStimWaitTime)
-        [~, ~, key] = getKey();
-        if (isscalar(key) && key == k.calibrate); eyetracker.runCalibration(); end
-        WaitSecs(0.05);
+    % Handle initial wait to show thresholds, but allow quits and eyetracker calibration
+    if includePT
+        while GetSecs < (tIntroScreen + t.introStimWaitTime)
+            keyhandler.update(true);  % handles quit automatically
+            if isKey(keyhandler.keys, k.calibrate); eyetracker.runCalibration(); end
+            WaitSecs(0.05);
+        end
     end
 
     % Now we draw the rest of the intro screen
@@ -131,12 +136,11 @@ else
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     Screen('Flip', windowID);
 
-    % Also allow eyetracker calibration during the final wait if we want
+    % Handle second wait until trigger
     while true
-        [keyIsDown, secs, key] = getKey();
-        rHandler.handleQuit(key);
-        if (isscalar(key) && key == k.calibrate); eyetracker.runCalibration();
-        elseif (g.inScanner && isscalar(key) && key == k.trigger) || (~g.inScanner && keyIsDown); break;
+        keyhandler.update(true); % Reset so we need a new keypress
+        if isKey(keyhandler.keys, k.calibrate); eyetracker.runCalibration();
+        elseif (g.inScanner && isKey(keyhandler.keys, k.trigger)) || (~g.inScanner && ~isempty(keyhandler.keys)); break;
         end
     end
     sessionStart = secs;
@@ -158,11 +162,11 @@ tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
 
-if conf.reportConfidence
-    tInfo.confOnset = tInfo.responseOffset;
-    tInfo.confOffset = tInfo.confOnset + conf.durConf;
-    tInfo.confDimOnset = tInfo.confOffset + conf.onsetConfDim;
-end
+% if conf.reportConfidence
+%     tInfo.confOnset = tInfo.responseOffset;
+%     tInfo.confOffset = tInfo.confOnset + conf.durConf;
+%     tInfo.confDimOnset = tInfo.confOffset + conf.onsetConfDim;
+% end
 
 
 %% Start trial
@@ -312,10 +316,10 @@ for tIdx = 1 : nT
     [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
     responseTable = [responseTable; currResponseTable];  % Append the new data to the table
 
-    if conf.reportConfidence
-        [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
-        confResponseTable = [confResponseTable; currResponseTable];  % Append the new data to the table
-    end
+    % if conf.reportConfidence
+    %     [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
+    %     confResponseTable = [confResponseTable; currResponseTable];  % Append the new data to the table
+    % end
 
 end
 

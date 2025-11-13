@@ -25,10 +25,11 @@ methods
     end
 
     % Set up a participant's default struct
-    function obj = setupDefault(obj, protocol)
+    function obj = setupDefault(obj, protocol, subN)
         arguments
             obj (1,1) jsonStruct
             protocol 
+            subN (1,1) double = 1  % subject number for counterbalancing
         end
 
         obj.data.runCounts = ones(1, length(protocol));  % initialise number of runs completed in each session
@@ -42,7 +43,7 @@ methods
         main = [obj.data.protocol{:}];  % flatten to single array
         main = double(main==2);  % take only main trials and convert to double (so we can have '2's in there)
 
-        try PTConds = genPTConds(sum(main), subN); catch PTError; gracefulQuit(d, eyetracker, PTError); end % generate pseudorandom participant conditions for number of main trials
+        PTConds = obj.genPTConds(sum(main), subN);  % generate performance threshold conditions
         main(main == 1) = PTConds;  % Populate the array with the conditions
         castPTConds = mat2cell(main, 1, lengths);  % Cast the array in the same shape as before
         obj.data.PTConds = castPTConds;  % attach back to struct
@@ -53,6 +54,25 @@ methods
     function obj = nextRun(obj, sesN)
         obj.data.runCounts(sesN) = obj.data.runCounts(sesN) + 1;
         obj.write();
+    end
+
+    % Generate pseudorandom performance threshold conditions for main runs
+    function PTConds = genPTConds(obj, nRuns, subN)
+        if (nRuns/4) ~= round(nRuns/4); error('Number of main runs in protocol must be divisible by four!'); end
+
+        % Create a matrix where each column contains two of each performance threshold, to shuffle
+        % Note nRuns must be divisible by 4
+        PTConds = repmat([1; 2], 2, nRuns/4);
+        
+        % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
+        startingRTIdx = mod(subN-1, 2) + 1;
+        if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
+
+        % Randomise every other column by shuffling (block of 4 runs)
+        for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
+
+        % Append to participant data struct and write back to file
+        PTConds = PTConds(:);  % concat columns into longform and add to struct
     end
 
     % 'Setter' for data that automatically writes to the file when updated

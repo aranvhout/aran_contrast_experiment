@@ -209,6 +209,7 @@ warn('saveData', true, c.g.saveData)
 warn('onlyFeedback', false, c.g.onlyFeedback)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
+warn('showInstructions', true, c.g.showInstructions)
 
 % If in scanner, check if trial duration is valid according to the T.R. If not, return
 if c.g.inScanner && mod(c.t.durTrial, c.g.scanFrequency)

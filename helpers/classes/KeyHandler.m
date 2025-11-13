@@ -10,11 +10,13 @@ methods
     function obj = KeyHandler(quitKey)
         obj.quitKey = quitKey;
         obj.keys = containers.Map('KeyType','double','ValueType','any');
+        obj.update(true);  % initial update to see which keys are currently down, and not allow holding down keys to count as new
     end
 
-    function obj = update(obj)
+    function obj = update(obj, reset)
         arguments
             obj (1,1) KeyHandler
+            reset (1,1) logical = false
         end
 
         % Get current keys and handle quit
@@ -27,7 +29,8 @@ methods
         % Iterate through keys down and populate new map
         for i = 1:numel(currKeys)
             k = currKeys(i);
-            newKeys(k) = struct('thisFrame', ~isKey(obj.keys, k));
+            downThisFrame = (~reset && ~isKey(obj.keys, k));
+            newKeys(k) = struct('thisFrame', downThisFrame);
         end
 
         % Update map

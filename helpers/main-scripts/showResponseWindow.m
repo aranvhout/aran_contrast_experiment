@@ -1,4 +1,7 @@
-function showResponseWindow(windowID, keyhandler, pixPerDeg, continueKey, yesKey, noKey, quitKey)
+function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, quitKey)
+    %% Initialise keyhandler
+    keyhandler = KeyHandler(quitKey);
+
     %% Prepare text and shapes
     rect = Screen('Rect', windowID);
     dim = rect(3:4);
@@ -35,6 +38,7 @@ function showResponseWindow(windowID, keyhandler, pixPerDeg, continueKey, yesKey
     %% Handle responses
     response = nan;
     recentPressTime = -inf;
+    keyhandler = keyhandler.update(true);  % reset once to not allow holding down keys
     while true
         % Update key handler
         keyhandler = keyhandler.update();
