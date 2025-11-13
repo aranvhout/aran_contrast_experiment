@@ -32,7 +32,6 @@ fileHandler = BIDSFHRevised( ...
     rootFolder = g.rootSavepath, ...
     projectName = projectName, ...
     taskName = g.taskNameMatch, ...
-    defaultSuffix = g.behSuffix, ...
     subN = subN, ...
     sesN = sesN ...
 );
@@ -71,6 +70,7 @@ keyhandler = KeyHandler(k.quit);
 
 %% Display feedback directly (for debugging purposes)
 % Generate feedback screen with previous data
+fileHandler.defaultSuffix = g.suffixes(1);
 try
     offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
     Screen('DrawTexture', d.windowID, offscreenWin);
@@ -89,7 +89,7 @@ try
         if ~isempty(keyhandler.keys); break; end
     end
 
-    showResponseWindow(d.windowID, keyhandler, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit);
+    showResponseWindow(d.windowID, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit);
     
 catch feedbackError; gracefulQuit(d, [], feedbackError);
 end

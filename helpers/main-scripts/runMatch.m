@@ -105,6 +105,7 @@ if g.showIntroScreen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
+        DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 0);
 
         % Flip initial screenso participants can see and redraw
         Screen('Flip', windowID);
@@ -116,7 +117,7 @@ if g.showIntroScreen
     else
         tIntroScreen = GetSecs();
     end
-    DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 255);
+    DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 0);
 
     % Handle initial wait to show thresholds, but allow quits and eyetracker calibration
     keyhandler = keyhandler.update(true);
@@ -132,7 +133,7 @@ if g.showIntroScreen
     % Set text y-coordinate to just below bottom of hourglass
     textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
     msg = ["Press any key to begin", "Waiting for scanner..."];
-    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 255);
+    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     Screen('Flip', windowID);
 

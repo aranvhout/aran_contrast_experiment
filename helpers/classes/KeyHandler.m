@@ -14,6 +14,7 @@ methods
     end
 
     % Checks if a key was pressed down this frame. Should be called AFTER update in the frame queue
+    % If no keycode given, checks if ANY keys down this frame
     function isDownThisFrame = downThisFrame(obj, keycode)
         arguments
             obj (1,1) KeyHandler
