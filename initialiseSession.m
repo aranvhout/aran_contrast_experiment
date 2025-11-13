@@ -1,5 +1,5 @@
 function initialiseSession(subN, sesN)
-%% SET TASK PARAMETERS AND CALL FUNCTION TO START THE TASK ITSELF
+%% Initialise the parameters and settings
 % Load in helper packages from folders
 addpath(genpath('helpers'))
 beep off  % turn off annoying MATLAB error noise
@@ -13,11 +13,11 @@ close all
 % pix = pixel values (derived from degree settings)
 % k = keycode settings
 % conf = confidence settings
-c = config();
-[g, d, t, s, pix, k, conf] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.conf);
+configs = config();
+[g, d, t, s, pix, k] = deal(configs.g, configs.d, configs.t, configs.s, configs.pix, configs.k);
 
 
-%% Generate BIDS-compatible filename and show dialogue (automatically, with manual override)
+%% Generate BIDS-compatible filename for subject and session number
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFHRevised( ...
     rootFolder = g.rootSavepath, ...
@@ -27,7 +27,6 @@ fileHandler = BIDSFHRevised( ...
     subN = subN, ...
     sesN = sesN ...
 );
-% if g.showDialogue && ~g.onlyFeedback; fileHandler = fileHandler.initialiseSession(); end
 
 
 %% Assign screen settings and load the screen
@@ -57,52 +56,22 @@ ListenChar(2);
 
 
 %% Initialise eyetracker (if enabled)
-targetOffsetPx = round(s.ETCalibTargetOffset * d.pixPerDeg);  % Offset for calibration targets in pixels
-eyetracker = Eyetracker(g.eyetracking, g.bgColor, d.windowID, d.screenDimPx, targetOffsetPx);
+eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, pix.ETCalibTargetOffset);
 
 
-%% Read in the participant data .json file if it exists
+%% Read in the participant data struct or set up if it does not exist
 % Read pp data into memory, or else define as struct
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
 ppStruct = jsonStruct(participantPath);  % initialise participant data struct
 
-% If the path does not already exist, we initialise the participant data .json file
-if ~isfile(participantPath)
-    % Initialise the protocol for all sessions (should match the fMRI protocol, discuss with Yuxuan)
-    % PROTOCOL FORMAT: 1 = practice run, 2 = main run, 3 = functional localiser run
-    protocol = {
-        [1, 2, 1, 2, 2, 2, 1, 1], ...
-        [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
-        [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
-        [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
-    };
-
-    % Actual protocol for main exp
-    % protocol = {
-    %     [1, 1, 1, 1, 1, 1, 1, 1], ...
-    %     [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
-    %     [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
-    %     [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
-    % };
-    
-    ppStruct.data.runCounts = ones(1, length(protocol));  % initialise number of runs completed in each session
-    ppStruct.data.protocol = protocol; % so you can edit run counts easier
-
-    % Generate performance thresholds for each main task run
-    % Do this by extracting only 2s from protocol array, then casting another array of conditions (1 = narrow, 2 = wide)
-    lengths = cellfun(@numel, ppStruct.data.protocol);  % get lengths in cell array
-    
-    % Get array of all main runs in protocol
-    main = [ppStruct.data.protocol{:}];  % flatten to single array
-    main = double(main==2);  % take only main trials and convert to double (so we can have '2's in there)
-
-    try PTConds = genPTConds(sum(main), subN); catch PTError; gracefulQuit(d, eyetracker, PTError); end % generate pseudorandom participant conditions for number of main trials
-    main(main == 1) = PTConds;  % Populate the array with the conditions
-    castPTConds = mat2cell(main, 1, lengths);  % Cast the array in the same shape as before
-    ppStruct.data.PTConds = castPTConds;  % attach back to struct
-
-    ppStruct.write();  % write back to file
-end
+% Initialise protocol and set up defualt struct if file does not exist
+protocol = {
+    [1, 2, 1, 2, 2, 2, 1, 1], ...
+    [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
+    [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
+    [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
+};
+if ~isfile(participantPath); ppStruct = ppStruct.setupDefault(protocol); end
 
 
 %% Initialise stimuli that only need to be generated once
@@ -131,35 +100,34 @@ if g.showInstructions
 end
 
 
-%% Initialise each match run in the seession
-% Change this to use variables in ppData struct?
-while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN}) 
-    fileHandler.runN = ppStruct.data.runCounts(sesN);  % update the run number in the file handler
-    runType = ppStruct.data.protocol{sesN}(ppStruct.data.runCounts(sesN));  % get the type of run to be performed
-    configs = {g, d, t, s, pix, k, conf};  % pack configs into cell for easy passing
+%% Iterate through remaining runs in the session and begin
+while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
+    runN = ppStruct.data.runCounts(sesN); fileHandler.runN = runN; % update the run number in the file handler
+    runType = ppStruct.data.protocol{sesN}(runN);  % get the type of run to be performed
 
+    % Print type of run before it begins
     runTypes = ["Practice run", "Threshold run", "Functional localiser"];
-    fprintf("Starting run %d: %s", fileHandler.runN, runTypes(runType));
+    fprintf("\nStarting run %d: %s\n", fileHandler.runN, runTypes(runType));
+
+    % Update the filehandler suffix based on the type of run
+    % This allows the files to save correctly and the feedback to only use the same type of run (practice or main)
+    fileHandler.defaultSuffix = g.suffixes(runType);
 
     try
         % First handle functional localiser runs as they're the most different
         if runType == 3
-            % Allow response key bypass if not in scanner
-            if g.inScanner; trigger = k.trigger; else; trigger = k.clockwise; end
             runFunctionalLocaliser( ...
                 stimuli = stimuli, ...
                 windowID = d.windowID, ...
                 pixelsPerDegree = d.pixPerDeg, ...
                 responseKey = k.clockwise, ...
                 quit = k.quit, ...
-                trigger = trigger, ...
+                trigger = k.trigger, ...
                 savePath = fileHandler.genPath(suffix="funcLoc.mat") ...
             );
 
             % Increment run counts to file each time a run is completed
-            ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;  % increment the run count for this session
-            ppStruct.write();  % write back to file in case of crash
-        
+            ppStruct.nextRun(sesN);
 
         % Both practice and main runs require very similar scripting so we handle them in the same case
         else
@@ -169,11 +137,10 @@ while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
                 if ~isfield(ppStruct.data, "sigmaResponse")
                     warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
                     sigmaResponse = 5; % default value
-                else
-                    sigmaResponse = ppStruct.data.sigmaResponse;
+                else; sigmaResponse = ppStruct.data.sigmaResponse;
                 end
 
-                PTCond = ppStruct.data.PTConds{sesN}(ppStruct.data.runCounts(sesN));
+                PTCond = ppStruct.data.PTConds{sesN}(runN);
                 PTStruct.name = g.PTNames(PTCond);
                 PTStruct.value = sigmaResponse * g.PTMultipliers(PTCond);
             end

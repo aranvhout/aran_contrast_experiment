@@ -12,18 +12,16 @@ monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for opt
 c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
-c.g.behSuffix = "beh.mat";
+c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];  % suffixes for different types of data files (practice, main, functional localiser)
 c.g.taskNameMatch = "match";
-c.g.taskName2AFC = "2AFC";
-c.g.fit2AFCSuffix = "mleResults.mat";   % suffix for the 2AFC fitted data file
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 4;              % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 18;              % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
-c.g.eyetracking = false;                % whether to use eyetracking (true/false)
+c.g.isEyetracking = false;                % whether to use eyetracking (true/false)
 c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
@@ -169,6 +167,7 @@ c.pix.respLineRadius = deg2pix(c.s.respLineRadius, ppd);
 c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
 c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
 c.pix.stimSpatialFrequency = c.pix.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
+c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % Offset for eyetracker calibration targets in pixels
 
 
 % --- ALL CONFIDENCE VARIABLES ---
@@ -203,7 +202,7 @@ fprintf(newline);
 warn('projectName', 'exp1Pilot', c.g.projectName)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
-warn('eyetracking', true, c.g.eyetracking)
+warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
@@ -233,12 +232,12 @@ function machineConfigs = genMachineConfigs()
     dccn.t.durResp = 2;                        % 4.5 % duration of response window (s)
     dccn.g.scanFrequency = 0.1;
     dccn.t.durITI = 0.5;
-    dccn.g.eyetracking = false;  % disable eyetracking on DCCN laptop
+    dccn.g.isEyetracking = false;  % disable eyetracking on DCCN laptop
     dccn.k.trigger = 32;
 
     % Rio PC laptop
     rioPC.g.skipSync = 2;
-    rioPC.g.eyetracking = false;
+    rioPC.g.isEyetracking = false;
 
     % Rembrandt Linux PC (viscomp-GL502VMK)
     rembrandt.k.quit = 10;

@@ -13,7 +13,7 @@ end
 windowID = d.windowID;  % Get the window ID from the parameters
 filename = fileHandler.genPath();  % Generate default filename
 if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
-runID = fileHandler.genID(); % Ger unique ID for this run
+runID = fileHandler.genID(); % Get unique ID for this run (includes participant, session and run)
 includePT = ~isempty(fieldnames(PT));
 if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
 

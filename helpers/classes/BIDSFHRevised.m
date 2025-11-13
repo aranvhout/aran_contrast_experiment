@@ -92,7 +92,7 @@ methods
         subN = codes(1); sesN = codes(2); runN = codes(3);
     end
 
-    % Generate unique run id 
+    % Generate unique run id, including information about the participant, session and run
     function id = genID(obj)
         arguments
             obj (1,1) BIDSFHRevised
