@@ -71,7 +71,7 @@ DrawFormattedText(offscreenWin, timeoutText, 'center', 0.7*dimensions(1), [0 0 0
 
 % --- SEMICIRCLE / POLAR POINTS ---
 [xc, yc] = RectCenter([0 0 dimensions]);
-radius = 400;
+radius = 250;
 arcStart = -90; arcEnd = 90;
 Screen('FillArc', offscreenWin, [150 150 150], [xc-radius yc-radius xc+radius yc+radius], arcStart, arcEnd-arcStart);
 

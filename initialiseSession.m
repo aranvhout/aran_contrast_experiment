@@ -28,10 +28,6 @@ fileHandler = BIDSFHRevised( ...
 );
 
 
-%% Initialise eyetracker (if enabled)
-eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, pix.ETCalibTargetOffset);
-
-
 %% Assign screen settings and load the screen
 KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
 Screen('Preference', 'DefaultFontName', g.displayFont);
@@ -56,6 +52,9 @@ d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
 % ListenChar doesn't seem to work, not sure
 HideCursor;
 ListenChar(2);
+
+% Initialise eyetracker if enabled (needs screen to be made)
+eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, pix.ETCalibTargetOffset);
 
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try
@@ -89,7 +88,7 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 
 %% Display the initial instructions image
 if g.showInstructions
-    img = imread('instruction-images\task-instructions.png');
+    img = imread('instruction-images/task-instructions.png');
     tex = Screen('MakeTexture', d.windowID, img);
     Screen('DrawTexture', d.windowID, tex, [], Screen('Rect', d.windowID));
     Screen('Flip', d.windowID);
