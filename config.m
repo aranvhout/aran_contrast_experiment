@@ -9,7 +9,8 @@ addpath('helpers')
 monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
-c.g.projectName = "effortExp1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+% Projects: ["effortExp1", "dev"]
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
 c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];  % suffixes for different types of data files (practice, main, functional localiser)
@@ -20,7 +21,7 @@ c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the matc
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showInstructions = false;            % whether to show the initial instructions screen in initialiseSession
+c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
 c.g.isEyetracking = false;               % whether to use eyetracking (true/false)
 c.g.inScanner = false;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
@@ -40,7 +41,7 @@ c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner p
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
-
+c.g.defaultInstructionsFilepath = "instruction-images\instructions-button-boxes.png";  % default path for the instructions png
 
 % --- DISPLAY VARIABLES ---
 % Assigned from Monitors enum
@@ -54,11 +55,13 @@ c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m
 c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
 c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
-c.d.anticlockwise = nan;               % keycode for anticlockwise rotation (from Monitors.m)
-c.d.clockwise = nan;                   % keycode for clockwise rotation (from Monitors.m
+c.d.anticlockwise = nan;                % keycode for anticlockwise rotation (from Monitors.m)
+c.d.clockwise = nan;                    % keycode for clockwise rotation (from Monitors.m
+c.d.instructionsFilepath = "";         % local path for instructions image
 
 dispOverrides = false;
 c.d = applyOverrides(c.d, monitor, dispOverrides);
+if c.d.instructionsFilepath == ""; c.d.instructionsFilepath = c.g.defaultInstructionsFilepath; end
 
 % Assigned in initialiseTask.m
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
