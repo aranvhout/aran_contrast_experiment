@@ -6,7 +6,7 @@ addpath('helpers')  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: [bhvLab2, officeRight, rioHome, dummyScanner]
-monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
@@ -15,10 +15,10 @@ c.g.projectName = "dev";        % default project name, used in BIDS filenames %
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
 c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
 c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames  
-c.g.defaultInstructionsFilepath = "instruction-images\instructions-button-boxes.png";   % default path for the instructions png
+c.g.defaultInstructionsFilepath = fullfile('instruction-images', 'instructions-button-boxes.png');   % default path for the instructions png
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
@@ -69,9 +69,9 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t.durPreFix = 1.5;                    % 1.5 % duration of fixation before experiment starts (s, once per run)
+c.t.durPreFix = 1.5;                    % duration of fixation before experiment starts (s, once per run)
 c.t.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
-c.t.durITI = 4.5;                       % 1.5 % duration of inter-trial interval (s)
+c.t.durITI = 1;                       % 4.5 % duration of inter-trial interval (s)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
@@ -117,7 +117,7 @@ c.k.clockwise = c.d.clockwise;          % keycode for clockwise rotation (taken 
 c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
 c.k.calibrate = 82;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
-c.k.continue = 32;                      % Keycode to continue past the instructions window (usually ='spacebar')
+c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -137,6 +137,7 @@ if PCName == "DCCNLPT185"
     c.k.trigger = 32;               % trigger is spacebar on this machine when testing in scanner
     c.g.scanFrequency = 0.1;        % set TR to 0.1s for faster testing
     c.k.quit = 27;                  % esc key on this machine
+    c.k.continue = 32;              % currently sets to spacebar on this machine
 end
 
 
@@ -185,7 +186,7 @@ warn('saveData', true, c.g.saveData)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 warn('showInstructions', true, c.g.showInstructions)
-warn('validScanFrequency', false, mod(c.t.durTrial, c.g.scanFrequency))
+warn('validScanFrequency', true, ~mod(c.t.durTrial, c.g.scanFrequency))
 
 function warn(fieldName, expected, found)
     if found == expected; return; end

@@ -6,7 +6,7 @@ enumeration
     officeRight ("DCCN Office Right monitor", 1, 60, [59.6841, 33.5723], [2560, 1440], 60, "", 37, 39, "")
 
     % Behavioral lab 2, CRT screen
-    bhvLab2     ("Behavioural lab 2", 1, 60, [41.0, 30.5], [1024, 768], 57, "25.04.14-bhvlab2.csv", 114, 115, "instruction-images\instructions-arrow-keys.png")
+    bhvLab2     ("Behavioural lab 2", 1, 60, [41.0, 30.5], [1024, 768], 57, "25.04.14-bhvlab2.csv", 114, 115, fullfile('instruction-images', 'instructions-arrow-keys.png'))
 
     % Rio home right monitor
     rioHome     ("Rio home monitor", 2, 60, [60, 40], [1920, 1200], 60, "", 37, 39, "")

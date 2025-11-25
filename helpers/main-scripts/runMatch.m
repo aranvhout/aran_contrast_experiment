@@ -83,7 +83,7 @@ if g.showIntroScreen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
-        DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 0);
+        if g.isEyetracking; DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 0); end
 
         % Flip initial screenso participants can see and redraw
         Screen('Flip', windowID);
@@ -95,7 +95,7 @@ if g.showIntroScreen
     else
         tIntroScreen = GetSecs();
     end
-    DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 0);
+    if g.isEyetracking; DrawFormattedText(windowID, 'Press "R" to calibrate eyetracker', 50, 50, 0); end
 
     % Handle initial wait to show thresholds, but allow quits and eyetracker calibration
     keyhandler = keyhandler.update(true);
