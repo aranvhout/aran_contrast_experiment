@@ -66,7 +66,7 @@ else
     rText = ternary(nTimeouts==1,'response was','responses were');
     timeoutText = sprintf('%d %s too slow to be counted!', nTimeouts, rText);
 end
-DrawFormattedText(offscreenWin, timeoutText, 'center', 0.7*dimensions(1), [0 0 0]);
+DrawFormattedText(offscreenWin, timeoutText, 'center', 0.65*dimensions(1), [0 0 0]);
 
 
 % --- SEMICIRCLE / POLAR POINTS ---

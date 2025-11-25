@@ -18,7 +18,7 @@ c.g.taskNameMatch = "match";                                                    
 c.g.defaultInstructionsFilepath = fullfile('instruction-images', 'instructions-button-boxes.png');   % default path for the instructions png
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
@@ -115,7 +115,7 @@ c.s.respInnerRadius = nan;              % inner radius of the response line (dva
 c.k.anticlockwise = c.d.anticlockwise;  % keycode for anticlockwise rotation (taken from Monitors.m)
 c.k.clockwise = c.d.clockwise;          % keycode for clockwise rotation (taken from Monitors.m)
 c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
-c.k.calibrate = 82;                     % Keycode to calibrate the eyescanner (usually ='R')
+c.k.calibrate = 28;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
@@ -138,6 +138,7 @@ if PCName == "DCCNLPT185"
     c.g.scanFrequency = 0.1;        % set TR to 0.1s for faster testing
     c.k.quit = 27;                  % esc key on this machine
     c.k.continue = 32;              % currently sets to spacebar on this machine
+    c.k.calibrate = 82;             % 'R' key on this machine
 end
 
 

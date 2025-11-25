@@ -158,7 +158,6 @@ else
     if g.showFeedbackScreen
         offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
         Screen('DrawTexture', d.windowID, offscreenWin);
-        DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
         Screen('Flip', d.windowID);
 
         % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
@@ -166,7 +165,7 @@ else
 
         % Try drawing the texture again but with a press button to continue text
         Screen('DrawTexture', d.windowID, offscreenWin);
-        DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.85*d.windowRect(4), 0);
+        DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.8*d.windowRect(4), 0);
         Screen('Flip', d.windowID);
     end
 
