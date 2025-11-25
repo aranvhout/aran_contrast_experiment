@@ -1,20 +1,21 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
 function [c] = config()
-addpath('helpers')
+addpath('helpers')  % necessary when called on its own
 
 % --- GENERAL VARIABLES ---
-% Monitor: [bhvLab2, officeRight, rioHome, dummyScanner]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
+% Monitors: [bhvLab2, officeRight, rioHome, dummyScanner]
 monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
 c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
-c.g.rootSavepath = "data";              % root save folder for data (BIDS convention used for subfolders)
-c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];  % suffixes for different types of data files (practice, main, functional localiser)
-c.g.taskNameMatch = "match";
+c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
+c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
+c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames  
+c.g.defaultInstructionsFilepath = "instruction-images\instructions-button-boxes.png";   % default path for the instructions png
 
 % Trial numbers
 c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the match task *LG
@@ -22,18 +23,16 @@ c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the matc
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
-c.g.isEyetracking = false;               % whether to use eyetracking (true/false)
-c.g.inScanner = false;                   % whether the experiment is run in the fMRI scanner (true/false)
+c.g.isEyetracking = false;              % whether to use eyetracking (true/false)
+c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 
-c.g.PTNames = ["Narrow", "Wide"];
-c.g.PTMultipliers = [0.5, 1.7];           % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
-
-c.g.onlyFeedback = false;               % if true, skips experiment and shows feedback immediately (true/false)
-c.g.genFakeBehavErrors = false;         % if true, generates fake behavioral errors for feedback if onlyFeedback == true(true/false)
+% Performance threshold settings
+c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold conditions
+c.g.PTMultipliers = [0.5, 1.7];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -41,7 +40,6 @@ c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner p
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
-c.g.defaultInstructionsFilepath = "instruction-images\instructions-button-boxes.png";  % default path for the instructions png
 
 % --- DISPLAY VARIABLES ---
 % Assigned from Monitors enum
@@ -57,13 +55,14 @@ c.d.CLUT = nan;                         % gamma-corrected colour lookup table (C
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
 c.d.anticlockwise = nan;                % keycode for anticlockwise rotation (from Monitors.m)
 c.d.clockwise = nan;                    % keycode for clockwise rotation (from Monitors.m
-c.d.instructionsFilepath = "";         % local path for instructions image
+c.d.instructionsFilepath = "";          % local path for instructions image
 
+% To get display variables we apply overrides based on the monitor name selected
 dispOverrides = false;
 c.d = applyOverrides(c.d, monitor, dispOverrides);
 if c.d.instructionsFilepath == ""; c.d.instructionsFilepath = c.g.defaultInstructionsFilepath; end
 
-% Assigned in initialiseTask.m
+% Display variables assigned in initialiseTask.m
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
 c.d.windowRect = nan;                   % window rectangle of the experimental display (from Screen.m)
 
@@ -81,6 +80,7 @@ c.t.durDelay = 6;                       % 6 % duration of delay period before re
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
 c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
+
 
 % --- STIMULUS VARIABLES ---
 % LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via Geurts et al., 2022)
@@ -114,20 +114,34 @@ c.s.respInnerRadius = nan;              % inner radius of the response line (dva
 % --- KEYCODE VARIABLES ---
 c.k.anticlockwise = c.d.anticlockwise;  % keycode for anticlockwise rotation (taken from Monitors.m)
 c.k.clockwise = c.d.clockwise;          % keycode for clockwise rotation (taken from Monitors.m)
-c.k.quit = 27;                          % Keycode to quit the experiment (usually ='esc')
+c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
 c.k.calibrate = 82;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
 c.k.continue = 32;                      % Keycode to continue past the instructions window (usually ='spacebar')
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
-c.g.computerName = string(java.net.InetAddress.getLocalHost().getHostName());
-machineConfigs = genMachineConfigs();
-if isKey(machineConfigs, c.g.computerName); c = applyOverrides(c, machineConfigs(c.g.computerName), dispOverrides); end
+% We also apply overrides based on the ID of the machine that the experiment is being run on
+% We do NOT apply any overrides for Rembrandt (current experimental PC at time of writing) so settings are transparent
+% Currently this is only used for quick tetsting on other PCs, such as Rio's DCCN laptop
+PCName = string(java.net.InetAddress.getLocalHost().getHostName());
+
+% Handle overrides for Rio DCCN laptop (DCCNLPT185)
+if PCName == "DCCNLPT185"
+    c.g.skipSync = 2;               % always skip sync tests since timing won't work anyway
+    c.t.durStim = 0.5;              % shorten stim duration for faster testing
+    c.t.durDelay = 0.5;             % see above
+    c.t.durResp = 2;                % see above
+    c.t.durITI = 0.5;               % see above
+    c.g.isEyetracking = false;      % no eyetracking on c laptop
+    c.k.trigger = 32;               % trigger is spacebar on this machine when testing in scanner
+    c.g.scanFrequency = 0.1;        % set TR to 0.1s for faster testing
+    c.k.quit = 27;                  % esc key on this machine
+end
 
 
-% --- AUTOMATICALLY GENERATED VARIABLES (may rely on machine overrides) --- 
-if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end
+% --- APPLY AUTOMATICALLY GENERATED VARIABLES (has to be done after machine overrides / settings are finalised) --- 
+if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end  % skip sync based on value
 
 % pix.respInnerRadius set to diagonal of fixation bounding box from 0
 c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
@@ -139,10 +153,8 @@ c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 % No randomness has happened yet so this is fine
 rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 
-
-
-% --- PIXEL VALUE VARIABLES ---
-% There are many ways to do this, but for future ease convering to table we just do it manually like this
+% --- DEFINE PIXEL VALUE VARIABLES ---
+% There are many ways to do this, but the easiest is to just define the pixel values in a structure so they can be looked at later
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
 ppd = c.d.pixPerDeg;
 c.pix.textSize = deg2pix(c.s.degTextSize, ppd, false);     % false when we don't need to round to even number of pixels
@@ -160,8 +172,8 @@ c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % O
 
 
 % --- HANDLE WARNINGS ---
-% Warnings are manually given if certain conditions are not met
-% We're just going to do this manually because of problems with variable types
+% Warnings are manually given in the console if certain conditions are not met, i.e. if a variable is not set to the 'right' number
+% This can be a nice 'sanity check' in the console as when testing for real, no warnings should activate
 fprintf(newline);
 warn('projectName', 'exp1Pilot', c.g.projectName)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
@@ -170,55 +182,15 @@ warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
-warn('onlyFeedback', false, c.g.onlyFeedback)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 warn('showInstructions', true, c.g.showInstructions)
-
-% If in scanner, check if trial duration is valid according to the T.R. If not, return
-if c.g.inScanner && mod(c.t.durTrial, c.g.scanFrequency)
-    errordlg(sprintf('Trial duration (%3.2f s) MUST be an integer multiple of TR length (%3.2f s)', c.t.durTrial, c.g.scanFrequency), 'Timing Error')
-    return;
-end 
-
+warn('validScanFrequency', false, mod(c.t.durTrial, c.g.scanFrequency))
 
 function warn(fieldName, expected, found)
     if found == expected; return; end
     fprintf('WARNING: `%s` expected `%s` but found `%s`\n', fieldName, mat2str(expected), mat2str(found));
 end
-end
-
-function machineConfigs = genMachineConfigs()
-    % --- MACHINE-SPECIFIC OVERRIDES ---
-    % Rio DCCN Laptop (DCCNLPT185)
-    dccn.g.skipSync = 2;
-    dccn.t.durStim = 0.5;                        % 4.5 % duration of stimulus presentation (s)
-    dccn.t.durDelay = 0.5;                       % 6 % duration of delay period before response (s)
-    dccn.t.durResp = 2;                        % 4.5 % duration of response window (s)
-    dccn.g.scanFrequency = 0.1;
-    dccn.t.durITI = 0.5;
-    dccn.g.isEyetracking = false;  % disable eyetracking on DCCN laptop
-    dccn.k.trigger = 32;
-
-    % Rio PC laptop
-    rioPC.g.skipSync = 2;
-    rioPC.g.isEyetracking = false;
-
-    % Rembrandt Linux PC (viscomp-GL502VMK)
-    rembrandt.k.quit = 10;
-
-    % Prisma test machine (name unknown)
-    prisma.k.anticlockwise = 35;
-    prisma.k.clockwise = 30;
-    prisma.t.durPreFix = 4.5;
-    prisma.t.durPostFix = 15;
-    
-    % Assign the structs we have created to a map of the machine names, so they can be recognised automatically
-    machineConfigs = containers.Map();
-    machineConfigs('prisma') = prisma;
-    machineConfigs('DCCNLPT185') = dccn;
-    machineConfigs('viscomp-GL502VMK') = rembrandt;
-    machineConfigs('DESKTOP-PKES4IQ') = rioPC;
 end
 
 
