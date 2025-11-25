@@ -1,0 +1,66 @@
+{
+  "officeRight":{
+      "name": "DCCN office, right monitor",
+      "screenNumber": 1,
+      "framerate": 60,
+      "dimensionsCM": [59.6841, 33.5723],
+      "dimensionsPIX": [2560, 1440],
+      "distanceCM": 60,
+      "acKeyCode": 37,
+      "cwKeyCode": 39,
+      "CLUTFilepath": "",
+      "instrImgFilepath": "instruction-images/instructions-arrow-keys.png"
+    },
+
+  "bhvLab2": {
+      "name": "Behavioral lab 2 CRT",
+      "screenNumber": 1,
+      "framerate": 60,
+      "dimensionsCM": [41.0, 30.5],
+      "dimensionsPIX": [1024, 768],
+      "distanceCM": 57,
+      "acKeyCode": 114,
+      "cwKeyCode": 115,
+      "CLUTFilepath": "25.04.14-bhvlab2.csv",
+      "instrImgFilepath": "instruction-images/instructions-arrow-keys.png"
+    },
+    
+  "dummyScanner": {
+      "name": "Dummy scanner screen",
+      "screenNumber": 1,
+      "framerate": 60,
+      "dimensionsCM": [69.7344, 39.2256],
+      "dimensionsPIX": [1920, 1080],
+      "distanceCM": 134,
+      "acKeyCode": 16,
+      "cwKeyCode": 11,
+      "CLUTFilepath": "",
+      "instrImgFilepath": "instruction-images/instructions-button-boxes.png"
+    },
+
+  "prisma": {
+      "name": "PRISMA BOLDscreen",
+      "screenNumber": 1,
+      "framerate": 120,
+      "dimensionsCM": [69.84, 39.29],
+      "dimensionsPIX": [1920, 1080],
+      "distanceCM": 144,
+      "acKeyCode": 16,
+      "cwKeyCode": 11,
+      "CLUTFilepath": "",
+      "instrImgFilepath": "instruction-images/instructions-button-boxes.png"
+    },
+
+  "rioHome": {
+      "name": "rio home",
+      "screenNumber": 2,
+      "framerate": 60,
+      "dimensionsCM": [60, 40],
+      "dimensionsPIX": [1920, 1200],
+      "distanceCM": 60,
+      "acKeyCode": 37,
+      "cwKeyCode": 39,
+      "CLUTFilepath": "",
+      "instrImgFilepath": "instruction-images/instructions-button-boxes.png"
+    }
+}

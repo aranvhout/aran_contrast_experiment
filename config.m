@@ -1,12 +1,12 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
 function [c] = config()
-addpath('helpers')  % necessary when called on its own
+addpath(genpath('helpers'))  % necessary when called on its own
 
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: [bhvLab2, officeRight, rioHome, dummyScanner]
-monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
@@ -14,11 +14,10 @@ c.g.projectName = "dev";        % default project name, used in BIDS filenames %
 
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
 c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
-c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames  
-c.g.defaultInstructionsFilepath = fullfile('instruction-images', 'instructions-button-boxes.png');   % default path for the instructions png
+c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
@@ -41,28 +40,29 @@ c.g.nResponseRows = 100;                % number of rows in the response matrix 
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
 
-% --- DISPLAY VARIABLES ---
-% Assigned from Monitors enum
-c.d.monitorName = nan;                  % name of the monitor (from Monitors.m)
-c.d.screenNumber = nan;                 % screen number of experimental display (from Monitors.m)
-c.d.framerate = nan;                    % screen refresh rate (Hz, from Monitors.m)
-c.d.screenDimCm = nan;                  % screen dimensions (cm, from Monitors.m)
-c.d.screenDimPx = nan;                  % screen dimensions (px, from Monitors.m)
-c.d.screenDistCm = nan;                 % distance to screen (cm, from Monitors.m)
-c.d.calibrationFilepath = nan;          % calibration file path (from Monitors.m)
-c.d.pixPerDeg = nan;                    % pixels per degree (px/deg, from Monitors.m)
-c.d.CLUT = nan;                         % gamma-corrected colour lookup table (CLUT) (0-255)
+
+% --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---
+m = jsondecode(fileread("monitors.json")).(monitor);
+c.d.monitorName = string(m.name);                        % long name of the monitor
+c.d.screenNumber = m.screenNumber;                      % screen number of experimental display used by PsychToolbox
+c.d.framerate = m.framerate;                            % screen refresh rate (Hz)
+c.d.screenDimCm = m.dimensionsCM;                       % screen dimensions (cm)
+c.d.screenDimPx = m.dimensionsPIX;                      % screen dimensions (px)
+c.d.screenDistCm = m.distanceCM;                        % distance to screen (cm)
+c.d.acKeyCode = m.acKeyCode;                        % keycode to be used for anticlockwise rotation
+c.d.cwKeyCode = m.cwKeyCode;                        % keycode to be used for clockwise rotation
+c.d.CLUTFilepath = fullfile(m.CLUTFilepath);            % filepath for the CLUT
+c.d.instrImgFilepath = fullfile(m.instrImgFilepath);    % filepath for the initial instructions image
+
+% Calculate pixels per degree
+c.d.pixPerDeg = getDva(m.dimensionsCM, m.dimensionsPIX, m.distanceCM);
+
+% Read in CLUT according to calibration filepath provided for each monitor (0-255)
+if strtrim(m.CLUTFilepath) == ""; c.d.CLUT = nan;
+else; c.d.CLUT = readmatrix(m.CLUTFilepath); end
+
+% Initialise any display variables which are assigned in initialiseSession.m
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
-c.d.anticlockwise = nan;                % keycode for anticlockwise rotation (from Monitors.m)
-c.d.clockwise = nan;                    % keycode for clockwise rotation (from Monitors.m
-c.d.instructionsFilepath = "";          % local path for instructions image
-
-% To get display variables we apply overrides based on the monitor name selected
-dispOverrides = false;
-c.d = applyOverrides(c.d, monitor, dispOverrides);
-if c.d.instructionsFilepath == ""; c.d.instructionsFilepath = c.g.defaultInstructionsFilepath; end
-
-% Display variables assigned in initialiseTask.m
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
 c.d.windowRect = nan;                   % window rectangle of the experimental display (from Screen.m)
 
@@ -71,7 +71,7 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
 c.t.durPreFix = 1.5;                    % duration of fixation before experiment starts (s, once per run)
 c.t.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
-c.t.durITI = 1;                       % 4.5 % duration of inter-trial interval (s)
+c.t.durITI = 1;                         % 4.5 % duration of inter-trial interval (s)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
@@ -112,8 +112,8 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.anticlockwise = c.d.anticlockwise;  % keycode for anticlockwise rotation (taken from Monitors.m)
-c.k.clockwise = c.d.clockwise;          % keycode for clockwise rotation (taken from Monitors.m)
+c.k.anticlockwise = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
+c.k.clockwise = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
 c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
 c.k.calibrate = 28;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
@@ -133,16 +133,17 @@ if PCName == "DCCNLPT185"
     c.t.durDelay = 0.5;             % see above
     c.t.durResp = 2;                % see above
     c.t.durITI = 0.5;               % see above
-    c.g.isEyetracking = false;      % no eyetracking on c laptop
-    c.k.trigger = 32;               % trigger is spacebar on this machine when testing in scanner
+    c.g.isEyetracking = false;      % no eyetracking on DCCN laptop
+    c.k.trigger = 32;               % trigger is spacebar on this machine when testing scanner version of exp
     c.g.scanFrequency = 0.1;        % set TR to 0.1s for faster testing
-    c.k.quit = 27;                  % esc key on this machine
-    c.k.continue = 32;              % currently sets to spacebar on this machine
-    c.k.calibrate = 82;             % 'R' key on this machine
+    c.k.quit = 27;                  % 'Esc' key on this machine
+    c.k.continue = 67;              % 'C'   key on this machine 
+    c.k.calibrate = 82;             % 'R'   key on this machine
 end
 
 
-% --- APPLY AUTOMATICALLY GENERATED VARIABLES (has to be done after machine overrides / settings are finalised) --- 
+% --- APPLY AUTOMATICALLY GENERATED VARIABLES ---
+% This has to be done after machine overrides / settings are finalised in case they change variables
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end  % skip sync based on value
 
 % pix.respInnerRadius set to diagonal of fixation bounding box from 0
@@ -155,7 +156,8 @@ c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 % No randomness has happened yet so this is fine
 rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 
-% --- DEFINE PIXEL VALUE VARIABLES ---
+
+% --- CALCULATE PIXEL VALUES FOR STIMULUS VARIABLES ---
 % There are many ways to do this, but the easiest is to just define the pixel values in a structure so they can be looked at later
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
 ppd = c.d.pixPerDeg;
@@ -170,7 +172,6 @@ c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
 c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
 c.pix.stimSpatialFrequency = c.s.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
 c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % Offset for eyetracker calibration targets in pixels
-
 
 
 % --- HANDLE WARNINGS ---
@@ -193,56 +194,5 @@ function warn(fieldName, expected, found)
     if found == expected; return; end
     fprintf('WARNING: `%s` expected `%s` but found `%s`\n', fieldName, mat2str(expected), mat2str(found));
 end
-end
-
-
-% --- HELPER FUNCTIONS ---
-function [c] = applyOverrides(c, machineSettings, dispOverrides)
-    % Loops recursively through a given struct c and applies overrides from machineSettings. Overrides can be many levels deep.
-    % Includes warnings about applied overrides
-    fields = fieldnames(machineSettings);
-    for i = 1:numel(fields)
-        fieldName = fields{i};
-        if ~isfield(c, fieldName); error(['Machine-specific field ', fieldName ' does not exist in default config.']); end
-        if isstruct(machineSettings.(fieldName)) && ~isstruct(c.(fieldName)); error(['Trying to assign machine-specific struct ', fieldName, ' to non-struct default value.']); end
-
-        % If the field is a struct in both machineSettings and c, recursively apply overrides
-        if isstruct(machineSettings.(fieldName))
-            c.(fieldName) = applyOverrides(c.(fieldName), machineSettings.(fieldName), dispOverrides);
-        else
-            c.(fieldName) = machineSettings.(fieldName);
-
-            % Limit to 50 characters
-            fieldValue = mat2str(c.(fieldName));
-            l = length(fieldValue);
-            if l > 50; fieldValue = [fieldValue(1:50), '...']; end
-            
-            if dispOverrides; fprintf('OVERRIDE: `%s` -> %s\n', fieldName, fieldValue); end
-        end
-    end
-end
-
-function pix = deg2pix(deg, pixPerDeg, roundEven)
-%DEG2PIX Convert visual angle in degrees to pixels.
-%
-%   PIX = DEG2PIX(DEG, PIXPERDEG) converts from dva to pixels, using the provided 
-%   ratio PIXPERDEG. Rounds to the nearest even integer, ensuring stimuli can be
-%   positioned at the center of the screen (which also has an even number of pixels).
-%
-%   PIX = DEG2PIX(DEG, PIXPERDEG, ROUNDEVEN) allows you to specify whether to round to
-%   an even number of pixels (true) or to the nearest integer (false).
-%
-%   Default value for ROUNDEVEN is true.
-%
-%   RR 2025.04.13
-
-arguments
-    deg (1, :) {mustBeNumeric}  % Degrees to convert
-    pixPerDeg (1, 1) {mustBeNumeric}  % Pixels per degree of visual angle
-    roundEven (1, 1) logical = true  % Whether to round to even number of pixels
-end
-if roundEven; pix = round(deg * pixPerDeg / 2) * 2;
-else; pix = round(deg * pixPerDeg); end
-
 end
 

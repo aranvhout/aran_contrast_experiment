@@ -88,7 +88,7 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 
 %% Display the initial instructions image
 if g.showInstructions
-    img = imread(d.instructionsFilepath);
+    img = imread(d.instrImgFilepath);
     tex = Screen('MakeTexture', d.windowID, img);
     Screen('DrawTexture', d.windowID, tex, [], Screen('Rect', d.windowID));
     Screen('Flip', d.windowID);
