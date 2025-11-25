@@ -7,7 +7,7 @@ function gracefulQuit(d, eyetracker, expError)
 
     % Reload the original lookup table
     try
-        if ~isnan(d.hardwareCLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
+        if ~isnan(d.CLUT); Screen('LoadCLUT', d.windowID, d.hardwareCLUT); end
     catch lookupError; disp('Error when reloading original CLUT!')
     end
 
@@ -20,8 +20,7 @@ function gracefulQuit(d, eyetracker, expError)
     ListenChar; ListenChar(0);
 
     % Rethrow any error that occurred
-    hasError = exist('expError', 'var') && ~isempty(expError);
-    if ~hasError; return; end
+    if isempty(expError); expError = MException('exp:scriptabort', 'Experiment aborted from explicit call to gracefulQuit.'); end
 
     % Special case for user abort errors
     if strcmp(expError.identifier, 'exp:userabort'); fprintf('\nExperimented aborted by user.\n'); return; end

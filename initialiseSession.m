@@ -104,6 +104,9 @@ end
 
 %% Iterate through remaining runs in the session and begin
 configs = {g, d, t, s, pix, k};  % repack for passing to other functions (needs to be done AFTER creating window)
+
+
+%% Main while loop
 while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
 runN = ppStruct.data.runCounts(sesN); fileHandler.runN = runN; % update the run number in the file handler
 runType = ppStruct.data.protocol{sesN}(runN);  % get the type of run to be performed
