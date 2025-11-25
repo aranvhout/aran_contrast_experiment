@@ -9,7 +9,7 @@
       "acKeyCode": 37,
       "cwKeyCode": 39,
       "CLUTFilepath": "",
-      "instrImgFilepath": "instruction-images/instructions-arrow-keys.png"
+      "instrImgFilepath": "files/instructions/instructions-arrow-keys.png"
     },
 
   "bhvLab2": {
@@ -21,8 +21,8 @@
       "distanceCM": 57,
       "acKeyCode": 114,
       "cwKeyCode": 115,
-      "CLUTFilepath": "25.04.14-bhvlab2.csv",
-      "instrImgFilepath": "instruction-images/instructions-arrow-keys.png"
+      "CLUTFilepath": "files/CLUT/25.04.14-bhvlab2.csv",
+      "instrImgFilepath": "files/instructions/instructions-arrow-keys.png"
     },
     
   "dummyScanner": {
@@ -35,7 +35,7 @@
       "acKeyCode": 16,
       "cwKeyCode": 11,
       "CLUTFilepath": "",
-      "instrImgFilepath": "instruction-images/instructions-button-boxes.png"
+      "instrImgFilepath": "files/instructions/instructions-button-boxes.png"
     },
 
   "prisma": {
@@ -48,7 +48,7 @@
       "acKeyCode": 16,
       "cwKeyCode": 11,
       "CLUTFilepath": "",
-      "instrImgFilepath": "instruction-images/instructions-button-boxes.png"
+      "instrImgFilepath": "files/instructions/instructions-button-boxes.png"
     },
 
   "rioHome": {
@@ -61,6 +61,6 @@
       "acKeyCode": 37,
       "cwKeyCode": 39,
       "CLUTFilepath": "",
-      "instrImgFilepath": "instruction-images/instructions-button-boxes.png"
+      "instrImgFilepath": "files/instructions/instructions-button-boxes.png"
     }
 }

@@ -5,7 +5,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
-% Monitors: [bhvLab2, officeRight, rioHome, dummyScanner]
+% Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
 monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
