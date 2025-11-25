@@ -27,7 +27,6 @@ keyhandler = KeyHandler(k.quit);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
 rHandler = ResponseHandler(runID, g.nResponseRows, k, k.anticlockwise, k.clockwise); responseTable = table();
-% if conf.reportConfidence; cHandler = ResponseHandler(g.nResponseRows, k, true); confResponseTable = table(); end
     
 % Initialise errors struct (ms for all values except flipMissCount)
 % TODO improve the errors struct
@@ -38,18 +37,6 @@ errors.stimOnsetMisses = nan;
 errors.stimOffsetMisses = nan;
 errors.avgStimLength = nan;
 errors.avgStimLengthError = nan;
-
-
-%% Generate stimulus images to use
-% if conf.reportConfidence
-%     % Confidence wedge stimulus, including normal and flipped textures
-%     confRect = CenterRect([0 0 2*pix.confRad 2*pix.confRad], d.windowRect);
-%     confWedgeImage = makeCircWedge(pix.confRad, pix.confMinWidth, pix.confMaxWidth, conf.Lum, g.bgColor, conf.Symmetry);
-%     confWedgeTextures = {Screen('MakeTexture', windowID, confWedgeImage), Screen('MakeTexture', windowID, flipud(confWedgeImage))};
-
-%     % Confidence dot stimulus
-%     confDotTexture = createConfidenceDot(windowID, 2*pix.confRad, 2*pix.confRad - pix.confMaxWidth, 2*pix.confDotRad, conf.DotLum);
-% end
 
 
 %% Define trialInfo table which will be used to store data
@@ -78,15 +65,6 @@ tInfo.respOrientation = NaN(nT, 1);                 % final orientation of respo
 tInfo.respTimeout = false(nT, 1);                   % timeout if key held at end of response time
 tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees)
 tInfo.pointAwarded = zeros(nT, 1);                  % points awarded based on performance, initialise as false
-
-% Confidence variables
-% if conf.reportConfidence
-%     tInfo.confOrientation = 360*rand(nT, 1);        % starting orientation of the confidence wedge
-%     tInfo.confDirection = round(rand(nT, 1));       % 0 = clockwise, 1 = counterclockwise
-%     tInfo.initialConfVal = 360*rand(nT, 1);         % starting confidence value
-%     tInfo.confResponseVal = NaN(nT, 1);             % final confidence value
-%     tInfo.confRespTimeout = false(nT, 1);           % timeout if key held at end of response time
-% end
 
 
 %% Display initial experiment screen
@@ -164,12 +142,6 @@ tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
 
-% if conf.reportConfidence
-%     tInfo.confOnset = tInfo.responseOffset;
-%     tInfo.confOffset = tInfo.confOnset + conf.durConf;
-%     tInfo.confDimOnset = tInfo.confOffset + conf.onsetConfDim;
-% end
-
 
 %% Start trial
 for tIdx = 1 : nT
@@ -186,10 +158,6 @@ for tIdx = 1 : nT
 
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
-    % if conf.reportConfidence
-    %     confOri = tr.initialConfVal; if tr.confDirection; confOri = 360-confOri; end
-    %     cHandler = cHandler.startResponse(tIdx, tr.confOnset, confOri);
-    % end
 
 
     %% Present pre-stimulus flash cue
@@ -269,59 +237,9 @@ for tIdx = 1 : nT
     if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < PT.value); end  % point awarded if error is less than performance threshold
 
 
-    %% Confidence response window
-    % TODO figure out how confidence angles are reported - I think that the values might be wrong in the ResponseHandler right now
-    % if conf.reportConfidence
-    %     % Determine which wedge texture to draw, based on the confidence mapping (?) and random direction
-    %     % Selects the first texture if they are different, and the second if they are the same
-    %     confWedgeTexture = confWedgeTextures{(conf.useConfMapA == tr.confDirection) + 1};
-        
-    %     % Set the position of the dot wrt the wedge (dependent on confDirection)
-    %     if tr.confDirection; orientation = tr.initialConfVal;
-    %     else; orientation = 360 - tr.initialConfVal; end
-            
-    %     % Flip frame BEFORE confidence response to get timing
-    %     % Because confidence is IMMEDIATELY after response window, tPreviousFlip doesn't need to be reinitialised
-    %     % This means the eyetracker message will be one frame out, but that's fine
-    %     eyetracker.sendMessage('CONFIDENCE-START', tIdx); % Send message to eyetracker
-
-    %     % Main while loop to get confidence response
-    %     while (tPreviousFlip + 1/d.framerate) < tr.confOffset
-    %         tNextFlip = tPreviousFlip + 1/d.framerate;
-    %         [cHandler, orientation] = cHandler.updateResponse();
-
-    %         % Calculate contrast and draw textures
-    %         contrast = 1 - min(1, max(0,tNextFlip - tr.confDimOnset) / (tr.confOffset - tr.confDimOnset));
-    %         Screen('DrawTexture', windowID, confWedgeTexture, [], confRect, tr.confOrientation, [], contrast);
-    %         Screen('DrawTexture', windowID, confDotTexture, [], confRect, tr.confOrientation + orientation, [], contrast);
-    %         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-            
-    %         % Flip screen, check for missed flips and update the tNextFlip predicted value
-    %         tPreviousFlip = Screen('Flip', windowID);
-    %         if (tPreviousFlip - tNextFlip) >= 1/d.framerate, errors.flipMissCount = errors.flipMissCount + 1; end
-    %     end
-        
-    %     eyetracker.sendMessage('CONFIDENCE-END', tIdx);
-    %     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-    %     Screen('Flip', windowID);
-        
-    %     % Take final response values
-    %     % TODO figure out why 360 - x; what does confidence mapping actually do
-    %     if tr.confDirection; tInfo.confResponseVal(tIdx) = orientation;
-    %     else; tInfo.confResponseVal(tIdx) = 360 - orientation; end
-        
-    %     % Should work once we implement the new architecture.
-    %     if ismember(cHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.confRespTimeout(tIdx) = inf; end
-    % end
-
     %% Use ITI time to process response data as a table
     [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
     responseTable = [responseTable; currResponseTable];  % Append the new data to the table
-
-    % if conf.reportConfidence
-    %     [cHandler, currResponseTable] = cHandler.endTrial(); % Get the confidence data from the handler object
-    %     confResponseTable = [confResponseTable; currResponseTable];  % Append the new data to the table
-    % end
 
 end
 

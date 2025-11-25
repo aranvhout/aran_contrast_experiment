@@ -6,7 +6,7 @@ addpath('helpers')
 % --- GENERAL VARIABLES ---
 % Monitor: [bhvLab2, officeRight, rioHome, dummyScanner]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
-monitor = Monitors.bhvLab2;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = Monitors.officeRight;         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
@@ -82,22 +82,8 @@ c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
 c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
 
-% 2AFC task timing variables
-% c.g.nTrialsInRun2AFC = 32;              % number of trials per run in 2AFC task
-% c.t2afc.durTrial = NaN;                 % duration of the trial (s, automated)
-% c.t2afc.durPreFix = 1;                  % 1.5 % duration of fixation before experiment starts (s, once per run) *YD
-% c.t2afc.durPostFix = 0;                 % duration of fixation after experiment ends (s, once per run)
-% c.t2afc.durITI = 1;                     % 1.5 % duration of inter-trial interval (s) *YD
-
-% c.t2afc.onsetFlash = -0.5;              % onset of stimulus flash cue (s wrt stimulus onset) *YD
-% c.t2afc.durFlash = 0.1;                 % duration of stimulus flash cue (s)
-% c.t2afc.durStim = 0.5;                  % 4.5 % duration of stimulus presentation (s) *YD
-% c.t2afc.durISI = 1;                     % duration of the inter-stimulus interval (s) *YD
-% c.t2afc.durResp = 1;                    % 4.5 % duration of response window (s)
-
-
 % --- STIMULUS VARIABLES ---
-% LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via the paper)
+% LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via Geurts et al., 2022)
 % Experimental manipulations
 c.s.stimContrast = 0.1;                 % stimulus contrast values (0-1) *LG
 
@@ -109,7 +95,7 @@ c.s.degTextSize = 0.75;                 % default text size (dva)
 c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
 
 % Gabor grating stimulus parameters
-c.pix.stimSpatialFrequency = 1;           % spatial frequency (cycles per dva) *LG
+c.s.stimSpatialFrequency = 1;         % spatial frequency (cycles per dva - put in pix for easier access) *LG
 c.s.stimOuterRad = 7.5;                 % outer radius (dva) *LG
 c.s.stimInnerRad = 1.5;                 % inner radius (dva) *LG
 c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (dva)
@@ -126,12 +112,12 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.anticlockwise = c.d.anticlockwise; % keycode for anticlockwise rotation (from Monitors.m)
-c.k.clockwise = c.d.clockwise;         % keycode for clockwise rotation (from Monitors.m
-c.k.quit = 27;                   % Keycode to quit the experiment (usually esc)
-c.k.calibrate = 82;            % Keycode to calibrate the eyescanner (usually 'R')
-c.k.trigger = 15;                % Keycode that the scanner sends as a trigger (usually '5')
-c.k.continue = 32;   % Keycode to continue past the instructions window
+c.k.anticlockwise = c.d.anticlockwise;  % keycode for anticlockwise rotation (taken from Monitors.m)
+c.k.clockwise = c.d.clockwise;          % keycode for clockwise rotation (taken from Monitors.m)
+c.k.quit = 27;                          % Keycode to quit the experiment (usually ='esc')
+c.k.calibrate = 82;                     % Keycode to calibrate the eyescanner (usually ='R')
+c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
+c.k.continue = 32;                      % Keycode to continue past the instructions window (usually ='spacebar')
 
 
 % --- APPLY MACHINE-SPECIFIC OVERRIDES ---
@@ -148,7 +134,6 @@ c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Generate trial duration for 2AFC and match tasks
 c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
-% c.t2afc.durTrial = 2*c.t2afc.durStim + c.t2afc.durISI + c.t2afc.durResp + c.t2afc.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
@@ -160,7 +145,7 @@ rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 % There are many ways to do this, but for future ease convering to table we just do it manually like this
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
 ppd = c.d.pixPerDeg;
-c.pix.textSize = deg2pix(c.s.degTextSize, ppd, false);     % don't need to round to even number of pixels
+c.pix.textSize = deg2pix(c.s.degTextSize, ppd, false);     % false when we don't need to round to even number of pixels
 c.pix.ETCalibTargetOffset = deg2pix(c.s.ETCalibTargetOffset, ppd, false);
 c.pix.stimOuterRad = deg2pix(c.s.stimOuterRad, ppd);
 c.pix.stimInnerRad = deg2pix(c.s.stimInnerRad, ppd);
@@ -169,32 +154,8 @@ c.pix.fixRad = deg2pix(c.s.fixRad, ppd);
 c.pix.respLineRadius = deg2pix(c.s.respLineRadius, ppd);
 c.pix.respLineWidth = deg2pix(c.s.respLineWidth, ppd);
 c.pix.respInnerRadius = deg2pix(c.s.respInnerRadius, ppd);
-c.pix.stimSpatialFrequency = c.pix.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
+c.pix.stimSpatialFrequency = c.s.stimSpatialFrequency / ppd;  % have to divide to convert to cycles / pixel
 c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % Offset for eyetracker calibration targets in pixels
-
-
-% --- ALL CONFIDENCE VARIABLES ---
-% DEFINED AT END SO WE DON'T HAVE TO SAVE FOR THE FIRST VERSION OF THE EXPERIMENT
-c.conf.reportConfidence = false;           % g: whether to report confidence at the end of the trial (true/false)
-c.conf.useConfMapA = true;                 % g: if true, flips the confidence wedge compared to what it would have been (true/false)
-
-c.conf.durConf = 4.5;                      % t: duration of the confidence response window (s)
-c.conf.onsetConfDim = -1;                  % t: onset of confidence response dimming (s wrt confidence offset)
-
-c.conf.Rad = 1.4;                       % s: radius of confidence wedge (dva)
-c.conf.DotRad = 0.1/2;                  % s: radius of the confidence dot (dva)
-c.conf.MinWidth = 0.1;                  % s: minimum width of the confidence wedge (dva)
-c.conf.MaxWidth = 0.5;                  % s: maximum width of the confidence wedge (dva)
-c.conf.Symmetry = 1;                    % s: 1 for symmetrical size increase (outside / inside of circle) (0/1)
-c.conf.Contrast = 0.4;                  % s: contrast of the confidence wedge (0-1)
-c.conf.Brightness = 0;                  % s: brightness of the confidence wedge (0-255)
-c.conf.DotBrightness = 255;             % s: brightness of the confidence dot (0-255)
-c.conf.Lum = nan;                       % s: luminance of the confidence wedge (0-255, automated)
-c.conf.DotLum = nan;                    % s: luminance of the confidence dot (0-255, automated)
-
-c.conf.Lum = calcLum(c.conf.Contrast, c.conf.Brightness, c.g.bgColor);
-c.conf.DotLum = calcLum(c.conf.Contrast, c.conf.DotBrightness, c.g.bgColor);
-if c.conf.reportConfidence; c.t.durTrial = (c.t.durTrial + c.conf.durConf); end
 
 
 
