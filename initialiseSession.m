@@ -1,4 +1,10 @@
-function initialiseSession(subN, sesN)
+function initialiseSession(subN, sesN, showPractice)
+arguments
+    subN (1,1) {mustBePositive, mustBeInteger}
+    sesN (1,1) {mustBePositive, mustBeInteger}
+    showPractice (1,1) logical = false
+end
+
 %% Initialise the parameters and settings
 % Load in helper packages from folders
 addpath(genpath('helpers'))
@@ -84,7 +90,8 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 
 % Response bar
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
-[stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth,pix.respInnerRadius, lineContrast);
+[stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, lineContrast);
+[~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [0, 1, 0]);
 
 
 %% Display the initial instructions image
@@ -104,6 +111,16 @@ end
 
 %% Iterate through remaining runs in the session and begin
 configs = {g, d, t, s, pix, k};  % repack for passing to other functions (needs to be done AFTER creating window)
+
+
+%% Handle practice trials
+if showPractice
+    showIntro = true;
+    while true
+        if ~runPracticeTrial(configs, stimuli, showIntro); break; end
+        if showIntro; showIntro = false; end
+    end
+end
 
 
 %% Main while loop

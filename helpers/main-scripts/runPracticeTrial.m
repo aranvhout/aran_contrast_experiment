@@ -1,8 +1,9 @@
 % Modified version of runMatch.m that runs a single practice trial
-function runPracticeTrial(configs, stim)
+function continuePractice = runPracticeTrial(configs, stim, showIntro)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
+    showIntro (1,1) logical = true
 end
 
 %% Set up parameters
@@ -22,20 +23,23 @@ rHandler = ResponseHandler("practice", g.nResponseRows, k, k.anticlockwise, k.cl
 
 %% Display initial experiment screen
 % Draw fixation and flip
-Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
-Screen('Flip', windowID);
-
-% Now we draw the rest of the intro screen
 textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
-DrawFormattedText(windowID, 'Press any key to begin', 'center', textY, 0);
-Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-Screen('Flip', windowID);
+feedbackY = d.windowRect(4)/2 + (0.2*d.windowRect(4));
+if showIntro
+    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
+    Screen('Flip', windowID);
 
-% Handle second wait until trigger
-keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
-while true
-    keyhandler = keyhandler.update(); % Reset so we need a new keypress
-    if keyhandler.downThisFrame(); break; end
+    % Now we draw the rest of the intro screen
+    DrawFormattedText(windowID, 'Press any key to begin', 'center', textY, 0);
+    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+    Screen('Flip', windowID);
+
+    % Handle second wait until trigger
+    keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
+    while true
+        keyhandler = keyhandler.update(); % Reset so we need a new keypress
+        if keyhandler.downThisFrame(); break; end
+    end
 end
 sessionStart = GetSecs();
 
@@ -93,6 +97,7 @@ Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
 %% Fixation
 % Prepare fixation dot
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+Screen('Flip', windowID, absStimFrametimes(end));
 
 
 %% Orientation response 
@@ -121,4 +126,32 @@ tr.respOrientation = orientation;
 
 % Also calculate the behavioural error to use for feedback
 tr.behavioralError = circOriDistance(tr.stimOrientation, tr.respOrientation);
+
+
+%% Show feedback immediately using green overlay
+
+Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, tr.respOrientation);
+Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation);
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+Screen('Flip', windowID);
+
+% Get any response key
+continuePractice = true;
+
+% Small wait in case they were still trying to respond
+WaitSecs(0.5);
+Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, tr.respOrientation);
+Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation);
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+DrawFormattedText(windowID, 'Press "c" to begin the main task\nAny other key to keep practicing', 'center', feedbackY, 0);
+Screen('Flip', windowID);
+
+keyhandler = keyhandler.update(true);
+while true
+    keyhandler = keyhandler.update(); % Reset so we need a new keypress
+    if keyhandler.downThisFrame(k.continue); continuePractice = false; return; end
+    if keyhandler.downThisFrame(); return; end
+end
+
+
 end

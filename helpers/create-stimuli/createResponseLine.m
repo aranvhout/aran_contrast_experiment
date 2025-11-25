@@ -1,4 +1,4 @@
-function [lineRect, lineTexture] = createResponseLine(windowID, lineRadius, lineWidth, innerRadius, contrastVal)    
+function [lineRect, lineTexture] = createResponseLine(windowID, lineRadius, lineWidth, innerRadius, contrastVal, color)    
 % CREATERESPONSELINE  Create the response line texture and bounding box
 %
 %   [LINE_RECT, LINE_TEXTURE] = createResponseLine(WINDOW_ID, LINE_RADIUS, LINE_WIDTH, 
@@ -16,6 +16,7 @@ arguments
     lineWidth   (1, 1) {mustBeNumeric, mustBePositive}
     innerRadius (1, 1) {mustBeNumeric, mustBeNonnegative}
     contrastVal (1, 1) {mustBeNumeric}  % Contrast value (0-255)
+    color       (1, 3) {mustBeNumeric}  = [1, 1, 1] % Color value ([0-1, 0-1, 0-1])
 end
 
 % First define the 2d bounding box for the line texture, centering rect around the origin
@@ -26,13 +27,14 @@ proportionInvisible = (innerRadius / lineRadius);
 
 % Use abs(linspace(line)) to generate 1d array of values representing normalised distance from 0 (i.e., 1 at both edges)
 % Set all values within insideRadius to 0, all others to 1, & multiply by 255 to get our alpha (opacity) channel
-alpha = (abs(linspace(-1, 1, 2*lineRadius)) > proportionInvisible) * 255;
+alpha = ((abs(linspace(-1, 1, 2*lineRadius)) > proportionInvisible) * 255)';
 
-% Now we add an initial 'colour' (/brightness) channel with our contrast val
-brightness = ones(size(alpha)) * contrastVal;
+% Now we add three RGB 'colour' (/brightness) channels with our contrast val
+rgb = repmat(color * contrastVal, numel(alpha), 1);
 
 % We use the 'cat' function to concatenate our two channels along the third dimension
-line = cat(3, brightness, alpha);
+line = cat(2, rgb, alpha);
+line = permute(line, [3 1 2]);  % shuffle dimensions to get a 1xnx4 matrix
 
 % Draw the (1d) line texture to the screen so we can use it
 lineTexture = Screen('MakeTexture', windowID, line);
