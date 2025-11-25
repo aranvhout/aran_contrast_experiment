@@ -58,7 +58,8 @@ Screen('TextFont', d.windowID, g.displayFont);
 Screen('TextSize', d.windowID, pix.textSize);
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-d.hardwareCLUT = loadScreenCalibration(d.CLUT, d.windowID);
+d.hardwareCLUT = Screen('LoadCLUT', d.windowID);
+if ~isnan(d.CLUT); Screen('LoadCLUT', d.windowID, d.CLUT); end
 
 % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
 % ListenChar doesn't seem to work, not sure

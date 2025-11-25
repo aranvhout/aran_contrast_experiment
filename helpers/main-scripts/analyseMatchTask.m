@@ -28,7 +28,7 @@ eyetrackerSuffix = "eyetracking.edf";
 saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
 
-fileHandler = BIDSFileHandler(rootFolder, projectName, baseFolder, behSuffix, ppN);
+fileHandler = BIDSFilehandler(rootFolder, projectName, baseFolder, behSuffix, ppN);
 
 
 %% IF SAVE GABOR IMAGES
@@ -97,7 +97,7 @@ if convertToAsc
     if ~exist(etFolder, 'dir')
         mkdir(etFolder)
 
-        eyetrackerHandler = BIDSFileHandler(rootFolder, projectName, baseFolder, eyetrackerSuffix, ppN);
+        eyetrackerHandler = BIDSFilehandler(rootFolder, projectName, baseFolder, eyetrackerSuffix, ppN);
         eyetrackerFilePaths = eyetrackerHandler.allPathsInSubject();
         
         % Iterate through each eyetracker file path and write to .asc file
