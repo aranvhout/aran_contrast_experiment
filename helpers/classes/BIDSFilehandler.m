@@ -1,5 +1,5 @@
 % GENERAL CLASS TO HANDLE FILES USING BIDS STANDARD
-classdef BIDSFHRevised
+classdef BIDSFilehandler
 properties
     rootFolder (1,1) string
     projectName (1,1) string
@@ -14,7 +14,7 @@ end
 
 methods
     % Constructor
-    function obj = BIDSFHRevised(v)
+    function obj = BIDSFilehandler(v)
         arguments
             v.rootFolder (1,1) string
             v.projectName (1,1) string
@@ -51,7 +51,7 @@ methods
     % Extract all paths for the current subject for a given task and suffix
     function [paths] = allPathsInSubject(obj, subN, suffix)
         arguments
-            obj (1,1) BIDSFHRevised
+            obj (1,1) BIDSFilehandler
             subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
             suffix (1,1) string = obj.defaultSuffix
         end
@@ -67,8 +67,8 @@ methods
 
         % Iteratte through each session and find all paths with the specified suffix
         paths = string.empty;
-        for sesN = sesNumbers
-            path = obj.genFolderpath(subN=subN, sesN=sesN);
+        for tmpSesN = sesNumbers
+            path = obj.genFolderpath(subN=subN, sesN=tmpSesN);
             
             c = dir(path);
             pathsInSession = fullfile(path, string({c(~ismember({c.name}, {'.', '..'})).name}));
@@ -82,7 +82,7 @@ methods
     % Extract information from a filepath and return them
     function [subN, sesN, runN] = extract(obj, filepath)
         arguments
-            obj (1,1) BIDSFHRevised
+            obj (1,1) BIDSFilehandler
             filepath (1,1) string
         end
 
@@ -95,7 +95,7 @@ methods
     % Generate unique run id, including information about the participant, session and run
     function id = genID(obj)
         arguments
-            obj (1,1) BIDSFHRevised
+            obj (1,1) BIDSFilehandler
         end
         id = sprintf("%02d-%02d-%02d", obj.subN, obj.sesN, obj.runN);
     end
@@ -105,7 +105,7 @@ methods
     % Generate just a BIDS-compatible filepath, without a folder path
     function path = genFilepath(obj, v)
         arguments
-            obj (1,1) BIDSFHRevised
+            obj (1,1) BIDSFilehandler
             v.depth (1,1) double {mustBeInteger, mustBePositive} = 4  % depth of the filepath, default is 4 (exp-sub-ses-task/run)
             
             % Overrides for numbers
@@ -129,7 +129,7 @@ methods
     % Generate just a BIDS-compatible folder path, without a file
     function path = genFolderpath(obj, v)
         arguments
-            obj (1,1) BIDSFHRevised
+            obj (1,1) BIDSFilehandler
             v.depth (1,1) double {mustBeInteger, mustBePositive} = 4  % depth of the folder to return, default is 4 (exp-sub-ses-task)
 
             % Overrides for content
@@ -147,7 +147,7 @@ methods
     % Generate full file and folderpath
     function path = genPath(obj, v)
         arguments
-            obj (1,1) BIDSFHRevised
+            obj (1,1) BIDSFilehandler
             v.depth (1,1) double = 4  % depth of folder to return, default is 4 (exp-sub-ses-task)
             
             % Overrides for content

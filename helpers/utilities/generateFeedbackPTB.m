@@ -1,7 +1,7 @@
 function offscreenWin = generateFeedbackPTB(dimensions, fileHandler, windowID, bgColor)
 arguments
     dimensions (1,2) double
-    fileHandler BIDSFHRevised
+    fileHandler BIDSFilehandler
     windowID double
     bgColor
 end

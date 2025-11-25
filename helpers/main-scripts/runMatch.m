@@ -3,7 +3,7 @@ arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
-    fileHandler BIDSFHRevised;                              % File handler object
+    fileHandler BIDSFilehandler;                              % File handler object
     PT struct = struct();                                   % Contains name and PT value
 end
 

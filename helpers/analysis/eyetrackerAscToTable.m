@@ -1,11 +1,10 @@
 
-function [eyeInfoTable, msgTable, dataStruct] = eyetrackerAscToTable(infile, trueRunN)
+function [eyeInfoTable, msgTable, dataStruct] = eyetrackerAscToTable(infile)
 % EYETRACKERASCTOTABLE Converts Eyelink .asc files to a table and struct of eye movement data.
 %   [eyeInfoTable, dataStruct] = eyetrackerAscToTable(infile, runN)
 %
 %   Inputs:
 %     infile   - Path to the Eyelink .asc file to import.
-%     trueRunN - 'True' run number over all sessions, used to identify the run in the output table.
 %
 %   Outputs:
 %     eyeInfoTable - Table indexed by sample time containing gaze samples, AUTOMATICLALLY REMOVES ROWS WITHOUT FIXATION AND ROWS CONTAINING SACCADES OR BLINKS.
@@ -17,7 +16,6 @@ function [eyeInfoTable, msgTable, dataStruct] = eyetrackerAscToTable(infile, tru
 
 arguments
     infile (1, 1) {mustBeText};             % Input file path
-    trueRunN (1, 1) {mustBeNumeric} = 1;    % True run number, default is 1
 end
     
 % List of strings related to lines that we are going to extract
@@ -236,34 +234,34 @@ eyeInfoTable = array2table(gazeInfo, VariableNames= {'time', 'gazeX', 'gazeY', '
 
 
 %% Regex patterns for future use
-patterns = {
-    % Gaze pattern [t, gazeX, gazeY, pupilSize]
-    "^(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t\.\.\.";
+% patterns = {
+%     % Gaze pattern [t, gazeX, gazeY, pupilSize]
+%     "^(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t\.\.\.";
 
-    % Gaze pattern, INCLUDING FAILED
-    "(\d+)\t +(-?\d*\.\d*)\t +(-?\d*\.\d*)\t +(\d+\.\d+)\t\.\.\.";
+%     % Gaze pattern, INCLUDING FAILED
+%     "(\d+)\t +(-?\d*\.\d*)\t +(-?\d*\.\d*)\t +(\d+\.\d+)\t\.\.\.";
     
-    % Failed gaze pattern, no data recorded
-    "^(\d+)\t   \.\t   \.\t    0\.0\t\.\.\.";
+%     % Failed gaze pattern, no data recorded
+%     "^(\d+)\t   \.\t   \.\t    0\.0\t\.\.\.";
 
-    % Message pattern [t, msgContents]
-    "^MSG\t(\d+) (.*)";
+%     % Message pattern [t, msgContents]
+%     "^MSG\t(\d+) (.*)";
 
-    % Fixation pattern []
-    "^EFIX (?:L|R) +(\d+)\t(\d+)\t(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+)";
+%     % Fixation pattern []
+%     "^EFIX (?:L|R) +(\d+)\t(\d+)\t(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+)";
 
-    % Blink pattern
-    "^EBLINK (?:L|R) +(\d+)\t(\d+)\t(\d+)";
+%     % Blink pattern
+%     "^EBLINK (?:L|R) +(\d+)\t(\d+)\t(\d+)";
 
-    % Saccade pattern
-    "^ESACC (?:L|R) +(\d+)\t(\d+)\t(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t +(\d+)";
+%     % Saccade pattern
+%     "^ESACC (?:L|R) +(\d+)\t(\d+)\t(\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(-?\d+\.\d+)\t +(\d+\.\d+)\t +(\d+)";
 
-    % Resolution pattern
-    "^MSG\t(?:\d+) +" + resolutionID + " +(?:\d+\.\d+) +(?:\d+\.\d+) +(\d+\.\d+) +(\d+\.\d+)";
+%     % Resolution pattern
+%     "^MSG\t(?:\d+) +" + resolutionID + " +(?:\d+\.\d+) +(?:\d+\.\d+) +(\d+\.\d+) +(\d+\.\d+)";
 
-    % Samples pattern
-    "^(SAMPLES|EVENTS)\tGAZE\t(LEFT|RIGHT)\t(RATE)\t(\d+\.\d+)";
-};
+%     % Samples pattern
+%     "^(SAMPLES|EVENTS)\tGAZE\t(LEFT|RIGHT)\t(RATE)\t(\d+\.\d+)";
+% };
 end
 
 function [lines, idxs] = findStrInCellArray(cellArray, str)
