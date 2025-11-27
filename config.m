@@ -141,7 +141,7 @@ if PCName == "DCCNLPT185"
     c.k.quit = 27;                  % 'Esc' key on this machine
     c.k.continue = 67;              % 'C'   key on this machine 
     c.k.calibrate = 82;             % 'R'   key on this machine
-    c.g.nTrialsInRunMatch = 1;
+    c.g.nTrialsInRunMatch = 18;
 end
 
 
