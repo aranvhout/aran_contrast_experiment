@@ -89,7 +89,7 @@ if g.showIntroScreen
         Screen('Flip', windowID);
         tIntroScreen = GetSecs();
 
-        % Now redraw the stimuli for the next flip
+        % Now redraw the stimuli for the next flip (which happens outside this function call)
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
     else
@@ -102,8 +102,9 @@ if g.showIntroScreen
     if includePT
         while GetSecs < (tIntroScreen + t.introStimWaitTime)
             keyhandler = keyhandler.update();  % handles quit automatically
-            if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(); end
-            WaitSecs(0.05);
+            if keyhandler.downThisFrame(k.calibrate)
+                eyetracker.runCalibration();
+            end
         end
     end
 
@@ -119,7 +120,18 @@ if g.showIntroScreen
     keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
     while true
         keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration();
+        if keyhandler.downThisFrame(k.calibrate)
+            eyetracker.runCalibration();
+
+            % We now have to redraw the stimulus to the screen
+            Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
+            if includePT
+                Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+                Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
+            end
+            msg = ["Press any key to begin", "Waiting for scanner..."];
+            DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
+            Screen('Flip', windowID);
         elseif (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && keyhandler.downThisFrame()); break;
         end
     end
