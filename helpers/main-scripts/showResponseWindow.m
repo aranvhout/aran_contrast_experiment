@@ -24,7 +24,7 @@ function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
     rRect = textRect(rCentre);
 
     % Define text buttons
-    radius = pixPerDeg * 5;
+    radius = dim(2)/100 * 20;
     lCircRect = [lCentre - radius, lCentre + radius];
     rCircRect = [rCentre - radius, rCentre + radius];
     col = [20, 210, 20];
