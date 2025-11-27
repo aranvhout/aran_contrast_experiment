@@ -120,7 +120,7 @@ resp.rt = zeros(nFramesPerBlock, p.nblocks);	%  response time on each block
 % Add text in upper left corner about waiting for trigger
 windowRect = Screen('Rect', v.windowID);
 textY = windowRect(4)/2 + (0.1*windowRect(4));
-DrawFormattedText(v.windowID, char("Waiting for scanner..."), 'center', textY, 255);
+DrawFormattedText(v.windowID, char("Waiting for scanner..."), 'center', textY, 0);
 
 % Draw texture and flip screen
 Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
@@ -158,7 +158,7 @@ for blockN = 1:length(p.stim_seq)
 
             % Flip screen and record time
             flipTimeStamp = Screen('Flip', v.windowID);
-            if n == 1; T.startBlock(blockN) = flipTimeStamp - T.start_time; disp(T.startBlock); end
+            if n == 1; T.startBlock(blockN) = flipTimeStamp - T.start_time; end
             T.start_trial(blockN,n) = flipTimeStamp - T.start_time - T.startBlock(blockN);
 
             
