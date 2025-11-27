@@ -6,11 +6,11 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "prisma";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
-c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "effortExp1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
 c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
@@ -22,7 +22,7 @@ c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the matc
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
-c.g.isEyetracking = false;              % whether to use eyetracking (true/false)
+c.g.isEyetracking = true;              % whether to use eyetracking (true/false)
 c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
@@ -93,7 +93,7 @@ c.s.stimContrast = 0.1;                 % stimulus contrast values (0-1) *LG
 c.s.introStimOrientation = -90;         % orientation of the intro screen hourglass (degrees)
 c.s.introHourglassBrightness = 200;     % brightness of the intro screen hourglass (1-255)
 c.s.introTextYPos = 0.8;                % relative y position of the text from top of screen (0-1)
-c.s.degTextSize = 0.75;                 % default text size (dva)
+c.s.degTextSize = 0.5;                 % default text size (dva)
 c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
 
 % Gabor grating stimulus parameters
