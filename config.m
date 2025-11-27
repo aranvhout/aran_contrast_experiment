@@ -6,11 +6,11 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "bhvLab2";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
-c.g.projectName = "effortExp1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
 c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
@@ -81,7 +81,7 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
-c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level
+c.t.introStimWaitTime = 0.5;            % amount of time before participants can start each run after showing reward level
 
 
 % --- STIMULUS VARIABLES ---
@@ -141,6 +141,7 @@ if PCName == "DCCNLPT185"
     c.k.quit = 27;                  % 'Esc' key on this machine
     c.k.continue = 67;              % 'C'   key on this machine 
     c.k.calibrate = 82;             % 'R'   key on this machine
+    c.g.nTrialsInRunMatch = 1;
 end
 
 

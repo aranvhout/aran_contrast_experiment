@@ -63,6 +63,9 @@ ListenChar(2);
 % Initialise eyetracker if enabled (needs screen to be made)
 eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, pix.ETCalibTargetOffset);
 
+% Initialise keyhandler for responses
+keyhandler = KeyHandler(k.quit);
+
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try
 
@@ -151,7 +154,6 @@ if runType == 3
     % Increment run counts to file each time a run is completed
     ppStruct.nextRun(sesN);
 
-
 %% Handle practice and main threshold runs
 else
     % Initialise performance struct but only populate if in main task
@@ -191,12 +193,11 @@ else
     end
 
     % Regardless of if feedback is drawn, wait for a button press to continue
+    keyhandler = keyhandler.update(true);  % reset keyhandler to prevent holding down button before feedback
     while true
-        [isDown, ~, keys] = getKey();
-        handleQuit(k.quit, keys);
-        if isDown; break; end
-
-        WaitSecs(0.1);
+        keyhandler = keyhandler.update();
+        if keyhandler.downThisFrame(); break; end  % if any key pressed, continue
+        WaitSecs(0.01);
     end
 end
 
