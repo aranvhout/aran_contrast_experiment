@@ -8,13 +8,13 @@ beep off
 close all
 
 % Set participant number and projec name
-ppN = 1;
-projectName = 'luisEasy';
+ppN = 2;
+projectName = 'effortExp1';
 
 % What to save
 saveBehData = true;
-convertToAsc = true;
-writeEyetracking = true;
+convertToAsc = false;
+writeEyetracking = false;
 
 saveGaborImages = false;  % Whether to regenerate and save Gabor images for each trial (can take a while)
 gaborTrials = 1:2;
@@ -22,13 +22,19 @@ gaborTrials = 1:2;
 % Parameters to fetch the data
 rootFolder = 'data';
 baseFolder = 'match';
-behSuffix = 'beh.mat';
+behSuffix = 'practice.mat';
 eyetrackerSuffix = "eyetracking.edf";
 
 saveFolder = 'raw';
 fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
 
-fileHandler = BIDSFilehandler(rootFolder, projectName, baseFolder, behSuffix, ppN);
+fileHandler = BIDSFilehandler( ...
+    rootFolder=rootFolder, ...
+    projectName=projectName, ...
+    taskName=baseFolder, ...
+    defaultSuffix=behSuffix, ...
+    subN=ppN ...
+);
 
 
 %% IF SAVE GABOR IMAGES
@@ -51,8 +57,11 @@ end
 
 %% TRY NEW METHOD OF ACCESSING TABLES
 if saveBehData
+    % TODO automate this based on BIDS\
     pf.print("Saving behavioral data...")
-    filePaths = fileHandler.allPathsInSubject();
+    fileHandler.sesN = 1;
+    fileHandler.runN = 12;
+    filePaths = fileHandler.allPathsInSession();
     nFiles = length(filePaths);
     % Initialise objects and get values as a cell array
     tInfo = cell(1, nFiles);

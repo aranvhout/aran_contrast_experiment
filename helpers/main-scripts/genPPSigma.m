@@ -45,9 +45,6 @@ end
 
 T = joinTables(tInfo);  % Join all tInfo tables into one
 
-
-a= 2
-
 function T = joinTables(data)
 %JOINTABLES joins a set of tables given as a cell array into a single table.
     arguments

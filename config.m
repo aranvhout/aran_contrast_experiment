@@ -23,7 +23,7 @@ c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
 c.g.isEyetracking = false;              % whether to use eyetracking (true/false)
-c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
@@ -31,7 +31,7 @@ c.g.saveDebug = false;                  % whether to save debug data on force qu
 
 % Performance threshold settings
 c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold conditions
-c.g.PTMultipliers = [0.5, 1.7];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
+c.g.PTMultipliers = [0.5, 1.5];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -43,14 +43,14 @@ c.g.displayFont = 'Verdana';            % font used for displaying text
 
 % --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---
 m = jsondecode(fileread("monitors.json")).(monitor);
-c.d.monitorName = string(m.name);                        % long name of the monitor
+c.d.monitorName = string(m.name);                       % long name of the monitor
 c.d.screenNumber = m.screenNumber;                      % screen number of experimental display used by PsychToolbox
 c.d.framerate = m.framerate;                            % screen refresh rate (Hz)
 c.d.screenDimCm = m.dimensionsCM;                       % screen dimensions (cm)
 c.d.screenDimPx = m.dimensionsPIX;                      % screen dimensions (px)
 c.d.screenDistCm = m.distanceCM;                        % distance to screen (cm)
-c.d.acKeyCode = m.acKeyCode;                        % keycode to be used for anticlockwise rotation
-c.d.cwKeyCode = m.cwKeyCode;                        % keycode to be used for clockwise rotation
+c.d.acKeyCode = m.acKeyCode;                            % keycode to be used for anticlockwise rotation
+c.d.cwKeyCode = m.cwKeyCode;                            % keycode to be used for clockwise rotation
 c.d.CLUTFilepath = fullfile(m.CLUTFilepath);            % filepath for the CLUT
 c.d.instrImgFilepath = fullfile(m.instrImgFilepath);    % filepath for the initial instructions image
 
@@ -71,7 +71,9 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
 c.t.durPreFix = 1.5;                    % duration of fixation before experiment starts (s, once per run)
 c.t.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
-c.t.durITI = 1;                         % 4.5 % duration of inter-trial interval (s)
+
+c.t.durITI = 4.5;                       % 4.5 % duration of inter-trial interval (s)
+if ~c.g.inScanner; c.t.durITI = 1; end  % TODO make this more opaque!
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
