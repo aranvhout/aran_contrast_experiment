@@ -22,7 +22,6 @@ c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the matc
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.showInstructions = true;            % whether to show the initial instructions screen in initialiseSession
 c.g.isEyetracking = true;              % whether to use eyetracking (true/false)
 c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
@@ -191,7 +190,6 @@ warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
-warn('showInstructions', true, c.g.showInstructions)
 warn('validScanFrequency', true, ~mod(c.t.durTrial, c.g.scanFrequency))
 
 function warn(fieldName, expected, found)

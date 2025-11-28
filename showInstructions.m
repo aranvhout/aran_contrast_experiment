@@ -14,16 +14,14 @@ c = config();
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try
     % Display the initial instructions image
-    if g.showInstructions
-        img = imread(d.instrImgFilepath);
-        tex = Screen('MakeTexture', d.windowID, img);
-        Screen('DrawTexture', d.windowID, tex, [], Screen('Rect', d.windowID));
-        Screen('Flip', d.windowID);
+    img = imread(d.instrImgFilepath);
+    tex = Screen('MakeTexture', d.windowID, img);
+    Screen('DrawTexture', d.windowID, tex, [], Screen('Rect', d.windowID));
+    Screen('Flip', d.windowID);
 
-        while true
-            [~, ~, key] = getKey();
-            try handleQuit(k.quit, key); catch expError; gracefulQuit(d, [], expError); end
-        end
+    while true
+        [~, ~, key] = getKey();
+        try handleQuit(k.quit, key); catch expError; gracefulQuit(d, [], expError); end
     end
     % Catch errors and gracefully quit
     catch expError

@@ -35,30 +35,7 @@ fileHandler = BIDSFilehandler( ...
 
 
 %% Assign screen settings and load the screen
-KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names on all operating systems
-Screen('Preference', 'DefaultFontName', g.displayFont);
-Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
-Screen('Preference', 'DefaultFontSize', pix.textSize);
-Screen('Preference', 'Verbosity', 2);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
-
-% Open screen
-[d.windowID, d.windowRect] = Screen('OpenWindow', d.screenNumber, g.bgColor);
-
-% Specify alpha blending 'functions' allowing for transparent objects to be superimposed
-Screen('BlendFunction', d.windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
-
-% Set text properties for the screen
-Screen('TextFont', d.windowID, g.displayFont);
-Screen('TextSize', d.windowID, pix.textSize);
-
-% Get gamma-corrected colour lookup table (CLUT) if exists, and load it
-d.hardwareCLUT = Screen('LoadCLUT', d.windowID);
-if ~isnan(d.CLUT); Screen('LoadCLUT', d.windowID, d.CLUT); end
-
-% Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
-% ListenChar doesn't seem to work, not sure
-HideCursor;
-ListenChar(2);
+[d.windowID, d.windowRect, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize);
 
 % Initialise eyetracker if enabled (needs screen to be made)
 eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, pix.ETCalibTargetOffset);
@@ -95,21 +72,6 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, lineContrast);
 [~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [0, 1, 0]);
-
-
-%% Display the initial instructions image
-if g.showInstructions
-    img = imread(d.instrImgFilepath);
-    tex = Screen('MakeTexture', d.windowID, img);
-    Screen('DrawTexture', d.windowID, tex, [], Screen('Rect', d.windowID));
-    Screen('Flip', d.windowID);
-
-    while true
-        [~, ~, key] = getKey();
-        try handleQuit(k.quit, key); catch expError; gracefulQuit(d, eyetracker, expError); end
-        if (isscalar(key) && key == k.continue); break; end
-    end
-end
 
 
 %% Iterate through remaining runs in the session and begin
