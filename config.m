@@ -70,7 +70,7 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t.durPreFix = 1.5;                    % duration of fixation before run starts (s, once per run)
+c.t.durPreFix = 1.5;                    % duration of fixation before run starts (s, once per run, OVERRIDED IN PRISMA)
 c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
 
 c.t.durITI = 4.5;                       % 4.5 % duration of inter-trial interval (s)
@@ -123,14 +123,14 @@ c.k.trigger = 15;                       % Keycode that the scanner sends as a tr
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
 
-% --- APPLY MACHINE-SPECIFIC OVERRIDES ---
-% We also apply overrides based on the ID of the machine that the experiment is being run on
-% We do NOT apply any overrides for Rembrandt (current experimental PC at time of writing) so settings are transparent
-% Currently this is only used for quick tetsting on other PCs, such as Rio's DCCN laptop
-PCName = string(java.net.InetAddress.getLocalHost().getHostName());
+% --- APPLY MONITOR-SPECIFIC OVERRIDES ---
+% Some monitors have associated settings which override the above settings.
+% Handle overrides for prisma scanner
+if monitor == "prisma"
+    c.t.durPreFix = 4.5;
 
-% Handle overrides for Rio DCCN laptop (DCCNLPT185)
-if PCName == "DCCNLPT185"
+% Handle overrides for Rio DCCN laptop (officeRight)
+elseif monitor == "officeRight"
     c.g.skipSync = 2;               % always skip sync tests since timing won't work anyway
     c.t.durStim = 0.5;              % shorten stim duration for faster testing
     c.t.durDelay = 0.5;             % see above

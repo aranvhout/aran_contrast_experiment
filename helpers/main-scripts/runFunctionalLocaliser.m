@@ -7,6 +7,9 @@ arguments
     v.quit (1,1) double
     v.trigger (1,1) = nan
     v.savePath (1,1) string = ""
+
+    v.blockDur (1,1) double = 12         % block duration (s)
+    v.nBlocks (1,1) double =  15         % number of blocks, starting with 'OFF' block
 end
 % Task:
 %   Checkerboard stimulus will be displayed. Press `responseKey` button whenever it flashes off.
@@ -202,8 +205,9 @@ end
 %% Print table giving basic feedback
 probesPerBlock = sum(p.probeIdxs, 1);
 respsPerBlock = sum(diff(resp.rt) == 1);  % how many contiguous blocks of keydown
-disp(table((1:size(resp.rt,2))', probesPerBlock', respsPerBlock', ...
-    'VariableNames', {'Block','NProbes','nResponses'}))
+t = table((1:size(resp.rt,2))', probesPerBlock', respsPerBlock', ...
+    'VariableNames', {'Block','NProbes','nResponses'});
+t = t(t.NProbes > 0, :); disp(t);  % only display rows which had probes (not empty blocks)
 
 end
 
