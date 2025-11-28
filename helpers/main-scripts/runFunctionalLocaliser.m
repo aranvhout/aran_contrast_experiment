@@ -6,16 +6,16 @@ arguments
     v.responseKey (1,1) double
     v.quit (1,1) double
     v.trigger (1,1) = nan
+    v.blockLength (1,1) double
     v.savePath (1,1) string = ""
 end
 % Task:
 %   Checkerboard stimulus will be displayed. Press `responseKey` button whenever it flashes off.
 %
 % Stimulus parameters (hardcoded):
-%   Block length: 12s    
 %   Flicker rate: 10Hz (duration of each frame)
 %   Check size: 1 cpd
-%   Number of blocks: 10
+%   Number of blocks: 15 (8 off, 7 on)
 %   Total duration = ??
 %   Number of distinct 'frames': 10, alternated randomly without replacement (repeated only after all have been presented).
 %
@@ -36,17 +36,17 @@ fixBb = v.stimuli.fix.BB;
 %% DEFINE PARAMETERS
 % Experimental Conditions and Block Times
 % 0 is blank, 1 is stimulus presentation
-p.block_dur = 12;	% duration of each stimulus period (seconds)
-p.stim_seq = [
+p.blockDur = v.blockLength;	% duration of each stimulus period (seconds)
+p.stimSequence = [
     0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
 ];
-p.nblocks = length(p.stim_seq);			% number of blocks per expt
+p.nblocks = length(p.stimSequence);			% number of blocks per expt
 
 % Stimulus Parameters for hemifield Gabor gratings
 % Define the size of the checkerboard elements
 s.numImages = 10;	% number of random check images to make
-s.checksize_cpd = 1;
-s.checksize = round(v.pixelsPerDegree/(2*s.checksize_cpd));
+s.checksizeCpd = 1;
+s.checksize = round(v.pixelsPerDegree/(2*s.checksizeCpd));
 
 % Define stimulus durations
 s.duration = 0.10;		% duration that stimulus is on for each presentation
@@ -54,10 +54,10 @@ s.sizePix = size(gaborMask, 1);     % size of stimulus in pixels (assumed square
 
 
 % when to switch between block types (starting at time 0)
-p.blockStartTimes = [0 p.block_dur * (1:p.nblocks)];	
+p.blockStartTimes = [0 p.blockDur * (1:p.nblocks)];	
 
 % How many frames to show in each block (stimulus presentation)
-nFramesPerBlock = floor(p.block_dur/(s.duration));
+nFramesPerBlock = floor(p.blockDur/(s.duration));
 p.trial_switch_times = [0 (1:nFramesPerBlock)*(s.duration)]; % when to switch between block types (starting at time 0)
 
 % List of images to be shown in each stimulus block
@@ -88,9 +88,9 @@ end
 
 %% START EXPERIMENT
 %Loop through each sequence and initialise the stimuli and probes
-for blockN = 1:length(p.stim_seq)
+for blockN = 1:length(p.stimSequence)
     % Skip no-stim blocks
-    if ~p.stim_seq(blockN); continue; end
+    if ~p.stimSequence(blockN); continue; end
     
     % Populate all frames for this block with idxs corresponding to images
     % Use no replacement so that all images are shown once before any are repeated
@@ -143,9 +143,9 @@ T.start_time = flipTimeStamp;
 
 
 % Iterate through all blocks and display stimuli
-for blockN = 1:length(p.stim_seq)
+for blockN = 1:length(p.stimSequence)
     % If in a stimulus block
-    if p.stim_seq(blockN)
+    if p.stimSequence(blockN)
         for n = 1:nFramesPerBlock
 
             % Draw image if not a probe

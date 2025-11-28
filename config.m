@@ -6,12 +6,11 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "prisma";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
 c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
-
 
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
 c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
@@ -22,8 +21,8 @@ c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.isEyetracking = false;               % whether to use eyetracking (true/false)
-c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
+c.g.isEyetracking = false;              % whether to use eyetracking (true/false)
+c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
@@ -32,6 +31,9 @@ c.g.saveDebug = false;                  % whether to save debug data on force qu
 % Performance threshold settings
 c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold conditions
 c.g.PTMultipliers = [0.5, 1.5];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
+
+% Functional localiser settings
+c.g.funcLocBlockLength = 12;                   % length of a functional localiser block (s)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -70,11 +72,10 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDED WHEN NOT IN SCANNER)
+c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDEN OUT OF SCANNER)
 c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
 
-c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDED WHEN NOT IN SCANNER)
-if ~c.g.inScanner; c.t.durITI = 1; end  % TODO make this more opaque!
+c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
@@ -82,7 +83,8 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
-c.t.introStimWaitTime = 0.5;            % amount of time before participants can start each run after showing reward level
+c.t.introStimWaitTime = 0;              % amount of time before participants can start each run after showing reward level (OVERRIDEN OUT OF SCANNER)
+c.t.feedbackScreenWaitTime = 2;         % amount of time before participants can skip the feedback screen
 
 
 % --- STIMULUS VARIABLES ---
@@ -126,6 +128,7 @@ c.k.continue = 55;                      % Keycode to continue past the instructi
 % --- APPLY OVERRIDES ---
 % We apply specific overrides to the trial time if we're not scanning
 if ~c.g.inScanner
+    c.t.introStimWaitTime = 3;          % scanner will be loading for at least 3 seconds anyway so we don't need this
     c.t.ITI = 1;                        % shorten the ISI time to 1 second
     c.t.durPreFix = 1.5;                % shorten the run prefix time to 1.5s
 end
