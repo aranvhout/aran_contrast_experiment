@@ -33,7 +33,7 @@ c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold co
 c.g.PTMultipliers = [0.5, 1.5];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 % Functional localiser settings
-c.g.funcLocBlockLength = 12;                   % length of a functional localiser block (s)
+c.g.funcLocBlockLength = 12;            % 12 % length of a functional localiser block (s, 180 TRs)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned

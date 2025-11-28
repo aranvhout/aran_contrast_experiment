@@ -204,7 +204,8 @@ probesPerBlock = sum(p.probeIdxs, 1);
 respsPerBlock = sum(diff(resp.rt) == 1);  % how many contiguous blocks of keydown
 t = table((1:size(resp.rt,2))', probesPerBlock', respsPerBlock', ...
     'VariableNames', {'Block','NProbes','nResponses'});
-t = t(t.NProbes > 0, :); disp(t);  % only display rows which had probes (not empty blocks)
+t = t(t.NProbes > 0, :);  % only display rows which had probes (not empty blocks)
+disp(t);
 
 end
 
