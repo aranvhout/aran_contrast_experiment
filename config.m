@@ -39,6 +39,7 @@ c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner p
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
+c.g.consoleVerbosity = 1;               % 'verbosity' for PsychToolbox console entries (0=nothing, 1=errors, 2+=warnings, 3+=info)
 
 
 % --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---

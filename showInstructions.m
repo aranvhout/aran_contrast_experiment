@@ -9,7 +9,7 @@ c = config();
 [g, d, pix, k] = deal(c.g, c.d, c.pix, c.k);
 
 % Assign screen settings and load the screen
-[d.windowID, d.windowRect, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize);
+[d.windowID, d.windowRect, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize, g.consoleVerbosity);
 
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try

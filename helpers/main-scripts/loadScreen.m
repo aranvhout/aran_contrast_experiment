@@ -1,10 +1,11 @@
-function [windowID, windowRect, hardwareCLUT] = loadScreen(screenNumber, CLUT, bgColor, displayFont, textSize)
+function [windowID, windowRect, hardwareCLUT] = loadScreen(screenNumber, CLUT, bgColor, displayFont, textSize, verbosity)
 arguments
     screenNumber (1, 1) {mustBeNonnegative, mustBeInteger}
     CLUT (:, :)
     bgColor (1, 1) {mustBeNonnegative, mustBeInteger}
     displayFont (1, :) char
     textSize (1, 1) {mustBePositive, mustBeInteger}
+    verbosity (1, 1) {mustBeNonnegative, mustBeInteger}
 end
 
 %% Assign screen settings and load the screen
@@ -13,7 +14,7 @@ KbName('UnifyKeyNames'); % Provide a consistent mapping of keyCodes to key names
 Screen('Preference', 'DefaultFontName', displayFont);
 Screen('Preference', 'DefaultFontSize', textSize);
 Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
-Screen('Preference', 'Verbosity', 2);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
+Screen('Preference', 'Verbosity', verbosity);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
 
 % Open screen
 [windowID, windowRect] = Screen('OpenWindow', screenNumber, bgColor);
