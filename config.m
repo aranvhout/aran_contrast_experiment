@@ -18,13 +18,13 @@ c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                     
 c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 18;            % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.isEyetracking = true;              % whether to use eyetracking (true/false)
+c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
 c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
-c.g.showIntroScreen = true;             % whether to show intro screen before experiment starts (true/false)
+c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
@@ -69,8 +69,8 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t.durPreFix = 1.5;                    % duration of fixation before experiment starts (s, once per run)
-c.t.durPostFix = 0;                     % duration of fixation after experiment ends (s, once per run)
+c.t.durPreFix = 1.5;                    % duration of fixation before run starts (s, once per run)
+c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
 
 c.t.durITI = 4.5;                       % 4.5 % duration of inter-trial interval (s)
 if ~c.g.inScanner; c.t.durITI = 1; end  % TODO make this more opaque!
@@ -141,7 +141,6 @@ if PCName == "DCCNLPT185"
     c.k.quit = 27;                  % 'Esc' key on this machine
     c.k.continue = 67;              % 'C'   key on this machine 
     c.k.calibrate = 82;             % 'R'   key on this machine
-    c.g.nTrialsInRunMatch = 18;
 end
 
 

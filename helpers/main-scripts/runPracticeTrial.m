@@ -30,7 +30,7 @@ if showIntro
     Screen('Flip', windowID);
 
     % Now we draw the rest of the intro screen
-    DrawFormattedText(windowID, 'Press any key to begin', 'center', textY, 0);
+    DrawFormattedText(windowID, 'Press a response key to begin', 'center', textY, 0);
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     Screen('Flip', windowID);
 
@@ -38,7 +38,7 @@ if showIntro
     keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
     while true
         keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if keyhandler.downThisFrame(); break; end
+        if (keyhandler.downThisFrame(k.anticlockwise) || keyhandler.downThisFrame(k.clockwise)); break; end
     end
 end
 sessionStart = GetSecs();
@@ -143,14 +143,14 @@ WaitSecs(0.5);
 Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, tr.respOrientation);
 Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation);
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-DrawFormattedText(windowID, 'Press "c" to begin the main task\nAny other key to keep practicing', 'center', feedbackY, 0);
+DrawFormattedText(windowID, 'Press "c" to begin the main task\nResponse key to keep practicing', 'center', feedbackY, 0);
 Screen('Flip', windowID);
 
 keyhandler = keyhandler.update(true);
 while true
     keyhandler = keyhandler.update(); % Reset so we need a new keypress
     if keyhandler.downThisFrame(k.continue); continuePractice = false; return; end
-    if keyhandler.downThisFrame(); return; end
+    if (keyhandler.downThisFrame(k.anticlockwise) || keyhandler.downThisFrame(k.clockwise)); return; end
 end
 
 

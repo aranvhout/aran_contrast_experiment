@@ -122,8 +122,8 @@ else
     PTStruct = struct();
     if runType == 2  % for main runs
         if ~isfield(ppStruct.data, "sigmaResponse")
-            warning('No sigmaResponse value found in participant data. Setting to default value of 5.');
-            sigmaResponse = 5; % default value
+            warning('No sigmaResponse value found in participant data. Stopping experiment.');
+            return
         else; sigmaResponse = ppStruct.data.sigmaResponse;
         end
 
@@ -150,7 +150,7 @@ else
 
         % Try drawing the texture again but with a press button to continue text
         Screen('DrawTexture', d.windowID, offscreenWin);
-        DrawFormattedText(d.windowID, char("Press any key to continue"), 'center', 0.8*d.windowRect(4), 0);
+        DrawFormattedText(d.windowID, char("Press a response button to continue"), 'center', 0.8*d.windowRect(4), 0);
         Screen('Flip', d.windowID);
     end
 
@@ -158,7 +158,7 @@ else
     keyhandler = keyhandler.update(true);  % reset keyhandler to prevent holding down button before feedback
     while true
         keyhandler = keyhandler.update();
-        if keyhandler.downThisFrame(); break; end  % if any key pressed, continue
+        if (keyhandler.downThisFrame(k.anticlockwise) || keyhandler.downThisFrame(k.clockwise)); break; end  % if response keys pressed, continue
         WaitSecs(0.01);
     end
 end

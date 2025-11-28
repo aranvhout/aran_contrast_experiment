@@ -28,7 +28,7 @@ Screen('BlendFunction', windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');
 
 % Get gamma-corrected colour lookup table (CLUT) if exists, and load it
 hardwareCLUT = Screen('LoadCLUT', windowID);
-if ~isnan(CLUT) && ~isempty(CLUT); Screen('LoadCLUT', windowID, CLUT); end
+if ~isscalar(CLUT); Screen('LoadCLUT', windowID, CLUT); end
 
 % Hide cursor and turn off keyboard input to the MATLAB console (not anything else)
 % ListenChar doesn't seem to work, not sure
