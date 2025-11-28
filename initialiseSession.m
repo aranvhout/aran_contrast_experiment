@@ -96,7 +96,7 @@ runType = ppStruct.data.protocol{sesN}(runN);  % get the type of run to be perfo
 % Print type of run before it begins
 runTypes = ["Practice run", "Threshold run", "Functional localiser"];
 fprintf("\nStarting run %d: %s.", fileHandler.runN, runTypes(runType));
-fprintf("\nPress 'R' to calibrate eyetracker.\n")
+if g.isEyetracking; fprintf("\nPress 'R' to calibrate eyetracker.\n"); end
 
 % Update the filehandler suffix based on the type of run
 % This allows the files to save correctly and the feedback to only use the same type of run (practice or main)

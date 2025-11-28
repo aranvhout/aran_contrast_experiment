@@ -6,7 +6,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "prisma";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
@@ -22,7 +22,7 @@ c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
+c.g.isEyetracking = false;               % whether to use eyetracking (true/false)
 c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
@@ -70,10 +70,10 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t.durPreFix = 1.5;                    % duration of fixation before run starts (s, once per run, OVERRIDED IN PRISMA)
+c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDED WHEN NOT IN SCANNER)
 c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
 
-c.t.durITI = 4.5;                       % 4.5 % duration of inter-trial interval (s)
+c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDED WHEN NOT IN SCANNER)
 if ~c.g.inScanner; c.t.durITI = 1; end  % TODO make this more opaque!
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
@@ -94,11 +94,11 @@ c.s.stimContrast = 0.1;                 % stimulus contrast values (0-1) *LG
 c.s.introStimOrientation = -90;         % orientation of the intro screen hourglass (degrees)
 c.s.introHourglassBrightness = 200;     % brightness of the intro screen hourglass (1-255)
 c.s.introTextYPos = 0.8;                % relative y position of the text from top of screen (0-1)
-c.s.degTextSize = 0.5;                 % default text size (dva)
+c.s.degTextSize = 0.5;                  % default text size (dva)
 c.s.ETCalibTargetOffset = 3;            % offset of the eyetracker calibration targets from the center (dva)
 
 % Gabor grating stimulus parameters
-c.s.stimSpatialFrequency = 1;         % spatial frequency (cycles per dva - put in pix for easier access) *LG
+c.s.stimSpatialFrequency = 1;           % spatial frequency (cycles per dva - put in pix for easier access) *LG
 c.s.stimOuterRad = 7.5;                 % outer radius (dva) *LG
 c.s.stimInnerRad = 1.5;                 % inner radius (dva) *LG
 c.s.stimFadeRange = 1;                  % 0.5 *LG % range over which stimulus contrast decreases linearly (dva)
@@ -123,25 +123,29 @@ c.k.trigger = 15;                       % Keycode that the scanner sends as a tr
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
 
-% --- APPLY MONITOR-SPECIFIC OVERRIDES ---
-% Some monitors have associated settings which override the above settings.
-% Handle overrides for prisma scanner
-if monitor == "prisma"
-    c.t.durPreFix = 4.5;
+% --- APPLY OVERRIDES ---
+% We apply specific overrides to the trial time if we're not scanning
+if ~c.g.inScanner
+    c.t.ITI = 1;                        % shorten the ISI time to 1 second
+    c.t.durPreFix = 1.5;                % shorten the run prefix time to 1.5s
+end
 
-% Handle overrides for Rio DCCN laptop (officeRight)
-elseif monitor == "officeRight"
-    c.g.skipSync = 2;               % always skip sync tests since timing won't work anyway
-    c.t.durStim = 0.5;              % shorten stim duration for faster testing
-    c.t.durDelay = 0.5;             % see above
-    c.t.durResp = 2;                % see above
-    c.t.durITI = 0.5;               % see above
-    c.g.isEyetracking = false;      % no eyetracking on DCCN laptop
-    c.k.trigger = 32;               % trigger is spacebar on this machine when testing scanner version of exp
-    c.g.scanFrequency = 0.1;        % set TR to 0.1s for faster testing
-    c.k.quit = 27;                  % 'Esc' key on this machine
-    c.k.continue = 67;              % 'C'   key on this machine 
-    c.k.calibrate = 82;             % 'R'   key on this machine
+% Handle overrides for Rio DCCN laptop (officeRight) - used when testing
+PCName = string(java.net.InetAddress.getLocalHost().getHostName());
+if PCName == "DCCNLPT185"
+    c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
+    c.t.durStim = 0.5;                  % shorten stim duration for faster testing
+    c.t.durDelay = 0.5;                 % see above
+    c.t.durResp = 2;                    % see above
+    c.t.durITI = 0.5;                   % see above
+    c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
+    c.k.trigger = 32;                   % trigger is spacebar on this machine when testing scanner version of exp
+    c.g.scanFrequency = 0.1;            % set TR to 0.1s for faster testing
+    c.k.quit = 27;                      % 'Esc' key on this machine
+    c.k.continue = 67;                  % 'C'   key on this machine 
+    c.k.calibrate = 82;                 % 'R'   key on this machine
+    c.k.anticlockwise = 37;
+    c.k.clockwise = 39;
 end
 
 
