@@ -124,9 +124,19 @@ function endRun(obj, filepath)
     fprintf('Eyelink data retrieved successfully.\n');
 end
 
-function obj = runCalibration(obj)
+function obj = runCalibration(obj, windowID)
     if ~obj.isEyetracking; return; end
-    EyelinkDoTrackerSetup(obj.eyelink)
+
+    % First we save the current screen so we can redraw it after calibration 
+    tmpTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));
+    
+    % Handle the actual calibration
+    EyelinkDoTrackerSetup(obj.eyelink);
+
+    % After doing the setup, we have to redraw the original screen
+    Screen('DrawTexture', windowID, tmpTexture)
+    Screen('Flip', windowID);
+    Screen('Close', tmpTexture);  % close texture since we don't need
 end
 
 

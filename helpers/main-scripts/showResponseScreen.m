@@ -1,4 +1,4 @@
-function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, quitKey)
+function showResponseScreen(windowID, pixPerDeg, continueKey, yesKey, noKey, quitKey)
     %% Initialise keyhandler
     keyhandler = KeyHandler(quitKey);
 
@@ -30,8 +30,7 @@ function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
     col = [20, 210, 20];
 
     % Define reverse softmax fade function
-    %TODO mess around with steepness
-    fadeMidpoint = 0.5; fadeSteepness = 3;
+    fadeMidpoint = 1; fadeSteepness = 3;
     reverseSoftmax = @(t) 1 ./ (1 + exp(fadeSteepness * (t - fadeMidpoint)));
 
 
@@ -43,15 +42,15 @@ function showResponseWindow(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
         % Update key handler
         keyhandler = keyhandler.update();
 
-        if isKey(keyhandler.keys, noKey)
-            if keyhandler.keys(noKey).thisFrame; response=0; end
-            recentPressTime = GetSecs;
-        elseif isKey(keyhandler.keys, yesKey)
-            if keyhandler.keys(yesKey).thisFrame; response=1; end
-            recentPressTime = GetSecs;
-        elseif isKey(keyhandler.keys, continueKey) && keyhandler.keys(continueKey).thisFrame
-            return;
-        end
+        % Change response if new key down this frame
+        if isKey(keyhandler.keys, noKey) && keyhandler.keys(noKey).thisFrame; response = 0;
+        elseif isKey(keyhandler.keys, yesKey) && keyhandler.keys(yesKey).thisFrame; response = 1; end
+        
+        % Update time if key held down
+        if (response==0 && isKey(keyhandler.keys, noKey)) || (response==1 && isKey(keyhandler.keys, yesKey)); recentPressTime = GetSecs; end
+        
+        % Handle continue
+        if isKey(keyhandler.keys, continueKey) && keyhandler.keys(continueKey).thisFrame; return; end
 
         % Redraw text
         DrawFormattedText(windowID, topText, 'center', topY, 0);

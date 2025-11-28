@@ -7,9 +7,6 @@ arguments
     v.quit (1,1) double
     v.trigger (1,1) = nan
     v.savePath (1,1) string = ""
-
-    v.blockDur (1,1) double = 12         % block duration (s)
-    v.nBlocks (1,1) double =  15         % number of blocks, starting with 'OFF' block
 end
 % Task:
 %   Checkerboard stimulus will be displayed. Press `responseKey` button whenever it flashes off.

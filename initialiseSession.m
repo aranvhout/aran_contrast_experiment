@@ -147,7 +147,7 @@ else
         Screen('Flip', d.windowID);
 
         % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
-        WaitSecs(t.introStimWaitTime);
+        WaitSecs(t.feedbackScreenWaitTime);
 
         % Try drawing the texture again but with a press button to continue text
         Screen('DrawTexture', d.windowID, offscreenWin);
@@ -166,7 +166,7 @@ end
 
 
 %% Get YES/NO response screen if in scanner
-if g.inScanner; showResponseWindow(d.windowID, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit); end
+if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit); end
 
 
 end

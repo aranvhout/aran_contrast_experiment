@@ -68,75 +68,54 @@ tInfo.pointAwarded = zeros(nT, 1);                  % points awarded based on pe
 
 
 %% Display initial experiment screen
-% First, if skipping the screen entirely, just record experiment start time
 if g.showIntroScreen
+    % Initial flip
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
 
-    % If we are going to show the intro stimulus, then we need to create all the extra textures for it
+    % If in main trials, prepare hourglass screen textures and initial wait
     if includePT
-        % Define hourglass textures
+        % Prepare hourglass screen textures and flip
         [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
-        % textY = hgBb(4) + (0.05 * d.windowRect(4));
-
-        % Draw textures to the screen
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
+
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
-        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
-
-        % Flip initial screenso participants can see and redraw
         Screen('Flip', windowID);
-        tIntroScreen = GetSecs();
 
-        % Now redraw the stimuli for the next flip (which happens outside this function call)
-        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
-    else
+        % Wait for initial introStimWaitTIme 
         tIntroScreen = GetSecs();
-    end
-
-    % Handle initial wait to show thresholds, but allow quits and eyetracker calibration
-    keyhandler = keyhandler.update(true);
-    if includePT
+        keyhandler = keyhandler.update(true);
         while GetSecs < (tIntroScreen + t.introStimWaitTime)
             keyhandler = keyhandler.update();  % handles quit automatically
-            if keyhandler.downThisFrame(k.calibrate)
-                eyetracker.runCalibration();
-            end
+            if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
         end
-    end
+    end    
 
-    % Now we draw the rest of the intro screen
-    % Set text y-coordinate to just below bottom of hourglass
+    % After (optional) initial wait, we redraw prev screen and add text
+    prevTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));  % Save reference to the hourglass screen to redraw after initial wait period
+    Screen('DrawTexture', windowID, prevTexture);
+
+    % Render text to screen
     textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
     msg = ["Press any key to begin", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
-    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+
     Screen('Flip', windowID);
 
+    
     % Handle second wait until trigger
     keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
     while true
         keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if keyhandler.downThisFrame(k.calibrate)
-            eyetracker.runCalibration();
-
-            % We now have to redraw the stimulus to the screen
-            Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
-            if includePT
-                Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-                Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
-            end
-            msg = ["Press any key to begin", "Waiting for scanner..."];
-            DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
-            Screen('Flip', windowID);
-        elseif (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && keyhandler.downThisFrame()); break;
-        end
+        if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && keyhandler.downThisFrame()); break; end
+        if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
     end
 end
 sessionStart = GetSecs;
 
-% Flip the initial fixation screen (displays once per run)
+
+%% Flip the start of run fixation (displays once per run)
 eyetracker = eyetracker.startRun(fileHandler.runN);
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 Screen('Flip', windowID);

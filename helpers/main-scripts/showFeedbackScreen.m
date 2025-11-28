@@ -90,7 +90,7 @@ try
         if ~isempty(keyhandler.keys); break; end
     end
 
-    showResponseWindow(d.windowID, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit);
+    showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.anticlockwise, k.clockwise, k.quit);
     
 catch feedbackError; gracefulQuit(d, [], feedbackError);
 end
