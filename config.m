@@ -6,7 +6,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "bhvLab2";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
@@ -21,8 +21,8 @@ c.g.nTrialsInRunMatch = 3;            % 18 number of trials per run in the match
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.isEyetracking = false;              % whether to use eyetracking (true/false)
-c.g.inScanner = true;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.isEyetracking = true;              % whether to use eyetracking (true/false)
+c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)

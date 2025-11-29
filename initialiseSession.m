@@ -152,7 +152,7 @@ else
 
         % Try drawing the texture again but with a press button to continue text
         Screen('DrawTexture', d.windowID, offscreenWin);
-        DrawFormattedText(d.windowID, char("Press a response button to continue"), 'center', 0.8*d.windowRect(4), 0);
+        DrawFormattedText(d.windowID, char("Press a response key to continue"), 'center', 0.8*d.windowRect(4), 0);
         Screen('Flip', d.windowID);
     end
 

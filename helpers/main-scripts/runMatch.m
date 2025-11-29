@@ -98,7 +98,7 @@ if g.showIntroScreen
 
     % Render text to screen
     textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
-    msg = ["Press any key to begin", "Waiting for scanner..."];
+    msg = ["Press a response key to continue", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
 
     Screen('Flip', windowID);
@@ -108,8 +108,8 @@ if g.showIntroScreen
     keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
     while true
         keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && keyhandler.downThisFrame()); break; end
         if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
+        if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && (keyhandler.downThisFrame(k.clockwise) || keyhandler.downThisFrame(k.anticlockwise))); break; end
     end
 end
 sessionStart = GetSecs;
