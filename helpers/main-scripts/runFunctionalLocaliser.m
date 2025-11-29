@@ -40,7 +40,7 @@ fixBb = v.stimuli.fix.BB;
 p.blockDur = v.blockLength;	% duration of each stimulus period (seconds)
 
 % start and end with off block, alternate on and off blocks inbetween
-p.stimSequence = [repmat([0 1], 1, v.nOnBlocks) 0];
+p.stimSequence = [0 repmat([1 0], 1, v.nOnBlocks)];  % TODO replace initial 0
 p.nblocks = length(p.stimSequence);			% number of blocks per expt
 
 % Stimulus Parameters for hemifield Gabor gratings
@@ -99,10 +99,17 @@ for blockN = 1:length(p.stimSequence)
 	nSets = ceil(nFramesPerBlock / s.numImages);  % number of sets of stimuli
 
     % Iterate through each set of unique images, shuffle and append
+    prevLastIdx = 0;  % initialise previous final index to make sure frames can't be played twice at the same time
 	for setN = 1:nSets
 		setIdxs = (setN-1)*(s.numImages) + 1 : (setN*s.numImages);
 		[~, ord] = sort(rand(1,s.numImages));
-		randlist(setIdxs,:) = framesList(ord, :);
+
+        % if our first idx is the same as our previous idxs, we flip the whole set to prevent same stim on consecutive frames
+        if ord(1) == prevLastIdx; ord = fliplr(ord); end
+        prevLastIdx = ord(end);
+
+        % Populate the list of frames
+		randlist(setIdxs,:) = ord;
 	end
     p.frameIdxs(:, blockN) = randlist;
     
@@ -150,9 +157,7 @@ for blockN = 1:length(p.stimSequence)
         for n = 1:nFramesPerBlock
 
             % Draw image if not a probe
-            if ~p.probeIdxs(n,blockN)
-                Screen('DrawTexture', v.windowID, p.frameIdxs(n, blockN));
-            end
+            if ~p.probeIdxs(n,blockN); Screen('DrawTexture', v.windowID, framesList(p.frameIdxs(n, blockN))); end
 
             % Draw fixation
             Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
