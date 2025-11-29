@@ -29,13 +29,11 @@ keyhandler = KeyHandler(k.quit);
 rHandler = ResponseHandler(runID, g.nResponseRows, k, k.anticlockwise, k.clockwise); responseTable = table();
     
 % Initialise errors struct (ms for all values except flipMissCount)
-% TODO improve the errors struct
 errors = table();
 errors.runID = runID;
-errors.flipMissCount = 0;
+errors.nMissedFlips = 0;
 errors.stimOnsetMisses = nan;
 errors.stimOffsetMisses = nan;
-errors.avgStimLength = nan;
 errors.avgStimLengthError = nan;
 
 
@@ -55,8 +53,10 @@ tInfo.performanceThresholdCond = repmat(PT.name, nT, 1); % Performance threshold
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
 tInfo.stimPhase = 2*pi * rand(nT, 1);               % Gabor phases
 tInfo.stimContrast = repmat(s.stimContrast, nT, 1);
-tInfo.stimOnsetErrors = NaN(nT, 1);
-tInfo.stimOffsetErrors = NaN(nT, 1);
+
+% Timing error variables
+tInfo.stimOnsetError = NaN(nT, 1);
+tInfo.stimOffsetError = NaN(nT, 1);
 tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentation time
 
 % Response variables
@@ -169,11 +169,11 @@ for tIdx = 1 : nT
 
         if firstFlip
             stimOnsetTime = Screen('Flip', windowID, tr.trialOnset);
-            absStimFrametimes = stimOnsetTime + relStimFrametimes;
+            absStimFrametimes = stimOnsetTime + relStimFrametimes;  % SUBTRACT HALF THE FRAME TO TRY TO PREVENT ERRORS
             eyetracker.sendMessage('STIMULUS-START', tIdx); % Send message to eyetracker
             firstFlip = false;
         else
-            Screen('Flip', windowID, absStimFrametimes(frameIdx));
+            Screen('Flip', windowID, absStimFrametimes(frameIdx) - (0.5/d.framerate)); % Flip half way into the frame to prevent errors
         end
     end
     Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
@@ -188,8 +188,8 @@ for tIdx = 1 : nT
     eyetracker.sendMessage('STIMULUS-END', tIdx);
 
     % Compute actual stimulus length and stimulus errors
-    tInfo.stimOnsetErrors(tIdx) = stimOnsetTime - tr.trialOnset;
-    tInfo.stimOffsetErrors(tIdx) = stimOffsetTime - absStimFrametimes(end);
+    tInfo.stimOnsetError(tIdx) = stimOnsetTime - tr.trialOnset;
+    tInfo.stimOffsetError(tIdx) = stimOffsetTime - absStimFrametimes(end);
     tInfo.truePresentationT(tIdx) = stimOffsetTime - stimOnsetTime;
 
 
@@ -212,7 +212,7 @@ for tIdx = 1 : nT
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
         tPreviousFlip = Screen('Flip', windowID);
-        if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.flipMissCount = errors.flipMissCount + 1; end
+        if (tPreviousFlip - tNextFlip) >= 1/d.framerate; errors.nMissedFlips = errors.nMissedFlips + 1; end
     end
     eyetracker.sendMessage('RESPONSE-END', tIdx); % Send message to eyetracker
         
@@ -235,12 +235,10 @@ end
 
 %% Calculate timing errors
 % Calculate errors in the timing of the stimulus onsets and offsets (when gap between frames was longer than frame time)
-errors.stimOnsetMisses = sum(tInfo.stimOnsetErrors(:) > 1/d.framerate); 
-errors.stimOffsetMisses = sum(tInfo.stimOffsetErrors(:) > 1/d.framerate); 
-errors.avgStimLength = mean(tInfo.truePresentationT(:)) * 1000;  % in ms
-errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;  % with respect to requested stimulus length
-
-fprintf(['\nBy my own estimate, Screen(''Flip'') missed the requested screen retrace ', num2str(errors.flipMissCount), ' times during the response windows.\nStimulus on- and offsets were missed a total of ', num2str(errors.stimOnsetMisses), ' and ', num2str(errors.stimOffsetMisses), ' times, respectively.\nOn average, the time actually spent on screen by the stimulus was ', num2str(errors.avgStimLength, '%2.2f'), ' ms. The average error was ', num2str(errors.avgStimLengthError, '%3.2f'), ' ms.\n\n']);
+errors.stimOnsetMisses = sum(tInfo.stimOnsetError(:) > 1/d.framerate); 
+errors.stimOffsetMisses = sum(tInfo.stimOffsetError(:) > 1/d.framerate); 
+errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;
+disp(errors);
 
 
 %% Save data
