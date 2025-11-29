@@ -17,25 +17,25 @@ c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                     
 c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 1;            % 18 number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 3;            % 18 number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.isEyetracking = false;              % whether to use eyetracking (true/false)
-c.g.inScanner = false;                  % whether the experiment is run in the fMRI scanner (true/false)
+c.g.inScanner = true;                  % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.skipRunIncrement = true;            % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
+c.g.skipRunIncrement = false;           % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
 
 % Performance threshold settings
 c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold conditions
 c.g.PTMultipliers = [0.5, 1.5];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 % Functional localiser settings
-c.g.funcLocBlockLength = 1;            % 12 % length of a functional localiser block (s, 180 TRs)
-c.g.funcLocNOnBlocks = 1;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
+c.g.funcLocBlockLength = 12;            % 12 % length of a functional localiser block (s, should be 180 TRs)
+c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -140,6 +140,7 @@ PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if PCName == "DCCNLPT185"
     c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
     c.t.durStim = 0.5;                  % shorten stim duration for faster testing
+    c.t.durPreFix = 1;                  % see above
     c.t.durDelay = 0.5;                 % see above
     c.t.durResp = 2;                    % see above
     c.t.durITI = 0.5;                   % see above
