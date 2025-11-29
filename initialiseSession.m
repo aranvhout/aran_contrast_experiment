@@ -117,7 +117,7 @@ if runType == 3
     );
 
     % Increment run counts to file each time a run is completed
-    ppStruct.nextRun(sesN);
+    if ~g.skipRunIncrement; ppStruct = ppStruct.nextRun(sesN); end
 
 %% Handle practice and main threshold runs
 else
@@ -139,10 +139,7 @@ else
     runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct);
 
     % Immediately increment the run count to file
-    if ~g.skipRunIncrement
-        ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;
-        ppStruct.write();
-    end
+    if ~g.skipRunIncrement; ppStruct = ppStruct.nextRun(sesN); end
 
     % Render feedback to the screen
     if g.showFeedbackScreen
