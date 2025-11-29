@@ -27,13 +27,15 @@ c.g.showIntroScreen = true;             % whether to show intro screen before ru
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
+c.g.skipRunIncrement = true;            % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
 
 % Performance threshold settings
 c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold conditions
 c.g.PTMultipliers = [0.5, 1.5];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
 
 % Functional localiser settings
-c.g.funcLocBlockLength = 12;            % 12 % length of a functional localiser block (s, 180 TRs)
+c.g.funcLocBlockLength = 1;            % 12 % length of a functional localiser block (s, 180 TRs)
+c.g.funcLocNOnBlocks = 1;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -188,7 +190,7 @@ c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % O
 % Warnings are manually given in the console if certain conditions are not met, i.e. if a variable is not set to the 'right' number
 % This can be a nice 'sanity check' in the console as when testing for real, no warnings should activate
 fprintf(newline);
-warn('projectName', 'exp1Pilot', c.g.projectName)
+warn('projectName', 'effortExp1', c.g.projectName)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('eyetracking', true, c.g.isEyetracking)
@@ -198,6 +200,7 @@ warn('saveData', true, c.g.saveData)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 warn('validScanFrequency', true, ~mod(c.t.durTrial, c.g.scanFrequency))
+warn('skipRunIncrement', false, c.g.skipRunIncrement)
 
 function warn(fieldName, expected, found)
     if found == expected; return; end

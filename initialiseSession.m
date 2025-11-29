@@ -112,6 +112,7 @@ if runType == 3
         quit = k.quit, ...
         trigger = k.trigger, ...
         blockLength = g.funcLocBlockLength, ...
+        nOnBlocks = g.funcLocNOnBlocks, ...
         savePath = fileHandler.genPath() ...
     );
 
@@ -138,8 +139,10 @@ else
     runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct);
 
     % Immediately increment the run count to file
-    ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;
-    ppStruct.write();
+    if ~g.skipRunIncrement
+        ppStruct.data.runCounts(sesN) = ppStruct.data.runCounts(sesN) + 1;
+        ppStruct.write();
+    end
 
     % Render feedback to the screen
     if g.showFeedbackScreen

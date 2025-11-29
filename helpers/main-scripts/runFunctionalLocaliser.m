@@ -7,6 +7,7 @@ arguments
     v.quit (1,1) double
     v.trigger (1,1) = nan
     v.blockLength (1,1) double
+    v.nOnBlocks (1,1) double
     v.savePath (1,1) string = ""
 end
 % Task:
@@ -37,9 +38,9 @@ fixBb = v.stimuli.fix.BB;
 % Experimental Conditions and Block Times
 % 0 is blank, 1 is stimulus presentation
 p.blockDur = v.blockLength;	% duration of each stimulus period (seconds)
-p.stimSequence = [
-    0 1 0 1 0 1 0 1 0 1 0 1 0 1 0;
-];
+
+% start and end with off block, alternate on and off blocks inbetween
+p.stimSequence = [repmat([0 1], 1, v.nOnBlocks) 0];
 p.nblocks = length(p.stimSequence);			% number of blocks per expt
 
 % Stimulus Parameters for hemifield Gabor gratings
