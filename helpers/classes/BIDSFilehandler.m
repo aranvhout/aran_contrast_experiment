@@ -42,7 +42,7 @@ methods
         paths = strings(1, obj.runN);
         for i = 1:obj.runN
             path = obj.genPath(runN=i);
-            if ~exist(path, 'file'); warning('Data for previous run %.1f not found', i); continue; end
+            if ~exist(path, 'file'); continue; end  % UNUSED: warning('Data for previous run %.1f not found', i);
             paths(i) = path;
         end
         paths = paths(~cellfun('isempty', paths));
