@@ -46,9 +46,7 @@ TR = g.scanFrequency;               %Duration in s of 1 TR (most other times are
 
 % Stimulus parameters
 S.nCycles = 1;                          % number of cycles in a run
-S.onTime = 2;                          % in TRs
-S.offTime = 0;                          % in TRs
-S.cycleTime = S.onTime + S.offTime;     % in TRs
+S.cycleTime = 2;                          % in TRs
 
 switch Parameters.Stimulus
     case 'Polar'
@@ -147,9 +145,7 @@ SessDur = S.cycleTime * S.nCycles * TR; %Session Duration in Seconds
 SessEnd = SessStart + SessDur;
 
 % Stimulus script (we have ON and OFF periods)
-StimulusOnsetTimes = SessStart + (0:S.cycleTime*TR:SessDur);
-StimulusOffsetTimes = SessStart + (S.onTime*TR:...
-    S.cycleTime*TR:S.cycleTime*TR*S.nCycles);
+cycleOnsetTimes = SessStart + (0:S.cycleTime*TR:SessDur);
 
 % RSVP script & timing stuff:
 LetterOnsetTimes = SessStart + (L.initialDelay:L.duration+L.interval:...
@@ -160,7 +156,6 @@ LetterOffsetTimes = LetterOnsetTimes + L.duration;
 totalNFrames = SessDur * d.framerate;
 frameInfo = table();
 frameInfo.flipTime = nan(totalNFrames, 1);
-frameInfo.stim_on = nan(totalNFrames, 1);
 frameInfo.CurrPos = nan(totalNFrames, 1);
 frameInfo.checker_contrast_idx = nan(totalNFrames, 1);
 
@@ -203,8 +198,8 @@ Behaviour.Response = zeros(length(letterIdxs), 1);
 % occurs as shortly after the requested onset of the first stimulation
 % period as possible.
 
-NextFlip = StimulusOnsetTimes(1);
-stimperiod_idx = 0;
+NextFlip = cycleOnsetTimes(1);
+cycleIdx = 0;
 letter_idx = 0;
 HasResponded = false;
 
@@ -215,9 +210,9 @@ while NextFlip < SessEnd
     cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
             
     %%%%%%%%%%%%%%%%%%%%%%%%% DYNAMICS %%%%%%%%%%%%%%%%%%%%%%%%%
-    if stimperiod_idx < length(StimulusOnsetTimes) %Only attempt to update the index if the current isn't the last       
-        if NextFlip >= StimulusOnsetTimes(stimperiod_idx+1) 
-            stimperiod_idx = stimperiod_idx + 1; %If we are in the ON time of the next stimulus period, update the period idx 
+    if cycleIdx < length(cycleOnsetTimes) %Only attempt to update the index if the current isn't the last       
+        if NextFlip >= cycleOnsetTimes(cycleIdx+1) 
+            cycleIdx = cycleIdx + 1; %If we are in the ON time of the next stimulus period, update the period idx 
         end 
     end
 
@@ -247,46 +242,34 @@ while NextFlip < SessEnd
     
     
     %%%%%%%%%%%%%%%%%%%%% UPDATE APERTURE %%%%%%%%%%%%%%%%%%%%%%       
-    if NextFlip >= StimulusOnsetTimes(stimperiod_idx) && NextFlip < StimulusOffsetTimes(stimperiod_idx)
-        %We only need to do this computation when we are in an ON period
-        cf.stim_on = true;
-        
-        if ~strcmp(Parameters.Stimulus, 'Bar')
-            Screen('Fillrect', AppTexture, g.bgColor);
+    Screen('Fillrect', AppTexture, g.bgColor);
 
-            if strcmpi(Parameters.Aperture, 'Ring')
-                Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect)); %Outer circle
-                Screen('FillOval', AppTexture, [g.bgColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect)); %Inner circle
-                % Wrapping around?
-                WrapAround = CurrScale+Parameters.Aperture_Width-StimRect(4); %This is the "excess radius" which is spilling off the screen
-                if WrapAround < 0
-                    WrapAround = 0;
-                end
-                Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(WrapAround,1,2)], d.windowRect));
-            elseif strcmpi(Parameters.Aperture, 'Wedge')
-                Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), CurrAngle, Parameters.Aperture_Width); %Wedge
-                CutOutDiam = fixDiamPix+elDiam; %Diameter in pixels
-                CutOutRect = [0 0 CutOutDiam CutOutDiam];
-                Screen('FillArc', AppTexture, [127 127 127], CenterRect(CutOutRect, d.windowRect), 0, 360); %Cutout around fixation
-            end
+    if strcmpi(Parameters.Aperture, 'Ring')
+        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect)); %Outer circle
+        Screen('FillOval', AppTexture, [g.bgColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect)); %Inner circle
+        % Wrapping around?
+        WrapAround = CurrScale+Parameters.Aperture_Width-StimRect(4); %This is the "excess radius" which is spilling off the screen
+        if WrapAround < 0
+            WrapAround = 0;
         end
-    else
-        cf.stim_on = false;
+        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(WrapAround,1,2)], d.windowRect));
+    elseif strcmpi(Parameters.Aperture, 'Wedge')
+        Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), CurrAngle, Parameters.Aperture_Width); %Wedge
+        CutOutDiam = fixDiamPix+elDiam; %Diameter in pixels
+        CutOutRect = [0 0 CutOutDiam CutOutDiam];
+        Screen('FillArc', AppTexture, [127 127 127], CenterRect(CutOutRect, d.windowRect), 0, 360); %Cutout around fixation
     end
-    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
     
     
     %%%%%%%%%%%%%%%%%%%%%% DRAW STIMULUS %%%%%%%%%%%%%%%%%%%%%%%
-    if cf.stim_on
-        if Parameters.Rotate_Stimulus
-            BgdAngle = CurrAngle;
-        else        
-            BgdAngle = 0;
-        end    
-        SineRotate = cos(NextFlipTime) * Parameters.Sine_Rotation;    % Rotate background movie?        
-        Screen('DrawTexture', windowID, cbTextures(cf.checker_contrast_idx), StimRect, CenterRect(StimRect, d.windowRect), BgdAngle+SineRotate); %Draw checkerboard            
-    end
+    if Parameters.Rotate_Stimulus
+        BgdAngle = CurrAngle;
+    else        
+        BgdAngle = 0;
+    end    
+    SineRotate = cos(NextFlipTime) * Parameters.Sine_Rotation;    % Rotate background movie?        
+    Screen('DrawTexture', windowID, cbTextures(cf.checker_contrast_idx), StimRect, CenterRect(StimRect, d.windowRect), BgdAngle+SineRotate); %Draw checkerboard            
     Screen('DrawTexture', windowID, AppTexture); %Draw aperture    
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
