@@ -11,6 +11,7 @@ function runRetinotopy(configs, stim)
 %% Initialize
 % Some initial settings
 [g, d, t, s, pix, k] = configs{:}; % Unpack parameters
+windowID = d.windowID;
 
 KbName('UnifyKeyNames');
 % Restrict KbCheck to checking of ESCAPE key,:
@@ -35,7 +36,7 @@ filename = ['d', string(datetime('now','Format','yyyy.MM.dd')), '_', subj_id, '_
 % Parameters.savepath = savepath;
 Parameters.filename = filename;   
 
-wrect = [0, 0, 1920, 1080];
+d.windowRect = [0, 0, 1920, 1080];
 Parameters.BgdColor = 127;
 Parameters.FontName = 'Verdana';
 Parameters.FontSize = 0.5; %In degrees :)
@@ -84,7 +85,7 @@ switch Parameters.Stimulus
         Parameters.Sine_Rotation=0;             % No rotation back & forth 
     case 'Eccen'
         Parameters.Aperture='Ring';
-        Parameters.Aperture_Width=wrect(4)/8;   % Width of ring in pixels
+        Parameters.Aperture_Width=d.windowRect(4)/8;   % Width of ring in pixels
         Parameters.Rotate_Stimulus=false;       % Does checkerboard rotate with aperture?
         Parameters.Sine_Rotation=2;             % Rotation back & forth 
 end
@@ -99,58 +100,25 @@ Parameters.RandSeed = sum(100*clock);
 
 ListenChar(2); %Now that information has been entered, stop characters leaking through                             
 
-%% Set the orientations for Bar stimulus
-if strcmp(Parameters.Stimulus, 'Bar')
-    
-    nrpts = ceil(Parameters.nCycles/length(Parameters.PosDirections));
-    shuffled = false;
-    while ~shuffled
-        DirList = Shuffle(repmat(Parameters.PosDirections', nrpts, 1));
-        %Check if adjacent orientations don't differ by 180 degrees as they
-        %can end and start at same place, thereby inducing a bias
-        if ~any(abs(diff(DirList))==180), shuffled = true; end
-    end
-   
-    if ~isempty(Parameters.nStepsPerCycle)
-        stepfractions_in = linspace(0, 1, Parameters.nStepsPerCycle+1);
-        stepfractions_in(end) = []; %These two variables determine how values of CycleFraction are mapped onto stimulus steps
-        stepfractions_out = linspace(0, 1, Parameters.nStepsPerCycle);        
-    end
-end
-
 
 try
 
 %% Open Window
 
+% Initialise number of volumes (what is a volume?)
 Parameters.numVols = Parameters.nCycles*Parameters.StimulusCycle+Parameters.DummysBef+Parameters.DummysAft;
 fprintf(['\nNumber of volumes: ', num2str(Parameters.numVols), '\n']);
 WaitSecs(1);
+Parameters.FontSize = pix.textSize;
 
-Parameters.FontSize = round(Parameters.FontSize*Parameters.pixPerDeg);
-if Parameters.Windows, Parameters.FontSize = round(Parameters.FontSize * 72/96); end %Fix the Mac/Windows font size problem 
-
-Screen('Preference', 'DefaultFontName', Parameters.FontName);
-Screen('Preference', 'DefaultFontSize', Parameters.FontSizePix);
-Screen('Preference', 'DefaultFontStyle', 1); %Makes it bold-faced
-
-[wptr, wrect] = Screen('OpenWindow', Parameters.scrnum, Parameters.BgdColor);
-[cx, cy] = RectCenter(wrect);
-scr_centre = [cx cy];
-Screen('BlendFunction', wptr, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-Screen('TextFont', wptr, Parameters.FontName);
-Screen('TextSize', wptr, Parameters.FontSizePix);
-
-RefreshDur = Screen('GetFlipInterval',wptr);
+% Get refresh rate
+RefreshDur = 1/d.framerate;
 slack = RefreshDur/2;
 
-HideCursor;
 
-%% Initialize Aperture texture
-if ~strcmp(Parameters.Stimulus, 'Bar')
-    AppTexture = Screen('MakeTexture', wptr, 127 * ones(wrect([4 3])));
-end
+%% Initialize Aperture texture (what is this?)
+AppTexture = Screen('MakeTexture', windowID, 127 * ones(d.windowRect([4 3])));
+
 
 %% Make fixation bullseye
 fixDiamPix = pix.fixRad * 2; 
@@ -160,53 +128,32 @@ elDiam = floor(fixDiamPix/3);
 %% Put fixation + text on screen
 %This allows subjects to start fixating while stimuli are being created
 
-Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB);
-DrawFormattedText(wptr, 'Creating stimuli...', 50, 50, 255);
-Screen('Flip', wptr);
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+DrawFormattedText(windowID, 'Creating stimuli...', 50, 50, 255);
+Screen('Flip', windowID);
 
 
 %% Generate checkerboard movie (if necessary)
-if ~strcmp(Parameters.Stimulus, 'Bar')
-    Checkerboard = GenCheckerboard(wrect(4));
-    StimRect = [0 0 size(Checkerboard.Stimulus,2) size(Checkerboard.Stimulus,1)];
-    Checkerboard.Stimulus(:,:,2) = uint8(InvertContrastAbs(AbsImage(Checkerboard.Stimulus))*255);
-    BgdTextures = zeros(StimRect(4),StimRect(3),size(Checkerboard.Stimulus,3));
-    for f = 1:size(Checkerboard.Stimulus, 3)
-        BgdTextures(f) = Screen('MakeTexture', wptr, Checkerboard.Stimulus(:,:,f));    
-    end
+checkSizePolarCoords = [7, 5];  % [eccentricity, angle] for checkerboard checks
+checkerboard = createCheckerboard(d.windowRect(4)/2, checkSizePolarCoords);
+
+% TEST
+checkerboard = createCheckerboard(50, checkSizePolarCoords/20);
+
+StimRect = [0 0 size(checkerboard, 2) size(checkerboard, 1)];
+
+% Convert abs img
+absCheckerboard = (double(checkerboard)+1)/256;  % convert to [0-1] abs? not sure...
+invertedAbsCheckerboard = abs(absCheckerboard-1);
+
+checkerboard(:,:,2) = uint8(invertedAbsCheckerboard*255);
+BgdTextures = zeros(StimRect(4),StimRect(3),size(checkerboard,3));
+for f = 1:size(checkerboard, 3)
+    BgdTextures(f) = Screen('MakeTexture', windowID, checkerboard(:,:,f));    
 end
 
 
 %% Generate bar stimulus (if necessary)
-
-if strcmp(Parameters.Stimulus, 'Bar')
-    BarWidthPix = roundEven(wrect(4)/8); %Bar width equals 1/4 of the stimulus radius (i.e. 1/8 the diameter; Dumoulin * Wandell, 2008)
-    CheckerWidthPix = BarWidthPix/2;    
-    Parameters.ActualBarWidth = BarWidthPix/Parameters.pixPerDeg;
-
-    bar = checkerboard(CheckerWidthPix, 1, ceil(0.5*wrect(4)/CheckerWidthPix)); %Multiplying by 2 generates an image that's twice the size, for aliasing purposes.
-    bar = bar>0.5; %Convert gray to white
-    bar(:,:,2) = 1-bar; %Second frame has inverted contrast
-    bar = bar*255; %Resample to [0 255]
-    BarRect = [0 0 size(bar, 2) size(bar, 1)];
-
-    BarTextures(1) = Screen('MakeTexture', wptr, bar(:,:,1));
-    BarTextures(2) = Screen('MakeTexture', wptr, bar(:,:,2));
-
-    CyclePix = wrect(4) - BarWidthPix; %Since the stimulus appears at t0 at full width
-    Parameters.CycleDeg = CyclePix/Parameters.pixPerDeg;
-    if ~isempty(Parameters.nStepsPerCycle), Parameters.StepDeg = Parameters.CycleDeg/(Parameters.nStepsPerCycle-1); end
-    
-%% Generate circular aperture for bar
-
-    [X,Y] = meshgrid(-wrect(3)/2:wrect(3)/2, -wrect(4)/2:wrect(4)/2);
-    eccen = sqrt(X.^2+Y.^2);
-    img = (eccen > wrect(4)/2)*255;
-    app(:,:,1) = ones(size(img))*Parameters.BgdColor;
-    app(:,:,2) = img;
-    AppTexture = Screen('MakeTexture', wptr, app);
-    
-end
 
 %% Create RSVP stimuli
 Parameters.distractSet = Parameters.LetterSet(~ismember(Parameters.LetterSet, Parameters.targetSet));      %Select as distractors all letters which aren't in the targetSet             
@@ -215,9 +162,9 @@ Parameters.LetterSet = [Parameters.targetSet, Parameters.distractSet];          
 LetterTextures = zeros(length(Parameters.LetterSet),1);
 for i = 1:length(Parameters.LetterSet)     %Pre-draw letter textures
     Letter = Parameters.LetterSet{i};
-    LetterRect = Screen('TextBounds',wptr,Letter);    
+    LetterRect = Screen('TextBounds',windowID,Letter);    
     Bgd = zeros(LetterRect(4),LetterRect(3),2);
-    LetterTextures(i) = Screen('MakeTexture',wptr,Bgd);
+    LetterTextures(i) = Screen('MakeTexture',windowID,Bgd);
     Screen('DrawText',LetterTextures(i),Letter,0,0,Parameters.LetterColour);
 end
 
@@ -228,7 +175,7 @@ switch Parameters.Situation
         msg = 'Waiting for scanner...';
         sx = 50;
         sy = 50;
-        Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB);
+        Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     otherwise
         RestrictKeysForKbCheck([]); % Reenable all keys for KbCheck
         msg = 'Press any key to begin...';        
@@ -236,13 +183,13 @@ switch Parameters.Situation
         sy = 'center';
 end
 
-DrawFormattedText(wptr, msg, sx, sy, 255);
-Screen('Flip', wptr);
+DrawFormattedText(windowID, msg, sx, sy, 255);
+Screen('Flip', windowID);
 
 SessStart = waitTrigger(Parameters.Situation); 
 
-Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB); %Remove text from screen
-Screen('Flip', wptr); %This gives us our first timestamp
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Remove text from screen
+Screen('Flip', windowID); %This gives us our first timestamp
 
 %% Calculate onset times relative to SessStart
 % This all happens during the dummy volumes. Scripts are all in absolute
@@ -324,11 +271,6 @@ while NextFlip < SessEnd
             end            
             CurrScaleDeg = CurrScale / Parameters.pixPerDeg;
             CurrPos = CurrScaleDeg/2; %The current (mean) radius of the ring
-        case 'Bar'
-            BarPosPol = (CycleFraction-0.5)*CyclePix*exp(1i*(DirList(stimperiod_idx)/360*2*pi));
-            BarPos = scr_centre + [imag(BarPosPol) real(BarPosPol)];
-            CurrBarRect = CenterRectOnPoint(BarRect, BarPos(1), BarPos(2));      
-            CurrPos = [BarPos(1) wrect(4)-BarPos(2)]; %This makes it so that the lower left hand corner is (0,0) rather than the upper left (i.e. y is increasing in the up direction)
     end
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
@@ -342,19 +284,19 @@ while NextFlip < SessEnd
             Screen('Fillrect', AppTexture, Parameters.BgdColor);
 
             if strcmpi(Parameters.Aperture, 'Ring')
-                Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], wrect)); %Outer circle
-                Screen('FillOval', AppTexture, [Parameters.BgdColor], CenterRect([0 0 repmat(CurrScale,1,2)], wrect)); %Inner circle
+                Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect)); %Outer circle
+                Screen('FillOval', AppTexture, [Parameters.BgdColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect)); %Inner circle
                 % Wrapping around?
                 WrapAround = CurrScale+Parameters.Aperture_Width-StimRect(4); %This is the "excess radius" which is spilling off the screen
                 if WrapAround < 0
                     WrapAround = 0;
                 end
-                Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(WrapAround,1,2)], wrect));
+                Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(WrapAround,1,2)], d.windowRect));
             elseif strcmpi(Parameters.Aperture, 'Wedge')
-                Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], wrect), CurrAngle, Parameters.Aperture_Width); %Wedge
+                Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), CurrAngle, Parameters.Aperture_Width); %Wedge
                 CutOutDiam = fixDiamPix+elDiam; %Diameter in pixels
                 CutOutRect = [0 0 CutOutDiam CutOutDiam];
-                Screen('FillArc', AppTexture, [127 127 127], CenterRect(CutOutRect, wrect), 0, 360); %Cutout around fixation
+                Screen('FillArc', AppTexture, [127 127 127], CenterRect(CutOutRect, d.windowRect), 0, 360); %Cutout around fixation
             end
         end
     else
@@ -373,13 +315,13 @@ while NextFlip < SessEnd
                 BgdAngle = 0;
             end    
             SineRotate = cos(NextFlipTime) * Parameters.Sine_Rotation;    % Rotate background movie?        
-            Screen('DrawTexture', wptr, BgdTextures(checker_contrast_idx), StimRect, CenterRect(StimRect, wrect), BgdAngle+SineRotate); %Draw checkerboard            
+            Screen('DrawTexture', windowID, BgdTextures(checker_contrast_idx), StimRect, CenterRect(StimRect, d.windowRect), BgdAngle+SineRotate); %Draw checkerboard            
         else
-            Screen('DrawTexture', wptr, BarTextures(checker_contrast_idx), [], CurrBarRect, -DirList(stimperiod_idx));            
+            Screen('DrawTexture', windowID, BarTextures(checker_contrast_idx), [], CurrBarRect, -DirList(stimperiod_idx));            
         end
     end
-    Screen('DrawTexture', wptr, AppTexture); %Draw aperture    
-    Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
+    Screen('DrawTexture', windowID, AppTexture); %Draw aperture    
+    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
         
@@ -393,12 +335,12 @@ while NextFlip < SessEnd
     end
     if letter_idx > 0
         if NextFlip > LetterOnsetTimes(letter_idx) && NextFlip < LetterOffsetTimes(letter_idx)        
-            Screen('DrawTexture', wptr, LetterTextures(LetterInd(letter_idx)));        
+            Screen('DrawTexture', windowID, LetterTextures(LetterInd(letter_idx)));        
         end    
     end
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
         
-    Screen('DrawingFinished', wptr);
+    Screen('DrawingFinished', windowID);
     
     %%%%%%%%%%%%%%%% CHECK KEYBOARD FOR RESPONSE %%%%%%%%%%%%%%%%    
     CurrTime = GetSecs;    
@@ -420,7 +362,7 @@ while NextFlip < SessEnd
     
     
     %%%%%%%%%%%%%%%%%%%%%% FLIP THE SCREEN %%%%%%%%%%%%%%%%%%%%%%    
-    LastFlip = Screen('Flip', wptr, NextFlip-slack/2);     
+    LastFlip = Screen('Flip', windowID, NextFlip-slack/2);     
     FlipTime = LastFlip - SessStart;    
     if strcmp(Parameters.Stimulus, 'Bar'), direc = DirList(stimperiod_idx); else direc = []; end
     if ~isempty(Parameters.nStepsPerCycle)
@@ -440,8 +382,8 @@ while NextFlip < SessEnd
 end
 
 %% Dummys after end
-Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB);
-CurrTime = Screen('Flip', wptr);
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+CurrTime = Screen('Flip', windowID);
 while CurrTime < SessEnd + Parameters.DummysAft*Parameters.TR
     WaitSecs(0.001);
     CurrTime = GetSecs;
