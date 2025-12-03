@@ -1,67 +1,58 @@
-function runRetinotopy(configs, stim, type, direction)
+function runRetinotopy(configs, stim, settings)
 arguments
     configs (1, :) cell
     stim (1, 1) struct
-    type (1, 1) string = "Eccen"  % ['Polar', 'Eccen']
-    direction (1, 1) string = "+"
+    settings (1,1) struct = struct(type="Eccen", direction="+", cycleTime=24, nCycles=8)
 end
 
-% This code displays stimuli that enable mapping of population receptive
-% fields (pRFs). Even more than with conventional retinotopic mapping, it
-% is very important to know at each timepoint where on the screen these
-% stimuli are, so a main feature of this code is that it stores these
-% positions (which the old retinotopy code doesn't). However, the code is
-% designed such that it is backwards compatible, i.e. it can also be used
-% to do conventional retinotopic mapping.
-
-% ORIGINAL SETTINGS
-% S.nCycles = 8;                          % number of cycles in a run
-% S.onTime = 24;                          % in TRs
-% S.offTime = 0;                          % in TRs
-
+% Settings struct should contain:
+% type: ["Eccen", "Polar"]
+% direction: ["+", "-"]
+% cycleTime: time within each cycle
+% nCycles: number of cycles in the run
 
 % TODO pass in filehandler and save data if file doesn't exist
+
 
 %% Initialize
 % Some initial settings
 [g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 windowID = d.windowID;
 winH = d.windowRect(4);  % window height
+TR = g.scanFrequency;
+
 keyhandler = KeyHandler(k.quit);  % initialise keyhandler
 
 
-%% First we draw fixation to the screen so participants can already be looking
+%% We immediately draw the fixation to the screen so participants can already be looking
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 Screen('Flip', windowID);
 
 
 %% REPLACE PROMPT WITH INPUTS HERE
-%STIMULI:
-Parameters.CheckerTF = 2;           %Update frequency of checkerboard in Hz;
-
-%DESIGN:
-TR = g.scanFrequency;               %Duration in s of 1 TR (most other times are multiples of this)
-
 % Stimulus parameters
-S.type = type; % ['Eccen', 'Polar']
-S.direction = direction;  % ['+', '-']
-S.nCycles = 2;                          % number of cycles in a run
-S.cycleTime = 2;                          % in TRs
+S.type = settings.type;
+S.direction = settings.direction;
+S.nCycles = settings.nCycles;
+S.cycleTime = settings.cycleTime;
 
+fprintf(['\nNumber of TRs: ', num2str(S.nCycles*S.cycleTime), '\n']);
 
-% Handle stimulus-specific settings
-switch S.type
-    case 'Polar'
-        Parameters.Aperture='Wedge';                    % Stimulus type
-        Parameters.Aperture_Width=72;                   % Width of wedge in degrees
-        Parameters.rotationPerFrame=0;                     % No rotation back & forth 
-    case 'Eccen'
-        Parameters.Aperture='Ring';
-        Parameters.Aperture_Width=d.windowRect(4)/8;    % Width of ring in pixels
-        Parameters.rotationPerFrame=2;                     % Rotation back & forth 
+% Handle stimulus-specific parameters
+if S.type == "Polar"
+    S.wedgeWidth = 72;          % width of wedge in degrees
+    S.rotationPerFrame = 0;     % rotation of the background (?) on each frame
+elseif S.type == "Eccen"
+    S.ringRadius = d.windowRect(4)/8; % radius of ring in pixels
+    S.rotationPerFrame = 0;
 end
 
-% Letter 'RSVP' task parameters:
+% Checkerboard settings
+checkEccen = 7;
+checkAngle = 5;
+checkUpdateFrequency = 2;             % Update frequency of checkerboard (Hz, NOT s);
+
+% Letter task parameters:
 L.distractors = ["A", "H", "I", "N", "T", "V", "W", "Y"];
 L.targets = ["X","Z"];
 L.all = [ L.targets, L.distractors ];
@@ -71,11 +62,6 @@ L.duration = 0.5;       % How much time between letters (s0)
 L.interval = 0.5;       % How long does each letter stay on screen for (s)
 L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
 
-
-% Initialise number of volumes (what is a volume?)
-Parameters.numVols = S.nCycles*S.cycleTime;
-fprintf(['\nNumber of volumes: ', num2str(Parameters.numVols), '\n']);
-
 % Get refresh rate
 RefreshDur = 1/d.framerate;
 slack = RefreshDur/2;
@@ -83,10 +69,6 @@ slack = RefreshDur/2;
 % Fixation settings
 fixDiamPix = pix.fixRad * 2; 
 elDiam = floor(fixDiamPix/3);
-
-% Checkerboard settings
-checkEccen = 7;
-checkAngle = 5;
 
 % StimRect of checkerboard
 StimRect = [0 0 winH winH];
@@ -119,7 +101,7 @@ for i = 1 : length(L.all)
 end
 
 
-%% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
+%% Wait for initial trigger
 textY = winH/2 + (0.1*winH);
 DrawFormattedText(windowID, char("Waiting for scanner..."), 'center', textY, 0);
 
@@ -193,12 +175,8 @@ Behaviour.Response = zeros(length(letterIdxs), 1);
 
 
 %% Start Stimulus loop
-% This is frame-based. We update the screen every frame. Between
-% updates, we decide what the contents should be for the next refresh. The
-% only special flip is the very first one, which we want to make sure
-% occurs as shortly after the requested onset of the first stimulation
-% period as possible.
 
+% Initialise indexing variables
 nextFlipT = cycleOnsetTimes(1);
 currAngle = 0;
 
@@ -208,13 +186,12 @@ letterIdx = 1;
 HasResponded = false;
 
 
-%% Start loop
 while nextFlipT < SessEnd
     cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
 
     % Calculate time of next flip relative to start of the first cycle onset, and the current inversion state
     NextFlipTime = nextFlipT - SessStart; %Time of next flip relative to the start of the first cycle
-    checkerInversionState = square(Parameters.CheckerTF*2*pi*NextFlipTime)/2+1.5;
+    checkerInversionState = square(checkUpdateFrequency * 2 * pi * NextFlipTime)/2 + TR;
 
     % Calculate the current cycle fraction and which part of the screen should be visible
     CycleFraction = NextFlipTime/(S.cycleTime*TR); %Keeps accumulating during mean luminance periods
@@ -225,13 +202,15 @@ while nextFlipT < SessEnd
     % Update the current mask for each stimulus type
     if S.type == "Polar"
         % Calculate the current angle
-        if S.direction == "+"; currAngle = 90 - Parameters.Aperture_Width/2 + CycleFraction * 360;
-        else; currAngle = 90 - Parameters.Aperture_Width/2 - CycleFraction * 360; end
+        if S.direction == "+"; currAngle = 90 - S.wedgeWidth/2 + CycleFraction * 360;
+        else; currAngle = 90 - S.wedgeWidth/2 - CycleFraction * 360; end
         cf.currAngle = mod(currAngle, 360);
 
         % Draw the wedge cutout
-        Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, Parameters.Aperture_Width); %Wedge
-        CutOutDiam = fixDiamPix+elDiam; %Diameter in pixels
+        Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, S.wedgeWidth); %Wedge
+
+        CutOutDiam = fixDiamPix + elDiam; %Diameter in pixels
+
         CutOutRect = [0 0 CutOutDiam CutOutDiam];
         Screen('FillArc', AppTexture, [127 127 127], CenterRect(CutOutRect, d.windowRect), 0, 360); %Cutout around fixation
 
@@ -243,14 +222,14 @@ while nextFlipT < SessEnd
         cf.currRadius = CurrScaleDeg/2; %The current (mean) radius of the ring
 
         % Draw 'outer' circle
-        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect));
+        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale + S.ringRadius,1,2)], d.windowRect));
 
         % Draw the 'inner' circle which wraps around at the end of the cycle
         Screen('FillOval', AppTexture, [g.bgColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect));
     end
     
     % Draw checkerboard, rotated by angle
-    sinRotate = cos(NextFlipTime) * Parameters.rotationPerFrame;  % rotationPerFrame determined per shape (0 for eccen)
+    sinRotate = cos(NextFlipTime) * S.rotationPerFrame;  % rotationPerFrame determined per shape (0 for eccen)
     Screen('DrawTexture', windowID, cbTextures(checkerInversionState), StimRect, CenterRect(StimRect, d.windowRect), currAngle+sinRotate); %Draw checkerboard            
     Screen('DrawTexture', windowID, AppTexture); %Draw aperture    
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
@@ -291,15 +270,6 @@ while nextFlipT < SessEnd
     frameInfo(flipIdx, :) = cf;  % assign back to CurrState
     flipIdx = flipIdx + 1;
 end
-
-%% Dummys after end
-Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-CurrTime = Screen('Flip', windowID);
-while CurrTime < SessEnd
-    WaitSecs(0.001);
-    CurrTime = GetSecs;
-end
-
 
 %% Display behavioral feedback
 Behaviour.Hit = (Behaviour.Response==1) & (Behaviour.isTarget==1);
