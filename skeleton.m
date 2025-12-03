@@ -20,6 +20,7 @@ c = config();
 
 %% Assign screen settings and load the screen
 [d.windowID, d.windowRect, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize, g.consoleVerbosity);
+ListenChar(2);
 
 % Initialise keyhandler for responses
 keyhandler = KeyHandler(k.quit);

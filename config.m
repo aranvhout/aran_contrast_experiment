@@ -146,7 +146,7 @@ if PCName == "DCCNLPT185"
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
     c.k.trigger = 32;                   % trigger is spacebar on this machine when testing scanner version of exp
-    c.g.scanFrequency = 0.1;            % set TR to 0.1s for faster testing
+    % c.g.scanFrequency = 0.1;            % set TR to 0.1s for faster testing
     c.k.quit = 27;                      % 'Esc' key on this machine
     c.k.continue = 67;                  % 'C'   key on this machine 
     c.k.calibrate = 82;                 % 'R'   key on this machine
@@ -174,8 +174,8 @@ rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 % There are many ways to do this, but the easiest is to just define the pixel values in a structure so they can be looked at later
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
 ppd = c.d.pixPerDeg;
-c.pix.textSize = deg2pix(c.s.degTextSize, ppd, false);     % false when we don't need to round to even number of pixels
-c.pix.ETCalibTargetOffset = deg2pix(c.s.ETCalibTargetOffset, ppd, false);
+c.pix.ETCalibTargetOffset = deg2pix(c.s.ETCalibTargetOffset, ppd, false); % false when we don't need to round to even number of pixels
+c.pix.textSize = deg2pix(c.s.degTextSize, ppd);
 c.pix.stimOuterRad = deg2pix(c.s.stimOuterRad, ppd);
 c.pix.stimInnerRad = deg2pix(c.s.stimInnerRad, ppd);
 c.pix.stimFadeRange = deg2pix(c.s.stimFadeRange, ppd);

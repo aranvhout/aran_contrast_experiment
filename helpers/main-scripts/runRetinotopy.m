@@ -8,72 +8,46 @@ function runRetinotopy(configs, stim)
 % designed such that it is backwards compatible, i.e. it can also be used
 % to do conventional retinotopic mapping.
 
+% TODO pass in filehandler and save data if file doesn't exist
+
 %% Initialize
 % Some initial settings
 [g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 windowID = d.windowID;
-keyhandler = KeyHandler(k.quit);
+winH = d.windowRect(4);  % window height
+keyhandler = KeyHandler(k.quit);  % initialise keyhandler
 
-KbName('UnifyKeyNames');
-% Restrict KbCheck to checking of ESCAPE key,:
-EnabledKeys=[KbName('ESCAPE') KbName('1!') KbName('5%')]; %Escape key for interrruption, 1! for response, 5% for scanner trigger
-% RestrictKeysForKbCheck(EnabledKeys);
+
+%% First we draw fixation to the screen so participants can already be looking
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+Screen('Flip', windowID);
+
 
 %% REPLACE PROMPT WITH INPUTS HERE
 Parameters.Direction = '+'; % [+, -]
 Parameters.Stimulus = 'Polar';  % [Eccen, Polar]
-Parameters.Windows = true;
-Parameters.Situation = 'MyPC';   % not sure what the options are 
-
-% Hard code these variables for now 
-Parameters.pixPerDeg = 30;
-Parameters.frameHz = 60;
-
-subj_id = 'S01';  % TODO change this
-runnr = 1;
-filename = ['d', string(datetime('now','Format','yyyy.MM.dd')), '_', subj_id, '_pRFrun', sprintf('%03d', runnr)];  % todo make sure file doesn't already exist (cancel if it does)
-
-% Parameters.savepath = savepath;
-Parameters.filename = filename;   
-
-Parameters.BgdColor = 127;
-Parameters.FontName = 'Verdana';
-Parameters.FontSize = 0.5; %In degrees :)
-
-%FIXATION:
-Parameters.fixDiamDeg = 0.50;
 
 %STIMULI:
 Parameters.CheckerTF = 2;           %Update frequency of checkerboard in Hz;
 Parameters.BarWidth = 1;            %Diameter of bar stimulus in degrees (this may need to become dependent on screen size)
 Parameters.PosDirections = 0:45:315;%Possible directions for the bar stimulus
 
-
-%RSVP TASK:
+% Letter 'RSVP' task:
 Parameters.targetProb = 0.2;
 Parameters.LetterSet = {'A', 'H', 'I', 'N', 'T', 'V', 'W', 'X', 'Y', 'Z'};
 Parameters.targetSet = {'X','Z'};
-
 Parameters.LetterColour = [255 255 0];
-Parameters.FontSize = 0.6; %Font size in degrees
-Parameters.FontName = 'Verdana';
-
-Parameters.FontSizePix = floor(Parameters.FontSize*Parameters.pixPerDeg);
-if Parameters.Windows, Parameters.FontSizePix = round(Parameters.FontSizePix * 72/96); end %Fix the Mac/Windows font size problem 
-if mod(Parameters.FontSizePix,2), Parameters.FontSizePix = Parameters.FontSizePix + 1; end %Make sure the font size is an even number
-
 Parameters.LetterSpacing = 0.5;     %How much time between letters? (these times are all in seconds)
 Parameters.LetterPresDur = 0.5;     %How long does each letter stay on screen for?
 Parameters.LetterPresStart = 0.5;   %How soon into the cycling should the task start?
 
 %DESIGN:
-Parameters.TR = 1.5;                  %Duration in s of 1 TR (most other times are multiples of this)
+TR = g.scanFrequency;               %Duration in s of 1 TR (most other times are multiples of this)
 Parameters.StimulusOnPeriod = 24;   %Duration in TRs of each stimulus ON period
 Parameters.StimulusOffPeriod = 0;   %Duration in TRs of each stimulus OFF period
 Parameters.StimulusCycle = 24;      %Duration in TRs of one stimulus cycle;
 
 Parameters.nCycles = 8;             %Number of stimulus cycles
-% Parameters.nStepsPerCycle = 12;     %Number of steps in which each stimulus cycle is completed. If left empty, cycling is performed smoothly (i.e. position is updated every [other] frame)
 Parameters.nStepsPerCycle = Parameters.StimulusCycle; %Number of steps per stimulus cycle is locked to the number of TRs in each cycle, i.e. 1 step = 1 TR
 
 switch Parameters.Stimulus
@@ -89,72 +63,55 @@ switch Parameters.Stimulus
         Parameters.Sine_Rotation=2;             % Rotation back & forth 
 end
 
-Parameters.DummysBef = 0;           %Dummy volumes before first trial
-Parameters.DummysAft = 0;           %Dummy volumes after last trial
-
-%RANDOMIZATION:
-Parameters.RandSeed = sum(100*clock); 
-
-%% Final settings before we silence input
-
-ListenChar(2); %Now that information has been entered, stop characters leaking through                             
-
-
-try
-
-%% Open Window
-
 % Initialise number of volumes (what is a volume?)
-Parameters.numVols = Parameters.nCycles*Parameters.StimulusCycle+Parameters.DummysBef+Parameters.DummysAft;
+Parameters.numVols = Parameters.nCycles*Parameters.StimulusCycle;
 fprintf(['\nNumber of volumes: ', num2str(Parameters.numVols), '\n']);
 WaitSecs(1);
-Parameters.FontSize = pix.textSize;
 
 % Get refresh rate
 RefreshDur = 1/d.framerate;
 slack = RefreshDur/2;
 
 
-%% Initialize Aperture texture (what is this?)
+%% Initialise stimulus textures
+% Initialise aperture texture
 AppTexture = Screen('MakeTexture', windowID, 127 * ones(d.windowRect([4 3])));
 
 
-%% Make fixation bullseye
+
+%% Initialize Aperture texture (what is this?)
+
+% Fixation settings
 fixDiamPix = pix.fixRad * 2; 
 elDiam = floor(fixDiamPix/3);
 
 
 %% Put fixation + text on screen
-%This allows subjects to start fixating while stimuli are being created
-
-Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-DrawFormattedText(windowID, 'Creating stimuli...', 50, 50, 255);
-Screen('Flip', windowID);
+%This allows subjects to start fixating while stimuli are being create
 
 
-%% Generate checkerboard movie (if necessary)
-sh = d.windowRect(4);  % screen height
+%% Generate full-screen checkerboard textures (normal and inverse)
 
 checkEccen = 7;
 checkAngle = 5;
-checkerboard = cc2(sh/2, checkEccen, checkAngle);
-checkerboardInverse = cc2(sh/2, checkEccen, checkAngle, true);  % create inverse checkerboard
+checkerboard = cc2(winH/2, checkEccen, checkAngle);
+checkerboardInverse = cc2(winH/2, checkEccen, checkAngle, true);  % create inverse checkerboard
 
 % Initialise textures array of checkerboard and inverse checkerboard
-StimRect = [0 0 sh sh];
-BgdTextures = zeros(sh, sh, 2);
+StimRect = [0 0 winH winH];
+BgdTextures = zeros(winH, winH, 2);
 BgdTextures(1) = Screen('MakeTexture', windowID, checkerboard);
 BgdTextures(2) = Screen('MakeTexture', windowID, checkerboardInverse);
 
 
-%% Create RSVP stimuli
+%% Pregenerate the letters stimuli
 Parameters.distractSet = Parameters.LetterSet(~ismember(Parameters.LetterSet, Parameters.targetSet));      %Select as distractors all letters which aren't in the targetSet             
 Parameters.LetterSet = [Parameters.targetSet, Parameters.distractSet];                                                %LetterSet is reinitialized to have targets at the front
 
 LetterTextures = zeros(length(Parameters.LetterSet),1);
 for i = 1:length(Parameters.LetterSet)     %Pre-draw letter textures
     Letter = Parameters.LetterSet{i};
-    LetterRect = ceil(Screen('TextBounds', windowID, Letter));    % not sure why this isn't an int?
+    LetterRect = ceil(Screen('TextBounds', windowID, Letter));
     Bgd = zeros(LetterRect(4),LetterRect(3),2);
     LetterTextures(i) = Screen('MakeTexture',windowID,Bgd);
     Screen('DrawText',LetterTextures(i),Letter,0,0,Parameters.LetterColour);
@@ -162,9 +119,8 @@ end
 
 
 %% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
-textY = sh/2 + (0.1*sh);
+textY = winH/2 + (0.1*winH);
 DrawFormattedText(windowID, char("Waiting for scanner..."), 'center', textY, 0);
-Screen('Flip', windowID);
 
 % Draw texture and flip screen
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
@@ -187,16 +143,16 @@ Screen('Flip', windowID); %This gives us our first timestamp
 % time so we can compare them directly to flip time stamps.
 
 StimPeriod = Parameters.StimulusOnPeriod+Parameters.StimulusOffPeriod;
-SessDur = StimPeriod*Parameters.nCycles*Parameters.TR; %Session Duration in Seconds
-SessEnd = SessStart + Parameters.DummysBef*Parameters.TR + SessDur;
+SessDur = StimPeriod*Parameters.nCycles*TR; %Session Duration in Seconds
+SessEnd = SessStart + SessDur;
 
 % Stimulus script (we have ON and OFF periods)
-StimulusOnsetTimes = SessStart + Parameters.DummysBef*Parameters.TR + (0:StimPeriod*Parameters.TR:SessDur);
-StimulusOffsetTimes = SessStart + Parameters.DummysBef*Parameters.TR + (Parameters.StimulusOnPeriod*Parameters.TR:...
-    StimPeriod*Parameters.TR:StimPeriod*Parameters.TR*Parameters.nCycles);
+StimulusOnsetTimes = SessStart + (0:StimPeriod*TR:SessDur);
+StimulusOffsetTimes = SessStart + (Parameters.StimulusOnPeriod*TR:...
+    StimPeriod*TR:StimPeriod*TR*Parameters.nCycles);
 
 % RSVP script & timing stuff:
-LetterOnsetTimes = SessStart + Parameters.DummysBef*Parameters.TR + (Parameters.LetterPresStart:Parameters.LetterPresDur+Parameters.LetterSpacing:...
+LetterOnsetTimes = SessStart + (Parameters.LetterPresStart:Parameters.LetterPresDur+Parameters.LetterSpacing:...
     SessDur - Parameters.LetterPresDur - Parameters.LetterSpacing);
 LetterOffsetTimes = LetterOnsetTimes + Parameters.LetterPresDur;
 
@@ -235,17 +191,10 @@ while NextFlip < SessEnd
             step_idx = 1;
         end 
     end
-    NextFlipTime = NextFlip - SessStart - Parameters.DummysBef*Parameters.TR; %Time of next flip relative to the start of the first cycle
+    NextFlipTime = NextFlip - SessStart; %Time of next flip relative to the start of the first cycle
     checker_contrast_idx = square(Parameters.CheckerTF*2*pi*NextFlipTime)/2+1.5;
-    if strcmp(Parameters.Stimulus, 'Bar')        
-        CycleFraction = min(max(0, (NextFlip-StimulusOnsetTimes(stimperiod_idx))/(Parameters.StimulusCycle*Parameters.TR)), 1); %Explicitly limited to [0 1] and resets in each stimulus period
-        if ~isempty(Parameters.nStepsPerCycle)            
-            step_idx = find(CycleFraction >= stepfractions_in, 1, 'last' );
-            CycleFraction = stepfractions_out(step_idx);
-        end        
-    else
-        CycleFraction = NextFlipTime/(Parameters.StimulusCycle*Parameters.TR); %Keeps accumulating during mean luminance periods
-    end
+
+    CycleFraction = NextFlipTime/(Parameters.StimulusCycle*TR); %Keeps accumulating during mean luminance periods
     switch Parameters.Stimulus
         case 'Polar'
             if strcmpi(Parameters.Direction, '+')
@@ -254,13 +203,14 @@ while NextFlip < SessEnd
                 CurrAngle = 90 - Parameters.Aperture_Width/2 - CycleFraction * 360;
             end            
             CurrPos = mod(CurrAngle, 360); %For storage in CurrState
+            
         case 'Eccen'
             if strcmpi(Parameters.Direction, '+')
-                CurrScale = 0 + mod(NextFlipTime, Parameters.StimulusCycle*Parameters.TR)/(Parameters.StimulusCycle*Parameters.TR) * StimRect(4); %This is in pixels
+                CurrScale = 0 + mod(NextFlipTime, Parameters.StimulusCycle*TR)/(Parameters.StimulusCycle*TR) * StimRect(4); %This is in pixels
             elseif strcmpi(Parameters.Direction, '-')
-                CurrScale = StimRect(4) - mod(NextFlipTime, Parameters.StimulusCycle*Parameters.TR)/(Parameters.StimulusCycle*Parameters.TR) * StimRect(4);
+                CurrScale = StimRect(4) - mod(NextFlipTime, Parameters.StimulusCycle*TR)/(Parameters.StimulusCycle*TR) * StimRect(4);
             end            
-            CurrScaleDeg = CurrScale / Parameters.pixPerDeg;
+            CurrScaleDeg = CurrScale / d.pixPerDeg;
             CurrPos = CurrScaleDeg/2; %The current (mean) radius of the ring
     end
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -272,11 +222,11 @@ while NextFlip < SessEnd
         stim_on = true;
         
         if ~strcmp(Parameters.Stimulus, 'Bar')
-            Screen('Fillrect', AppTexture, Parameters.BgdColor);
+            Screen('Fillrect', AppTexture, g.bgColor);
 
             if strcmpi(Parameters.Aperture, 'Ring')
                 Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect)); %Outer circle
-                Screen('FillOval', AppTexture, [Parameters.BgdColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect)); %Inner circle
+                Screen('FillOval', AppTexture, [g.bgColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect)); %Inner circle
                 % Wrapping around?
                 WrapAround = CurrScale+Parameters.Aperture_Width-StimRect(4); %This is the "excess radius" which is spilling off the screen
                 if WrapAround < 0
@@ -375,21 +325,11 @@ end
 %% Dummys after end
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 CurrTime = Screen('Flip', windowID);
-while CurrTime < SessEnd + Parameters.DummysAft*Parameters.TR
+while CurrTime < SessEnd
     WaitSecs(0.001);
     CurrTime = GetSecs;
 end
 
-%% Save & Clean up
-
-% save([Parameters.savepath, Parameters.filename]); %save *everything*
-% TODO make sure it saves again
-
-ShowCursor;
-Screen('Close');    %This closes all textures (should be done before CloseAll to prevent PTB whining)
-Screen('CloseAll');
-RestrictKeysForKbCheck([]); % Reenable all keys for KbCheck
-ListenChar(0);
 
 %% Behavioural feedback
 Behaviour.Hit = (Behaviour.Response==1) & (Behaviour.isTarget==1);
@@ -401,18 +341,6 @@ fprintf(['Hits:\t\t\t', num2str(sum(Behaviour.Hit)/sum(Behaviour.isTarget)*100),
 fprintf(['Misses:\t\t\t', num2str(sum(Behaviour.Miss)/sum(Behaviour.isTarget)*100), '%%\n']);
 fprintf(['False Alarms:\t\t', num2str(sum(Behaviour.FalseAlarm)/sum(~Behaviour.isTarget)*100), '%%\n']);
 fprintf(['Correct Rejections:\t', num2str(sum(Behaviour.CorrectRejection)/sum(~Behaviour.isTarget)*100), '%%\n\n']);
-
-
-catch ME
-    ShowCursor;
-%     if Parameters.Situation ~= 0, Screen('LoadCLUT', Parameters.scrnum, HardwareCLUT); end
-    Screen('Close');
-    Screen('CloseAll'); 
-    RestrictKeysForKbCheck([]); % Reenable all keys for KbCheck
-    save DebugSaveFile;
-    ListenChar(0);
-    rethrow(ME);
-end
 
 
 end
