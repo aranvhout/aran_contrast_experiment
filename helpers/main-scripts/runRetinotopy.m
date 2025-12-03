@@ -134,11 +134,9 @@ Screen('Flip', windowID);
 
 
 %% Generate checkerboard movie (if necessary)
-checkSizePolarCoords = [7, 5];  % [eccentricity, angle] for checkerboard checks
-checkerboard = createCheckerboard(d.windowRect(4)/2, checkSizePolarCoords);
-
-% TEST
-checkerboard = createCheckerboard(50, checkSizePolarCoords/20);
+checkEccen = 7;
+checkAngle = 5;
+checkerboard = cc2(d.windowRect(4)/2, checkEccen, checkAngle);
 
 StimRect = [0 0 size(checkerboard, 2) size(checkerboard, 1)];
 
