@@ -45,12 +45,10 @@ Parameters.CheckerTF = 2;           %Update frequency of checkerboard in Hz;
 TR = g.scanFrequency;               %Duration in s of 1 TR (most other times are multiples of this)
 
 % Stimulus parameters
-S.nCycles = 2;                          % number of cycles in a run
+S.nCycles = 1;                          % number of cycles in a run
 S.onTime = 2;                          % in TRs
 S.offTime = 0;                          % in TRs
 S.cycleTime = S.onTime + S.offTime;     % in TRs
-
-Parameters.nStepsPerCycle = S.cycleTime; %Number of steps per stimulus cycle is locked to the number of TRs in each cycle, i.e. 1 step = 1 TR
 
 switch Parameters.Stimulus
     case 'Polar'
@@ -139,24 +137,32 @@ while true
 end
 SessStart = GetSecs();
 
+% Flip initial fixation
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-Screen('Flip', windowID); %This gives us our first timestamp
+Screen('Flip', windowID);
 
 
 %% Calculate onset times relative to SessStart
-StimPeriod = S.onTime + S.offTime;
-SessDur = StimPeriod * S.nCycles * TR; %Session Duration in Seconds
+SessDur = S.cycleTime * S.nCycles * TR; %Session Duration in Seconds
 SessEnd = SessStart + SessDur;
 
 % Stimulus script (we have ON and OFF periods)
-StimulusOnsetTimes = SessStart + (0:StimPeriod*TR:SessDur);
+StimulusOnsetTimes = SessStart + (0:S.cycleTime*TR:SessDur);
 StimulusOffsetTimes = SessStart + (S.onTime*TR:...
-    StimPeriod*TR:StimPeriod*TR*S.nCycles);
+    S.cycleTime*TR:S.cycleTime*TR*S.nCycles);
 
 % RSVP script & timing stuff:
 LetterOnsetTimes = SessStart + (L.initialDelay:L.duration+L.interval:...
     SessDur - L.duration - L.interval);
 LetterOffsetTimes = LetterOnsetTimes + L.duration;
+
+% Initialise current state as table with rows containing information about each frame
+totalNFrames = SessDur * d.framerate;
+frameInfo = table();
+frameInfo.flipTime = nan(totalNFrames, 1);
+frameInfo.stim_on = nan(totalNFrames, 1);
+frameInfo.CurrPos = nan(totalNFrames, 1);
+frameInfo.checker_contrast_idx = nan(totalNFrames, 1);
 
 
 %% Initialise letter order
@@ -203,19 +209,10 @@ letter_idx = 0;
 HasResponded = false;
 
 
-%% Initialise current state as table with rows containing information about each frame
-totalNFrames = S.cycleTime * S.nCycles * TR * d.framerate;
-CurrState = table();
-CurrState.flipTime = nan(totalNFrames, 1);
-CurrState.stim_on = nan(totalNFrames, 1);
-CurrState.CurrPos = nan(totalNFrames, 1);
-CurrState.checker_contrast_idx = nan(totalNFrames, 1);
-
-
 %% Start loop
 flipIdx = 1;
 while NextFlip < SessEnd
-    cs = CurrState(flipIdx, :);  % get reference to current row of CurrState table
+    cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
             
     %%%%%%%%%%%%%%%%%%%%%%%%% DYNAMICS %%%%%%%%%%%%%%%%%%%%%%%%%
     if stimperiod_idx < length(StimulusOnsetTimes) %Only attempt to update the index if the current isn't the last       
@@ -225,7 +222,7 @@ while NextFlip < SessEnd
     end
 
     NextFlipTime = NextFlip - SessStart; %Time of next flip relative to the start of the first cycle
-    cs.checker_contrast_idx = square(Parameters.CheckerTF*2*pi*NextFlipTime)/2+1.5;
+    cf.checker_contrast_idx = square(Parameters.CheckerTF*2*pi*NextFlipTime)/2+1.5;
 
     CycleFraction = NextFlipTime/(S.cycleTime*TR); %Keeps accumulating during mean luminance periods
     switch Parameters.Stimulus
@@ -235,7 +232,7 @@ while NextFlip < SessEnd
             elseif strcmpi(Parameters.Direction, '-')
                 CurrAngle = 90 - Parameters.Aperture_Width/2 - CycleFraction * 360;
             end            
-            cs.CurrPos = mod(CurrAngle, 360); %For storage in CurrState
+            cf.CurrPos = mod(CurrAngle, 360); %For storage in CurrState
 
         case 'Eccen'
             if strcmpi(Parameters.Direction, '+')
@@ -244,7 +241,7 @@ while NextFlip < SessEnd
                 CurrScale = StimRect(4) - mod(NextFlipTime, S.cycleTime*TR)/(S.cycleTime*TR) * StimRect(4);
             end            
             CurrScaleDeg = CurrScale / d.pixPerDeg;
-            cs.CurrPos = CurrScaleDeg/2; %The current (mean) radius of the ring
+            cf.CurrPos = CurrScaleDeg/2; %The current (mean) radius of the ring
     end
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
@@ -252,7 +249,7 @@ while NextFlip < SessEnd
     %%%%%%%%%%%%%%%%%%%%% UPDATE APERTURE %%%%%%%%%%%%%%%%%%%%%%       
     if NextFlip >= StimulusOnsetTimes(stimperiod_idx) && NextFlip < StimulusOffsetTimes(stimperiod_idx)
         %We only need to do this computation when we are in an ON period
-        cs.stim_on = true;
+        cf.stim_on = true;
         
         if ~strcmp(Parameters.Stimulus, 'Bar')
             Screen('Fillrect', AppTexture, g.bgColor);
@@ -274,21 +271,21 @@ while NextFlip < SessEnd
             end
         end
     else
-        cs.stim_on = false;
+        cf.stim_on = false;
     end
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
     
     
     %%%%%%%%%%%%%%%%%%%%%% DRAW STIMULUS %%%%%%%%%%%%%%%%%%%%%%%
-    if cs.stim_on
+    if cf.stim_on
         if Parameters.Rotate_Stimulus
             BgdAngle = CurrAngle;
         else        
             BgdAngle = 0;
         end    
         SineRotate = cos(NextFlipTime) * Parameters.Sine_Rotation;    % Rotate background movie?        
-        Screen('DrawTexture', windowID, cbTextures(cs.checker_contrast_idx), StimRect, CenterRect(StimRect, d.windowRect), BgdAngle+SineRotate); %Draw checkerboard            
+        Screen('DrawTexture', windowID, cbTextures(cf.checker_contrast_idx), StimRect, CenterRect(StimRect, d.windowRect), BgdAngle+SineRotate); %Draw checkerboard            
     end
     Screen('DrawTexture', windowID, AppTexture); %Draw aperture    
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
@@ -333,8 +330,8 @@ while NextFlip < SessEnd
     %%%%%%%%%%%%%%%%%%%%%% FLIP THE SCREEN %%%%%%%%%%%%%%%%%%%%%%    
     LastFlip = Screen('Flip', windowID, NextFlip-slack/2);
     NextFlip = LastFlip + RefreshDur;
-    cs.flipTime = LastFlip - SessStart;
-    CurrState(flipIdx, :) = cs;  % assign back to CurrState
+    cf.flipTime = LastFlip - SessStart;
+    frameInfo(flipIdx, :) = cf;  % assign back to CurrState
     flipIdx = flipIdx + 1;
 end
 
@@ -352,6 +349,7 @@ Behaviour.Hit = (Behaviour.Response==1) & (Behaviour.isTarget==1);
 Behaviour.Miss = (Behaviour.Response==0) & (Behaviour.isTarget==1);
 Behaviour.FalseAlarm = (Behaviour.Response==1) & (Behaviour.isTarget==0);
 Behaviour.CorrectRejection = (Behaviour.Response==0) & (Behaviour.isTarget==0);
+disp(Behaviour)
 
 
 end
