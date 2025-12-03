@@ -19,7 +19,6 @@ img = ones(2*radius, 2*radius) * 127;
 
 % Define coordinates for distance from the centre
 coords = -radius+0.5 : radius-0.5;    % centered around 0 - this is what it SHOULD be
-coords = -radius : radius-1;          % NOT centered around 0 - MAKES IT IDENTICAL TO PREVIOUS FUNCTION
 
 % Generate meshgrid and convert to polar
 [xg, yg] = meshgrid(coords, coords);
@@ -27,7 +26,7 @@ coords = -radius : radius-1;          % NOT centered around 0 - MAKES IT IDENTIC
 theta = theta * 180/pi;  % convert to degrees
 
 % Create mask of all points where distance from centre is less than radius
-mask = (magnitude < radius) & (magnitude > 0);  % need second part if using old (bad!) coords
+mask = (magnitude < radius);  % need second part if using old (bad!) coords
 
 % Indices for checkerboard
 eccIdx = mod(floor(log(magnitude) * checkEccentricity), 2) + 1;
