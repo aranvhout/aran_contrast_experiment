@@ -160,7 +160,7 @@ elDiam = floor(fixDiamPix/3);
 %% Put fixation + text on screen
 %This allows subjects to start fixating while stimuli are being created
 
-Screen('DrawTexture', wptr, stimuli.fix.texture, [], stimuli.fix.BB);
+Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB);
 DrawFormattedText(wptr, 'Creating stimuli...', 50, 50, 255);
 Screen('Flip', wptr);
 
@@ -228,7 +228,7 @@ switch Parameters.Situation
         msg = 'Waiting for scanner...';
         sx = 50;
         sy = 50;
-        Screen('DrawTexture', wptr, stimuli.fix.texture, [], stimuli.fix.BB);
+        Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB);
     otherwise
         RestrictKeysForKbCheck([]); % Reenable all keys for KbCheck
         msg = 'Press any key to begin...';        
@@ -241,7 +241,7 @@ Screen('Flip', wptr);
 
 SessStart = waitTrigger(Parameters.Situation); 
 
-Screen('DrawTexture', wptr, stimuli.fix.texture, [], stimuli.fix.BB); %Remove text from screen
+Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB); %Remove text from screen
 Screen('Flip', wptr); %This gives us our first timestamp
 
 %% Calculate onset times relative to SessStart
@@ -379,7 +379,7 @@ while NextFlip < SessEnd
         end
     end
     Screen('DrawTexture', wptr, AppTexture); %Draw aperture    
-    Screen('DrawTexture', wptr, stimuli.fix.texture, [], stimuli.fix.BB); %Draw fixation    
+    Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     
         
@@ -440,7 +440,7 @@ while NextFlip < SessEnd
 end
 
 %% Dummys after end
-Screen('DrawTexture', wptr, stimuli.fix.texture, [], stimuli.fix.BB);
+Screen('DrawTexture', wptr, stim.fix.texture, [], stim.fix.BB);
 CurrTime = Screen('Flip', wptr);
 while CurrTime < SessEnd + Parameters.DummysAft*Parameters.TR
     WaitSecs(0.001);
