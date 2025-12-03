@@ -12,6 +12,7 @@ function runRetinotopy(configs, stim)
 % Some initial settings
 [g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 windowID = d.windowID;
+keyhandler = KeyHandler(k.quit);
 
 KbName('UnifyKeyNames');
 % Restrict KbCheck to checking of ESCAPE key,:
@@ -20,12 +21,11 @@ EnabledKeys=[KbName('ESCAPE') KbName('1!') KbName('5%')]; %Escape key for interr
 
 %% REPLACE PROMPT WITH INPUTS HERE
 Parameters.Direction = '+'; % [+, -]
-Parameters.Stimulus = 'Eccen';  % [Eccen, Polar]
+Parameters.Stimulus = 'Polar';  % [Eccen, Polar]
 Parameters.Windows = true;
 Parameters.Situation = 'MyPC';   % not sure what the options are 
 
 % Hard code these variables for now 
-Parameters.scrnum = 1;
 Parameters.pixPerDeg = 30;
 Parameters.frameHz = 60;
 
@@ -36,7 +36,6 @@ filename = ['d', string(datetime('now','Format','yyyy.MM.dd')), '_', subj_id, '_
 % Parameters.savepath = savepath;
 Parameters.filename = filename;   
 
-d.windowRect = [0, 0, 1920, 1080];
 Parameters.BgdColor = 127;
 Parameters.FontName = 'Verdana';
 Parameters.FontSize = 0.5; %In degrees :)
@@ -134,24 +133,19 @@ Screen('Flip', windowID);
 
 
 %% Generate checkerboard movie (if necessary)
+sh = d.windowRect(4);  % screen height
+
 checkEccen = 7;
 checkAngle = 5;
-checkerboard = cc2(d.windowRect(4)/2, checkEccen, checkAngle);
+checkerboard = cc2(sh/2, checkEccen, checkAngle);
+checkerboardInverse = cc2(sh/2, checkEccen, checkAngle, true);  % create inverse checkerboard
 
-StimRect = [0 0 size(checkerboard, 2) size(checkerboard, 1)];
+% Initialise textures array of checkerboard and inverse checkerboard
+StimRect = [0 0 sh sh];
+BgdTextures = zeros(sh, sh, 2);
+BgdTextures(1) = Screen('MakeTexture', windowID, checkerboard);
+BgdTextures(2) = Screen('MakeTexture', windowID, checkerboardInverse);
 
-% Convert abs img
-absCheckerboard = (double(checkerboard)+1)/256;  % convert to [0-1] abs? not sure...
-invertedAbsCheckerboard = abs(absCheckerboard-1);
-
-checkerboard(:,:,2) = uint8(invertedAbsCheckerboard*255);
-BgdTextures = zeros(StimRect(4),StimRect(3),size(checkerboard,3));
-for f = 1:size(checkerboard, 3)
-    BgdTextures(f) = Screen('MakeTexture', windowID, checkerboard(:,:,f));    
-end
-
-
-%% Generate bar stimulus (if necessary)
 
 %% Create RSVP stimuli
 Parameters.distractSet = Parameters.LetterSet(~ismember(Parameters.LetterSet, Parameters.targetSet));      %Select as distractors all letters which aren't in the targetSet             
@@ -160,34 +154,33 @@ Parameters.LetterSet = [Parameters.targetSet, Parameters.distractSet];          
 LetterTextures = zeros(length(Parameters.LetterSet),1);
 for i = 1:length(Parameters.LetterSet)     %Pre-draw letter textures
     Letter = Parameters.LetterSet{i};
-    LetterRect = Screen('TextBounds',windowID,Letter);    
+    LetterRect = ceil(Screen('TextBounds', windowID, Letter));    % not sure why this isn't an int?
     Bgd = zeros(LetterRect(4),LetterRect(3),2);
     LetterTextures(i) = Screen('MakeTexture',windowID,Bgd);
     Screen('DrawText',LetterTextures(i),Letter,0,0,Parameters.LetterColour);
 end
 
-%% Start execution (synchronized to scanner)
 
-switch Parameters.Situation
-    case {'Prisma', 'Skyra'}
-        msg = 'Waiting for scanner...';
-        sx = 50;
-        sy = 50;
-        Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-    otherwise
-        RestrictKeysForKbCheck([]); % Reenable all keys for KbCheck
-        msg = 'Press any key to begin...';        
-        sx = 'center';
-        sy = 'center';
-end
-
-DrawFormattedText(windowID, msg, sx, sy, 255);
+%% WAIT FOR TRIGGER AND PRESENT TEXT ON SCREEN
+textY = sh/2 + (0.1*sh);
+DrawFormattedText(windowID, char("Waiting for scanner..."), 'center', textY, 0);
 Screen('Flip', windowID);
 
-SessStart = waitTrigger(Parameters.Situation); 
+% Draw texture and flip screen
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+Screen('Flip', windowID);
 
-Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Remove text from screen
+% Handle second wait until trigger
+keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
+while true
+    keyhandler = keyhandler.update(); % Reset so we need a new keypress
+    if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && (keyhandler.downThisFrame(k.clockwise) || keyhandler.downThisFrame(k.anticlockwise))); break; end
+end
+SessStart = GetSecs();
+
+Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 Screen('Flip', windowID); %This gives us our first timestamp
+
 
 %% Calculate onset times relative to SessStart
 % This all happens during the dummy volumes. Scripts are all in absolute
