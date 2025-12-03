@@ -1,8 +1,9 @@
-function runRetinotopy(configs, stim, type)
+function runRetinotopy(configs, stim, type, direction)
 arguments
     configs (1, :) cell
     stim (1, 1) struct
-    type (1, :) char = 'Eccen'  % ['Polar', 'Eccen']
+    type (1, 1) string = "Eccen"  % ['Polar', 'Eccen']
+    direction (1, 1) string = "+"
 end
 
 % This code displays stimuli that enable mapping of population receptive
@@ -35,9 +36,6 @@ Screen('Flip', windowID);
 
 
 %% REPLACE PROMPT WITH INPUTS HERE
-Parameters.Direction = '+'; % [+, -]
-Parameters.Stimulus = type;  % [Eccen, Polar]
-
 %STIMULI:
 Parameters.CheckerTF = 2;           %Update frequency of checkerboard in Hz;
 
@@ -45,20 +43,22 @@ Parameters.CheckerTF = 2;           %Update frequency of checkerboard in Hz;
 TR = g.scanFrequency;               %Duration in s of 1 TR (most other times are multiples of this)
 
 % Stimulus parameters
-S.nCycles = 1;                          % number of cycles in a run
+S.type = type; % ['Eccen', 'Polar']
+S.direction = direction;  % ['+', '-']
+S.nCycles = 2;                          % number of cycles in a run
 S.cycleTime = 2;                          % in TRs
 
-switch Parameters.Stimulus
+
+% Handle stimulus-specific settings
+switch S.type
     case 'Polar'
-        Parameters.Aperture='Wedge';            % Stimulus type
-        Parameters.Aperture_Width=72;           % Width of wedge in degrees
-        Parameters.Rotate_Stimulus=true;        % Does checkerboard rotate with aperture?
-        Parameters.Sine_Rotation=0;             % No rotation back & forth 
+        Parameters.Aperture='Wedge';                    % Stimulus type
+        Parameters.Aperture_Width=72;                   % Width of wedge in degrees
+        Parameters.rotationPerFrame=0;                     % No rotation back & forth 
     case 'Eccen'
         Parameters.Aperture='Ring';
-        Parameters.Aperture_Width=d.windowRect(4)/8;   % Width of ring in pixels
-        Parameters.Rotate_Stimulus=false;       % Does checkerboard rotate with aperture?
-        Parameters.Sine_Rotation=2;             % Rotation back & forth 
+        Parameters.Aperture_Width=d.windowRect(4)/8;    % Width of ring in pixels
+        Parameters.rotationPerFrame=2;                     % Rotation back & forth 
 end
 
 % Letter 'RSVP' task parameters:
@@ -156,8 +156,9 @@ LetterOffsetTimes = LetterOnsetTimes + L.duration;
 totalNFrames = SessDur * d.framerate;
 frameInfo = table();
 frameInfo.flipTime = nan(totalNFrames, 1);
-frameInfo.CurrPos = nan(totalNFrames, 1);
-frameInfo.checker_contrast_idx = nan(totalNFrames, 1);
+if S.type == "Polar"; frameInfo.currAngle = nan(totalNFrames, 1); end
+if S.type == "Eccen"; frameInfo.currRadius = nan(totalNFrames, 1); end
+frameInfo.isInverse = nan(totalNFrames, 1);
 
 
 %% Initialise letter order
@@ -198,122 +199,95 @@ Behaviour.Response = zeros(length(letterIdxs), 1);
 % occurs as shortly after the requested onset of the first stimulation
 % period as possible.
 
-NextFlip = cycleOnsetTimes(1);
-cycleIdx = 0;
-letter_idx = 0;
+nextFlipT = cycleOnsetTimes(1);
+currAngle = 0;
+
+flipIdx = 1;
+cycleIdx = 1;
+letterIdx = 1;
 HasResponded = false;
 
 
 %% Start loop
-flipIdx = 1;
-while NextFlip < SessEnd
+while nextFlipT < SessEnd
     cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
-            
-    %%%%%%%%%%%%%%%%%%%%%%%%% DYNAMICS %%%%%%%%%%%%%%%%%%%%%%%%%
-    if cycleIdx < length(cycleOnsetTimes) %Only attempt to update the index if the current isn't the last       
-        if NextFlip >= cycleOnsetTimes(cycleIdx+1) 
-            cycleIdx = cycleIdx + 1; %If we are in the ON time of the next stimulus period, update the period idx 
-        end 
-    end
 
-    NextFlipTime = NextFlip - SessStart; %Time of next flip relative to the start of the first cycle
-    cf.checker_contrast_idx = square(Parameters.CheckerTF*2*pi*NextFlipTime)/2+1.5;
+    % Calculate time of next flip relative to start of the first cycle onset, and the current inversion state
+    NextFlipTime = nextFlipT - SessStart; %Time of next flip relative to the start of the first cycle
+    checkerInversionState = square(Parameters.CheckerTF*2*pi*NextFlipTime)/2+1.5;
 
+    % Calculate the current cycle fraction and which part of the screen should be visible
     CycleFraction = NextFlipTime/(S.cycleTime*TR); %Keeps accumulating during mean luminance periods
-    switch Parameters.Stimulus
-        case 'Polar'
-            if strcmpi(Parameters.Direction, '+')
-                CurrAngle = 90 - Parameters.Aperture_Width/2 + CycleFraction * 360;
-            elseif strcmpi(Parameters.Direction, '-')
-                CurrAngle = 90 - Parameters.Aperture_Width/2 - CycleFraction * 360;
-            end            
-            cf.CurrPos = mod(CurrAngle, 360); %For storage in CurrState
 
-        case 'Eccen'
-            if strcmpi(Parameters.Direction, '+')
-                CurrScale = 0 + mod(NextFlipTime, S.cycleTime*TR)/(S.cycleTime*TR) * StimRect(4); %This is in pixels
-            elseif strcmpi(Parameters.Direction, '-')
-                CurrScale = StimRect(4) - mod(NextFlipTime, S.cycleTime*TR)/(S.cycleTime*TR) * StimRect(4);
-            end            
-            CurrScaleDeg = CurrScale / d.pixPerDeg;
-            cf.CurrPos = CurrScaleDeg/2; %The current (mean) radius of the ring
-    end
-    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-    
-    
-    %%%%%%%%%%%%%%%%%%%%% UPDATE APERTURE %%%%%%%%%%%%%%%%%%%%%%       
+    % Reset background (needed between cycles or you get weird artefacts)
     Screen('Fillrect', AppTexture, g.bgColor);
 
-    if strcmpi(Parameters.Aperture, 'Ring')
-        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect)); %Outer circle
-        Screen('FillOval', AppTexture, [g.bgColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect)); %Inner circle
-        % Wrapping around?
-        WrapAround = CurrScale+Parameters.Aperture_Width-StimRect(4); %This is the "excess radius" which is spilling off the screen
-        if WrapAround < 0
-            WrapAround = 0;
-        end
-        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(WrapAround,1,2)], d.windowRect));
-    elseif strcmpi(Parameters.Aperture, 'Wedge')
-        Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), CurrAngle, Parameters.Aperture_Width); %Wedge
+    % Update the current mask for each stimulus type
+    if S.type == "Polar"
+        % Calculate the current angle
+        if S.direction == "+"; currAngle = 90 - Parameters.Aperture_Width/2 + CycleFraction * 360;
+        else; currAngle = 90 - Parameters.Aperture_Width/2 - CycleFraction * 360; end
+        cf.currAngle = mod(currAngle, 360);
+
+        % Draw the wedge cutout
+        Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, Parameters.Aperture_Width); %Wedge
         CutOutDiam = fixDiamPix+elDiam; %Diameter in pixels
         CutOutRect = [0 0 CutOutDiam CutOutDiam];
         Screen('FillArc', AppTexture, [127 127 127], CenterRect(CutOutRect, d.windowRect), 0, 360); %Cutout around fixation
+
+    elseif S.type == "Eccen"
+        % Current scale is in pixels for eccen
+        if S.direction == "+"; CurrScale = 0 + mod(NextFlipTime, S.cycleTime*TR)/(S.cycleTime*TR) * StimRect(4);
+        else; CurrScale = StimRect(4) - mod(NextFlipTime, S.cycleTime*TR)/(S.cycleTime*TR) * StimRect(4); end            
+        CurrScaleDeg = CurrScale / d.pixPerDeg;
+        cf.currRadius = CurrScaleDeg/2; %The current (mean) radius of the ring
+
+        % Draw 'outer' circle
+        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale+Parameters.Aperture_Width,1,2)], d.windowRect));
+
+        % Draw the 'inner' circle which wraps around at the end of the cycle
+        Screen('FillOval', AppTexture, [g.bgColor], CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect));
     end
     
-    
-    
-    %%%%%%%%%%%%%%%%%%%%%% DRAW STIMULUS %%%%%%%%%%%%%%%%%%%%%%%
-    if Parameters.Rotate_Stimulus
-        BgdAngle = CurrAngle;
-    else        
-        BgdAngle = 0;
-    end    
-    SineRotate = cos(NextFlipTime) * Parameters.Sine_Rotation;    % Rotate background movie?        
-    Screen('DrawTexture', windowID, cbTextures(cf.checker_contrast_idx), StimRect, CenterRect(StimRect, d.windowRect), BgdAngle+SineRotate); %Draw checkerboard            
+    % Draw checkerboard, rotated by angle
+    sinRotate = cos(NextFlipTime) * Parameters.rotationPerFrame;  % rotationPerFrame determined per shape (0 for eccen)
+    Screen('DrawTexture', windowID, cbTextures(checkerInversionState), StimRect, CenterRect(StimRect, d.windowRect), currAngle+sinRotate); %Draw checkerboard            
     Screen('DrawTexture', windowID, AppTexture); %Draw aperture    
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB); %Draw fixation    
-    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+    % Draw the current letter if during a presentation period
+    if (letterIdx > 0) && (nextFlipT > LetterOnsetTimes(letterIdx)) && (nextFlipT < LetterOffsetTimes(letterIdx))
+        Screen('DrawTexture', windowID, letterTextures(letterIdxs(letterIdx)));           
+    end
     
-        
-    %%%%%%%%%%%%%%%%%%%% LETTER PRESENTATION %%%%%%%%%%%%%%%%%%%%
-    if letter_idx < totalNLetters %Only attempt to update the index if the current isn't the last       
-        if NextFlip > LetterOnsetTimes(letter_idx+1)
-            if letter_idx > 0 && HasResponded, Behaviour.Response(letter_idx) = 1; end
-            letter_idx = letter_idx + 1;            
-            HasResponded = false;            
-        end
-    end
-    if letter_idx > 0
-        if NextFlip > LetterOnsetTimes(letter_idx) && NextFlip < LetterOffsetTimes(letter_idx)        
-            Screen('DrawTexture', windowID, letterTextures(letterIdxs(letter_idx)));        
-        end    
-    end
-    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-        
+    % Send call that we've finished drawing...
     Screen('DrawingFinished', windowID);
     
-    %%%%%%%%%%%%%%%% CHECK KEYBOARD FOR quit %%%%%%%%%%%%%%%%    
-    CurrTime = GetSecs;    
-    while CurrTime < NextFlip - slack;
-        [keyIsDown, secs, keyCode] = KbCheck(-3);
-        if keyIsDown
-            keys = KbName(keyCode);  
-            if ~iscell(keys)
-                if strcmp(keys, '1!')
-                    HasResponded = true;
-                elseif strcmpi(keys, 'ESCAPE')
-                    error('Execution terminated by user');
-                end
-            end            
-        end
-        CurrTime = secs;
-    end        
+    % Handle responses
+    keyhandler = keyhandler.update(true);
+    while GetSecs < (nextFlipT - slack)
+        keyhandler = keyhandler.update();
+        if (keyhandler.downThisFrame(k.clockwise) || keyhandler.downThisFrame(k.anticlockwise)); HasResponded = true; end
+    end
     
-    
-    %%%%%%%%%%%%%%%%%%%%%% FLIP THE SCREEN %%%%%%%%%%%%%%%%%%%%%%    
-    LastFlip = Screen('Flip', windowID, NextFlip-slack/2);
-    NextFlip = LastFlip + RefreshDur;
-    cf.flipTime = LastFlip - SessStart;
+    % Schedule the flip and update parameters
+    currFlip = Screen('Flip', windowID, nextFlipT-slack/2);
+    nextFlipT = currFlip + RefreshDur;
+
+    % Update cycleIdx when we change cycle
+    if nextFlipT >= cycleOnsetTimes(cycleIdx+1); cycleIdx = cycleIdx + 1; end
+
+    % Handle responses to letter 
+    if (letterIdx < totalNLetters) && (nextFlipT > LetterOnsetTimes(letterIdx+1))
+        letterIdx = letterIdx + 1;
+
+        if HasResponded; Behaviour.Response(letterIdx) = 1; end
+        HasResponded = false;
+    end
+
+    % Update frameInfo table
+    cf.isInverse = checkerInversionState - 1;
+    cf.flipTime = currFlip - SessStart;
     frameInfo(flipIdx, :) = cf;  % assign back to CurrState
     flipIdx = flipIdx + 1;
 end
@@ -327,13 +301,12 @@ while CurrTime < SessEnd
 end
 
 
-%% Behavioural feedback
+%% Display behavioral feedback
 Behaviour.Hit = (Behaviour.Response==1) & (Behaviour.isTarget==1);
 Behaviour.Miss = (Behaviour.Response==0) & (Behaviour.isTarget==1);
 Behaviour.FalseAlarm = (Behaviour.Response==1) & (Behaviour.isTarget==0);
 Behaviour.CorrectRejection = (Behaviour.Response==0) & (Behaviour.isTarget==0);
 disp(Behaviour)
-
 
 end
 
