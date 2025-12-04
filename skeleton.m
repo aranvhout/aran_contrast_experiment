@@ -70,3 +70,5 @@ catch expError
     gracefulQuit(d, [], expError);
     return;
 end
+
+gracefulQuit(d);

@@ -209,7 +209,7 @@ currAngle = 0;
 flipIdx = 1;
 cycleIdx = 1;
 letterIdx = 1;
-HasResponded = false;
+hasResponded = false;
 
 
 while nextFlipT < SessEnd
@@ -267,10 +267,11 @@ while nextFlipT < SessEnd
     Screen('DrawingFinished', windowID);
     
     % Handle responses
-    keyhandler = keyhandler.update(true);
     while GetSecs < (nextFlipT - frameSlack)
+        if hasResponded; break; end  % skip if we've already responded for this letter
+
         keyhandler = keyhandler.update();
-        if (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left)); HasResponded = true; end
+        if (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left)); hasResponded = true; end
     end
     
     % Schedule the flip and update parameters
@@ -282,10 +283,11 @@ while nextFlipT < SessEnd
 
     % Handle responses to letter 
     if (letterIdx < totalNLetters) && (nextFlipT > LetterOnsetTimes(letterIdx+1))
-        letterIdx = letterIdx + 1;
-
-        if HasResponded; Behaviour.Response(letterIdx) = 1; end
-        HasResponded = false;
+        keyhandler = keyhandler.update(true);  % reset so we need a new keypress for next letter
+        
+        if hasResponded; Behaviour.Response(letterIdx) = 1; end
+        hasResponded = false;  % reset response flag for each letter
+        letterIdx = letterIdx + 1;  % move to next letter
     end
 
     % Update frameInfo table
