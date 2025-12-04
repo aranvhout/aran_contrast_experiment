@@ -8,7 +8,7 @@ function runRetinotopy(v)
 %       type     - string, type of retinotopy stimulus ("POLAR" or "ECCEN")
 %       isPos    - logical, true for clockwise/outward motion, false for counterclockwise/inward
 %       d        - struct defining 'display' parameters:
-%                     windowID       : numeric, identifier for the PTB display window
+%                     windowID       : numeric, identifier for an ACTIVE PsychToolbox display window
 %                     windowRect     : numeric array [left top right bottom], size of the window in pixels
 %                     framerate      : numeric, display refresh rate in Hz
 %                     pixPerDeg      : numeric, pixels per degree of visual angle

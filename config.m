@@ -126,6 +126,14 @@ c.k.calibrate = 28;                     % Keycode to calibrate the eyescanner (u
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
+% --- RETINOTOPY VARIABLES ---
+c.ret.cycleTime = 24;
+c.ret.nCycles = 8;
+c.ret.checkEccen = 7;
+c.ret.checkAngle = 5;                 
+c.ret.checkUpdateFrequency = 2;       % Hz, not s
+c.ret.scanTR = c.g.scanTR;
+
 
 % --- APPLY OVERRIDES ---
 % We apply specific overrides to the trial time if we're not scanning
@@ -146,7 +154,6 @@ if PCName == "DCCNLPT185"
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
     c.k.trigger = 32;                   % trigger is spacebar on this machine when testing scanner version of exp
-    % c.g.scanTR = 0.1;            % set TR to 0.1s for faster testing
     c.k.quit = 27;                      % 'Esc' key on this machine
     c.k.continue = 67;                  % 'C'   key on this machine 
     c.k.calibrate = 82;                 % 'R'   key on this machine
