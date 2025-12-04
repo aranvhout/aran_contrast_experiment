@@ -119,8 +119,8 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.anticlockwise = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
-c.k.clockwise = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
+c.k.left = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
+c.k.right = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
 c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
 c.k.calibrate = 28;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
@@ -150,8 +150,8 @@ if PCName == "DCCNLPT185"
     c.k.quit = 27;                      % 'Esc' key on this machine
     c.k.continue = 67;                  % 'C'   key on this machine 
     c.k.calibrate = 82;                 % 'R'   key on this machine
-    c.k.anticlockwise = 37;
-    c.k.clockwise = 39;
+    c.k.left = 37;
+    c.k.right = 39;
 end
 
 

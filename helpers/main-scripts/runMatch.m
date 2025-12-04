@@ -26,7 +26,7 @@ keyhandler = KeyHandler(k.quit);
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runID, g.nResponseRows, k, k.anticlockwise, k.clockwise); responseTable = table();
+rHandler = ResponseHandler(runID, g.nResponseRows, k, k.left, k.right); responseTable = table();
     
 % Initialise errors struct (ms for all values except flipMissCount)
 errors = table();
@@ -109,7 +109,7 @@ if g.showIntroScreen
     while true
         keyhandler = keyhandler.update(); % Reset so we need a new keypress
         if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
-        if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && (keyhandler.downThisFrame(k.clockwise) || keyhandler.downThisFrame(k.anticlockwise))); break; end
+        if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left))); break; end
     end
 end
 sessionStart = GetSecs;

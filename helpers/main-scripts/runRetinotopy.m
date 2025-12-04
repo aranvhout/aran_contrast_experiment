@@ -270,7 +270,7 @@ while nextFlipT < SessEnd
     keyhandler = keyhandler.update(true);
     while GetSecs < (nextFlipT - frameSlack)
         keyhandler = keyhandler.update();
-        if (keyhandler.downThisFrame(k.clockwise) || keyhandler.downThisFrame(k.anticlockwise)); HasResponded = true; end
+        if (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left)); HasResponded = true; end
     end
     
     % Schedule the flip and update parameters

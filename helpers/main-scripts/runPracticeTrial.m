@@ -18,7 +18,7 @@ keyhandler = KeyHandler(k.quit);
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler("practice", g.nResponseRows, k, k.anticlockwise, k.clockwise);
+rHandler = ResponseHandler("practice", g.nResponseRows, k, k.left, k.right);
 
 
 %% Display initial experiment screen
@@ -38,7 +38,7 @@ if showIntro
     keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
     while true
         keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if (keyhandler.downThisFrame(k.anticlockwise) || keyhandler.downThisFrame(k.clockwise)); break; end
+        if (keyhandler.downThisFrame(k.left) || keyhandler.downThisFrame(k.right)); break; end
     end
 end
 sessionStart = GetSecs();
@@ -150,7 +150,7 @@ keyhandler = keyhandler.update(true);
 while true
     keyhandler = keyhandler.update(); % Reset so we need a new keypress
     if keyhandler.downThisFrame(k.continue); continuePractice = false; return; end
-    if (keyhandler.downThisFrame(k.anticlockwise) || keyhandler.downThisFrame(k.clockwise)); return; end
+    if (keyhandler.downThisFrame(k.left) || keyhandler.downThisFrame(k.right)); return; end
 end
 
 
