@@ -39,7 +39,7 @@ c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlock
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
-c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner pulses
+c.g.scanTR = 1.5;                % 1.5 how often in seconds the scanner pulses
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
@@ -146,7 +146,7 @@ if PCName == "DCCNLPT185"
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
     c.k.trigger = 32;                   % trigger is spacebar on this machine when testing scanner version of exp
-    % c.g.scanFrequency = 0.1;            % set TR to 0.1s for faster testing
+    % c.g.scanTR = 0.1;            % set TR to 0.1s for faster testing
     c.k.quit = 27;                      % 'Esc' key on this machine
     c.k.continue = 67;                  % 'C'   key on this machine 
     c.k.calibrate = 82;                 % 'R'   key on this machine
@@ -200,7 +200,7 @@ warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
-warn('validScanFrequency', true, ~mod(c.t.durTrial, c.g.scanFrequency))
+warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
 
 function warn(fieldName, expected, found)

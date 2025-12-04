@@ -22,9 +22,6 @@ c = config();
 [d.windowID, d.windowRect, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize, g.consoleVerbosity);
 ListenChar(2);
 
-% Initialise keyhandler for responses
-keyhandler = KeyHandler(k.quit);
-
 
 %% Initialise stimuli that only need to be generated once
 stimuli = struct();
@@ -40,9 +37,25 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 
 
 %% Run main script
-configs = {g, d, t, s, pix, k};
+% Initialise ret struct (should be added to config file later)
+ret = struct();
+ret.cycleTime = 24;
+ret.nCycles = 8;
+ret.checkEccen = 7;
+ret.checkAngle = 5;                 
+ret.checkUpdateFrequency = 2;       % Hz, not s
+ret.scanTR = g.scanTR;
+
 try
-    runRetinotopy(configs, stimuli);
+    runRetinotopy( ...
+        type="ECCEN", ...
+        direction=false, ...
+        d=d, ...
+        k=k, ...
+        fixStim=stimuli.fix, ...
+        ret=ret, ...
+        bgColor=g.bgColor ...
+    );
 catch expError
     gracefulQuit(d, [], expError);
     return;
