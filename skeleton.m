@@ -37,10 +37,19 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 
 
 %% Run main script
+% 'True' values
+% ret = struct();
+% ret.cycleTime = 24;
+% ret.nCycles = 8;
+% ret.checkEccen = 7;
+% ret.checkAngle = 5;                 
+% ret.checkUpdateFrequency = 2;       % Hz, not s
+% ret.scanTR = g.scanTR;
+
 % Initialise ret struct (should be added to config file later)
 ret = struct();
-ret.cycleTime = 24;
-ret.nCycles = 8;
+ret.cycleTime = 2;
+ret.nCycles = 2;
 ret.checkEccen = 7;
 ret.checkAngle = 5;                 
 ret.checkUpdateFrequency = 2;       % Hz, not s
@@ -49,11 +58,12 @@ ret.scanTR = g.scanTR;
 try
     runRetinotopy( ...
         type="ECCEN", ...
-        direction=false, ...
+        isPos=false, ...
         d=d, ...
         k=k, ...
         fixStim=stimuli.fix, ...
         ret=ret, ...
+        filepath='test.mat', ...
         bgColor=g.bgColor ...
     );
 catch expError

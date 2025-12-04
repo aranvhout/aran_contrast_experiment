@@ -6,7 +6,7 @@ function runRetinotopy(v)
 %
 %   INPUTS:
 %       type     - string, type of retinotopy stimulus ("POLAR" or "ECCEN")
-%       direction - logical, true for clockwise/outward motion, false for counterclockwise/inward
+%       isPos    - logical, true for clockwise/outward motion, false for counterclockwise/inward
 %       d        - struct defining 'display' parameters:
 %                     windowID       : numeric, identifier for the PTB display window
 %                     windowRect     : numeric array [left top right bottom], size of the window in pixels
@@ -27,24 +27,26 @@ function runRetinotopy(v)
 %                     ret.checkAngle           : numeric, angle for the fixation check
 %                     ret.checkUpdateFrequency : numeric, frequency of fixation check updates in Hz
 %                     scanTR               : numeric, repetition time of the scan in seconds
+%       filepath - string, path to save the output data
 %       bgColor  - numeric (1×1), background greyscale value (default 127)
 
 arguments
     v.type (1, 1) string
-    v.direction (1, 1) logical
+    v.isPos (1, 1) logical
     v.d (1, 1) struct
     v.k (1, 1) struct
     v.fixStim (1, 1) struct
     v.ret (1, 1) struct
+    v.filepath (1, 1) string
     v.bgColor (1, 1) = 127
 end
 
 % Unpack inputs
-[d, k, fixStim, ret, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.bgColor);
+[d, k, fixStim, ret, filepath, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.filepath, v.bgColor);
 
 % Add separate variables into ret structure
 ret.type = v.type;
-ret.direction = v.direction;
+ret.isPos = v.isPos;
 fprintf(['\nNumber of TRs: ', num2str(ret.nCycles*ret.cycleTime), '\n']);
 if ret.type ~= "POLAR" && ret.type ~= "ECCEN"; error('Invalid stimulus type. Choose either "POLAR" or "ECCEN".'); end
 
@@ -53,10 +55,22 @@ windowID = d.windowID;
 winH = d.windowRect(4);  % window height
 TR = ret.scanTR;
 
+% Get refresh rate
+frameDur = 1/d.framerate;
+frameSlack = frameDur/2;  % By which point we should have called the next frame
+
+% Fixation and cutout settings
+fixDiamPix = fixStim.BB(3) - fixStim.BB(1);  % just read the diameter from the bounding box
+fixBufferPix = floor(fixDiamPix/3);          % buffer around fixation where no stimulus is shown
+cutoutDiam = fixDiamPix + fixBufferPix; %Diameter in pixels
+cutoutBB = [0 0 cutoutDiam cutoutDiam];
+
+% StimRect of checkerboard
+StimRect = [0 0 winH winH];
+
+
 % Initialise keyhandler to record responses
 keyhandler = KeyHandler(k.quit);  % initialise keyhandler
-
-% TODO pass in filehandler and save data if file doesn't exist
 
 
 %% We immediately draw the fixation to the screen so participants can already be looking
@@ -84,25 +98,12 @@ L.duration = 0.5;       % How much time between letters (s0)
 L.interval = 0.5;       % How long does each letter stay on screen for (s)
 L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
 
-% Get refresh rate
-frameDur = 1/d.framerate;
-frameSlack = frameDur/2;  % By which point we should have called the next frame
-
-% Fixation and cutout settings
-fixDiamPix = fixStim.BB(3) - fixStim.BB(1);  % just read the diameter from the bounding box
-fixBufferPix = floor(fixDiamPix/3);          % buffer around fixation where no stimulus is shown
-cutoutDiam = fixDiamPix + fixBufferPix; %Diameter in pixels
-cutoutBB = [0 0 cutoutDiam cutoutDiam];
-
-% StimRect of checkerboard
-StimRect = [0 0 winH winH];
-
 
 %% Initialise stimulus textures
 % Fix texture is already created
 
 % Initialise aperture texture
-AppTexture = Screen('MakeTexture', windowID, 127 * ones(d.windowRect([4 3])));
+apertureTexture = Screen('MakeTexture', windowID, 127 * ones(d.windowRect([4 3])));
 
 % Create winH x winH checkerboard textures (normal and inverse)
 cbTextures = zeros(winH, winH, 2);
@@ -222,39 +223,39 @@ while nextFlipT < SessEnd
     cycleFraction = nextFlipTime/(ret.cycleTime*TR); %Keeps accumulating during mean luminance periods
 
     % Reset background (needed between cycles or you get weird artefacts)
-    Screen('Fillrect', AppTexture, bgColor);
+    Screen('Fillrect', apertureTexture, bgColor);
 
     % Update the current mask for each stimulus type
     if ret.type == "POLAR"
         % Calculate the current angle
-        if ret.direction; currAngle = 90 - ret.wedgeWidth/2 + cycleFraction * 360;
+        if ret.isPos; currAngle = 90 - ret.wedgeWidth/2 + cycleFraction * 360;
         else; currAngle = 90 - ret.wedgeWidth/2 - cycleFraction * 360; end
         cf.currAngle = mod(currAngle, 360);
 
         % Draw the wedge cutout for the checkerboard stimulus
-        Screen('FillArc', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, ret.wedgeWidth); %Wedge
+        Screen('FillArc', apertureTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, ret.wedgeWidth); %Wedge
 
         % Draw grey cutout around the fixation
-        Screen('FillArc', AppTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
+        Screen('FillArc', apertureTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
 
     elseif ret.type == "ECCEN"
         % Current scale is in pixels for eccen
-        if ret.direction; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
+        if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
         else; CurrScale = StimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4); end            
-        CurrScaleDeg = CurrScale / d.pixPerDeg;
-        cf.currRadius = CurrScaleDeg/2; %The current (mean) radius of the ring
+        currScaleDeg = CurrScale / d.pixPerDeg;
+        cf.currRadius = currScaleDeg/2; %The current (mean) radius of the ring
 
         % Draw 'outer' circle
-        Screen('FillOval', AppTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale + ret.ringRadius,1,2)], d.windowRect));
+        Screen('FillOval', apertureTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale + ret.ringRadius,1,2)], d.windowRect));
 
         % Draw the 'inner' circle which wraps around at the end of the cycle
-        Screen('FillOval', AppTexture, bgColor, CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect));
+        Screen('FillOval', apertureTexture, bgColor, CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect));
     end
     
     % Draw checkerboard, rotated by angle
     sinRotate = cos(nextFlipTime) * ret.rotationPerFrame;  % rotationPerFrame determined per shape (0 for eccen)
     Screen('DrawTexture', windowID, cbTextures(checkerInversionState), StimRect, CenterRect(StimRect, d.windowRect), currAngle+sinRotate); %Draw checkerboard            
-    Screen('DrawTexture', windowID, AppTexture); %Draw aperture    
+    Screen('DrawTexture', windowID, apertureTexture); %Draw aperture    
     Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB); %Draw fixation    
 
     % Draw the current letter if during a presentation period
@@ -303,7 +304,8 @@ disp(Behaviour)
 
 
 %% Save the data
-% We save [ret struct, frameInfo table, Behaviour table] into a single .mat file
+% We save [ret, L, frameInfo, Behaviour] into a single .mat file
+save(filepath, 'ret', 'L', 'frameInfo', 'Behaviour', 'd');
 
 end
 

@@ -39,7 +39,7 @@ c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlock
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
-c.g.scanTR = 1.5;                % 1.5 how often in seconds the scanner pulses
+c.g.scanTR = 1.5;                       % 1.5 how often in seconds the scanner pulses
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
