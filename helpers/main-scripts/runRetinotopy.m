@@ -1,0 +1,313 @@
+function runRetinotopy(v)
+% RUNRETINOTOPY runs a retinotopic mapping experiment with specified stimulus and settings
+%
+%   runRetinotopy(d, k, fixStim, ret, bgColor) executes a retinotopy protocol
+%   using the given display, key mappings, fixation stimulus, and optional settingret.
+%
+%   INPUTS:
+%       type     - string, type of retinotopy stimulus ("POLAR" or "ECCEN")
+%       isPos    - logical, true for clockwise/outward motion, false for counterclockwise/inward
+%       d        - struct defining 'display' parameters:
+%                     windowID       : numeric, identifier for an ACTIVE PsychToolbox display window
+%                     windowRect     : numeric array [left top right bottom], size of the window in pixels
+%                     framerate      : numeric, display refresh rate in Hz
+%                     pixPerDeg      : numeric, pixels per degree of visual angle
+%       k        - struct defining response keycodes:
+%                     quit          : keycode for quitting the experiment
+%                     trigger       : keycode for scanner trigger or start
+%                     left          : keycode for left response
+%                     right         : keycode for right response
+%       fixStim  - struct defining the fixation stimulus parameters with fields:
+%                     texture       : numeric, texture handle for the fixation stimulus
+%                     BB            : numeric array [left top right bottom], bounding box of the stimulus
+%       ret      - struct containing experiment timing and check parameters with fields:
+%                     cycleTime            : numeric, duration of one stimulus cycle in seconds
+%                     nCycles              : numeric, number of stimulus cycles to run
+%                     ret.checkEccen           : numeric, eccentricity for the fixation check
+%                     ret.checkAngle           : numeric, angle for the fixation check
+%                     ret.checkUpdateFrequency : numeric, frequency of fixation check updates in Hz
+%                     scanTR               : numeric, repetition time of the scan in seconds
+%       filepath - string, path to save the output data
+%       bgColor  - numeric (1×1), background greyscale value (default 127)
+
+arguments
+    v.type (1, 1) string
+    v.isPos (1, 1) logical
+    v.d (1, 1) struct
+    v.k (1, 1) struct
+    v.fixStim (1, 1) struct
+    v.ret (1, 1) struct
+    v.filepath (1, 1) string
+    v.bgColor (1, 1) = 127
+end
+
+% Unpack inputs
+[d, k, fixStim, ret, filepath, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.filepath, v.bgColor);
+
+% Add separate variables into ret structure
+ret.type = v.type;
+ret.isPos = v.isPos;
+fprintf(['\nNumber of TRs: ', num2str(ret.nCycles*ret.cycleTime), '\n']);
+if ret.type ~= "POLAR" && ret.type ~= "ECCEN"; error('Invalid stimulus type. Choose either "POLAR" or "ECCEN".'); end
+
+% Shorten names of frequently used variables
+windowID = d.windowID;
+winH = d.windowRect(4);  % window height
+TR = ret.scanTR;
+
+% Get refresh rate
+frameDur = 1/d.framerate;
+frameSlack = frameDur/2;  % By which point we should have called the next frame
+
+% Fixation and cutout settings
+fixDiamPix = fixStim.BB(3) - fixStim.BB(1);  % just read the diameter from the bounding box
+fixBufferPix = floor(fixDiamPix/3);          % buffer around fixation where no stimulus is shown
+cutoutDiam = fixDiamPix + fixBufferPix; %Diameter in pixels
+cutoutBB = [0 0 cutoutDiam cutoutDiam];
+
+% StimRect of checkerboard
+StimRect = [0 0 winH winH];
+
+
+% Initialise keyhandler to record responses
+keyhandler = KeyHandler(k.quit);  % initialise keyhandler
+
+
+%% We immediately draw the fixation to the screen so participants can already be looking
+Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
+Screen('Flip', windowID);
+
+
+%% Define hard coded parameters
+% Handle stimulus-specific parameters
+if ret.type == "POLAR"
+    ret.wedgeWidth = 72;          % width of wedge in degrees
+    ret.rotationPerFrame = 0;     % rotation of the background (?) on each frame
+elseif ret.type == "ECCEN"
+    ret.ringRadius = winH/8; % radius of ring in pixels
+    ret.rotationPerFrame = 0;
+end
+
+% Letter task parameters:
+L.distractors = ["A", "H", "I", "N", "T", "V", "W", "Y"];
+L.targets = ["X","Z"];
+L.all = [ L.targets, L.distractors ];
+
+L.color = [255 255 0];  % Color of the letters (yellow)
+L.duration = 0.5;       % How much time between letters (s0)     
+L.interval = 0.5;       % How long does each letter stay on screen for (s)
+L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
+
+
+%% Initialise stimulus textures
+% Fix texture is already created
+
+% Initialise aperture texture
+apertureTexture = Screen('MakeTexture', windowID, 127 * ones(d.windowRect([4 3])));
+
+% Create winH x winH checkerboard textures (normal and inverse)
+cbTextures = zeros(winH, winH, 2);
+cb = cc2(winH/2, ret.checkEccen, ret.checkAngle);
+cbTextures(1) = Screen('MakeTexture', windowID, cb);
+
+cbInv = cc2(winH/2, ret.checkEccen, ret.checkAngle, true);  % create inverse checkerboard
+cbTextures(2) = Screen('MakeTexture', windowID, cbInv);
+      
+% Create letter textures
+letterTextures = zeros(1, length(L.all));
+for i = 1 : length(L.all)
+    l = char(L.all(i));
+
+    % Get size of each letter as drawn to screen in pix
+    letterRect = ceil(Screen('TextBounds', windowID, l));
+
+    % Create texture for each letter
+    letterBg = zeros(letterRect(4), letterRect(3), 2);
+    letterTextures(i) = Screen('MakeTexture', windowID, letterBg);
+    Screen('DrawText', letterTextures(i), l, 0, 0, L.color);  % not sure why we have to draw but we do
+end
+
+
+%% Wait for initial trigger
+textY = winH/2 + (0.1*winH);
+DrawFormattedText(windowID, char("Waiting for scanner..."), 'center', textY, 0);
+
+% Draw texture and flip screen
+Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
+Screen('Flip', windowID);
+
+% Handle second wait until trigger
+keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
+while true
+    keyhandler = keyhandler.update(); % Reset so we need a new keypress
+    if keyhandler.downThisFrame(k.trigger); break; end
+end
+SessStart = GetSecs();
+
+% Flip initial fixation
+Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
+Screen('Flip', windowID);
+
+
+%% Calculate onset times relative to SessStart
+SessDur = ret.cycleTime * ret.nCycles * TR; %Session Duration in Seconds
+SessEnd = SessStart + SessDur;
+
+% Stimulus script (we have ON and OFF periods)
+cycleOnsetTimes = SessStart + (0:ret.cycleTime*TR:SessDur);
+
+% RSVP script & timing stuff:
+LetterOnsetTimes = SessStart + (L.initialDelay:L.duration+L.interval:...
+    SessDur - L.duration - L.interval);
+LetterOffsetTimes = LetterOnsetTimes + L.duration;
+
+% Initialise current state as table with rows containing information about each frame
+totalNFrames = SessDur * d.framerate;
+frameInfo = table();
+frameInfo.flipTime = nan(totalNFrames, 1);
+if ret.type == "POLAR"; frameInfo.currAngle = nan(totalNFrames, 1); end
+if ret.type == "ECCEN"; frameInfo.currRadius = nan(totalNFrames, 1); end
+frameInfo.isInverse = nan(totalNFrames, 1);
+
+
+%% Initialise letter order
+% First we figure out how many targets and distractors we need
+% We repeat the array until we have enough sets, shuffle, and then crop. 
+% This ensures that the proportions stay the same but uneven values are handled nicely
+
+% A set contains all distractors and all targets
+totalNLetters = length(LetterOnsetTimes);
+nSets = ceil(length(LetterOnsetTimes) / length(L.all));
+
+% Create nLetters * nSets matrix and shuffle rows (shuffles each set)
+letterIdxs = repmat((1:length(L.all)), nSets, 1);
+
+% Iterate through rows; shuffle and then flip if the starting letter is the same as the previous ending letter, ensures no duplicates
+for i = 1:size(letterIdxs,1)
+    letterIdxs(i,:) = letterIdxs(i, randperm(size(letterIdxs, 2)));
+
+    % flip if the first idx of this row is the same as the previous idk of the last row
+    if (i ~= 1) && (letterIdxs(i, 1) == letterIdxs(i-1, end)); letterIdxs(i, :) = fliplr(letterIdxs(i, :)); end
+end
+
+% Return to single dimension and crop
+letterIdxs = letterIdxs(:);
+letterIdxs = letterIdxs(1:totalNLetters);
+
+
+%% Initialise behavioral feedback table
+Behaviour = table();
+Behaviour.isTarget = ismember(letterIdxs, 1:length(L.targets));
+Behaviour.Response = zeros(length(letterIdxs), 1);
+
+
+%% Start Stimulus loop
+% Initialise indexing variables
+nextFlipT = cycleOnsetTimes(1);
+currAngle = 0;
+
+flipIdx = 1;
+cycleIdx = 1;
+letterIdx = 1;
+hasResponded = false;
+
+
+while nextFlipT < SessEnd
+    cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
+
+    % Calculate time of next flip relative to start of the first cycle onset, and the current inversion state
+    nextFlipTime = nextFlipT - SessStart; %Time of next flip relative to the start of the first cycle
+    checkerInversionState = square(ret.checkUpdateFrequency * 2 * pi * nextFlipTime)/2 + TR;
+
+    % Calculate the current cycle fraction and which part of the screen should be visible
+    cycleFraction = nextFlipTime/(ret.cycleTime*TR); %Keeps accumulating during mean luminance periods
+
+    % Reset background (needed between cycles or you get weird artefacts)
+    Screen('Fillrect', apertureTexture, bgColor);
+
+    % Update the current mask for each stimulus type
+    if ret.type == "POLAR"
+        % Calculate the current angle
+        if ret.isPos; currAngle = 90 - ret.wedgeWidth/2 + cycleFraction * 360;
+        else; currAngle = 90 - ret.wedgeWidth/2 - cycleFraction * 360; end
+        cf.currAngle = mod(currAngle, 360);
+
+        % Draw the wedge cutout for the checkerboard stimulus
+        Screen('FillArc', apertureTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, ret.wedgeWidth); %Wedge
+
+        % Draw grey cutout around the fixation
+        Screen('FillArc', apertureTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
+
+    elseif ret.type == "ECCEN"
+        % Current scale is in pixels for eccen
+        if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
+        else; CurrScale = StimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4); end            
+        currScaleDeg = CurrScale / d.pixPerDeg;
+        cf.currRadius = currScaleDeg/2; %The current (mean) radius of the ring
+
+        % Draw 'outer' circle
+        Screen('FillOval', apertureTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale + ret.ringRadius,1,2)], d.windowRect));
+
+        % Draw the 'inner' circle which wraps around at the end of the cycle
+        Screen('FillOval', apertureTexture, bgColor, CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect));
+    end
+    
+    % Draw checkerboard, rotated by angle
+    sinRotate = cos(nextFlipTime) * ret.rotationPerFrame;  % rotationPerFrame determined per shape (0 for eccen)
+    Screen('DrawTexture', windowID, cbTextures(checkerInversionState), StimRect, CenterRect(StimRect, d.windowRect), currAngle+sinRotate); %Draw checkerboard            
+    Screen('DrawTexture', windowID, apertureTexture); %Draw aperture    
+    Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB); %Draw fixation    
+
+    % Draw the current letter if during a presentation period
+    if (letterIdx > 0) && (nextFlipT > LetterOnsetTimes(letterIdx)) && (nextFlipT < LetterOffsetTimes(letterIdx))
+        Screen('DrawTexture', windowID, letterTextures(letterIdxs(letterIdx)));           
+    end
+    
+    % Send call that we've finished drawing...
+    Screen('DrawingFinished', windowID);
+    
+    % Handle responses
+    while GetSecs < (nextFlipT - frameSlack)
+        if hasResponded; break; end  % skip if we've already responded for this letter
+
+        keyhandler = keyhandler.update();
+        if (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left)); hasResponded = true; end
+    end
+    
+    % Schedule the flip and update parameters
+    currFlip = Screen('Flip', windowID, nextFlipT-frameSlack/2);
+    nextFlipT = currFlip + frameDur;
+
+    % Update cycleIdx when we change cycle
+    if nextFlipT >= cycleOnsetTimes(cycleIdx+1); cycleIdx = cycleIdx + 1; end
+
+    % Handle responses to letter 
+    if (letterIdx < totalNLetters) && (nextFlipT > LetterOnsetTimes(letterIdx+1))
+        keyhandler = keyhandler.update(true);  % reset so we need a new keypress for next letter
+        
+        if hasResponded; Behaviour.Response(letterIdx) = 1; end
+        hasResponded = false;  % reset response flag for each letter
+        letterIdx = letterIdx + 1;  % move to next letter
+    end
+
+    % Update frameInfo table
+    cf.isInverse = checkerInversionState - 1;
+    cf.flipTime = currFlip - SessStart;
+    frameInfo(flipIdx, :) = cf;  % assign back to CurrState
+    flipIdx = flipIdx + 1;
+end
+
+%% Display behavioral feedback
+Behaviour.Hit = (Behaviour.Response==1) & (Behaviour.isTarget==1);
+Behaviour.Miss = (Behaviour.Response==0) & (Behaviour.isTarget==1);
+Behaviour.FalseAlarm = (Behaviour.Response==1) & (Behaviour.isTarget==0);
+Behaviour.CorrectRejection = (Behaviour.Response==0) & (Behaviour.isTarget==0);
+disp(Behaviour)
+
+
+%% Save the data
+% We save [ret, L, frameInfo, Behaviour] into a single .mat file
+save(filepath, 'ret', 'L', 'frameInfo', 'Behaviour', 'd');
+
+end
+

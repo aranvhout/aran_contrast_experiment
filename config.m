@@ -6,7 +6,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "prisma";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
@@ -39,7 +39,7 @@ c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlock
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
-c.g.scanFrequency = 1.5;                % 1.5 how often in seconds the scanner pulses
+c.g.scanTR = 1.5;                       % 1.5 how often in seconds the scanner pulses
 c.g.nResponseRows = 100;                % number of rows in the response matrix (used for logging responses)
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
@@ -119,12 +119,20 @@ c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
 % --- KEYCODE VARIABLES ---
-c.k.anticlockwise = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
-c.k.clockwise = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
+c.k.left = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
+c.k.right = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
 c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
 c.k.calibrate = 28;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
+
+% --- RETINOTOPY VARIABLES ---
+c.ret.cycleTime = 24;
+c.ret.nCycles = 8;
+c.ret.checkEccen = 7;
+c.ret.checkAngle = 5;                 
+c.ret.checkUpdateFrequency = 2;       % Hz, not s
+c.ret.scanTR = c.g.scanTR;
 
 
 % --- APPLY OVERRIDES ---
@@ -146,12 +154,11 @@ if PCName == "DCCNLPT185"
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
     c.k.trigger = 32;                   % trigger is spacebar on this machine when testing scanner version of exp
-    c.g.scanFrequency = 0.1;            % set TR to 0.1s for faster testing
     c.k.quit = 27;                      % 'Esc' key on this machine
     c.k.continue = 67;                  % 'C'   key on this machine 
     c.k.calibrate = 82;                 % 'R'   key on this machine
-    c.k.anticlockwise = 37;
-    c.k.clockwise = 39;
+    c.k.left = 37;
+    c.k.right = 39;
 end
 
 
@@ -174,8 +181,8 @@ rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 % There are many ways to do this, but the easiest is to just define the pixel values in a structure so they can be looked at later
 % These are defined after machine-specific overrides because they are all automated (so we want to allow manual overrides first)
 ppd = c.d.pixPerDeg;
-c.pix.textSize = deg2pix(c.s.degTextSize, ppd, false);     % false when we don't need to round to even number of pixels
-c.pix.ETCalibTargetOffset = deg2pix(c.s.ETCalibTargetOffset, ppd, false);
+c.pix.ETCalibTargetOffset = deg2pix(c.s.ETCalibTargetOffset, ppd, false); % false when we don't need to round to even number of pixels
+c.pix.textSize = deg2pix(c.s.degTextSize, ppd);
 c.pix.stimOuterRad = deg2pix(c.s.stimOuterRad, ppd);
 c.pix.stimInnerRad = deg2pix(c.s.stimInnerRad, ppd);
 c.pix.stimFadeRange = deg2pix(c.s.stimFadeRange, ppd);
@@ -200,7 +207,7 @@ warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
 warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
-warn('validScanFrequency', true, ~mod(c.t.durTrial, c.g.scanFrequency))
+warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
 
 function warn(fieldName, expected, found)
