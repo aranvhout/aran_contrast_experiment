@@ -42,15 +42,16 @@ arguments
 end
 % Set random seed if provided
 if ~isnan(v.seed); rng(v.seed); end
-
+    
 % Unpack inputs
 [d, k, fixStim, ret, filepath, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.filepath, v.bgColor);
 
 % Add separate variables into ret structure
-ret.type = v.type(1:end-1);
-ret.isPos = v.type(end);
+v.type = char(v.type);  % have to convert to char for easier handling cause matlab is shit>:(((
+ret.type = string(v.type(1:end-1));
+ret.isPos = v.type(end) == "+";
 fprintf(['\nNumber of TRs: ', num2str(ret.nCycles*ret.cycleTime), '\n']);
-if ret.type ~= "Polar" && ret.type ~= "Eccen"; error('Invalid stimulus type. Choose either "Polar" or "Eccen".'); end
+if ret.type ~= "Polar" && ret.type ~= "Eccentric"; error('Invalid stimulus type. Choose either "Polar" or "Eccentric".'); end
 
 % Shorten names of frequently used variables
 windowID = d.windowID;
@@ -85,7 +86,7 @@ Screen('Flip', windowID);
 if ret.type == "Polar"
     ret.wedgeWidth = 72;          % width of wedge in degrees
     ret.rotationPerFrame = 0;     % rotation of the background (?) on each frame
-elseif ret.type == "Eccen"
+elseif ret.type == "Eccentric"
     ret.ringRadius = winH/8; % radius of ring in pixels
     ret.rotationPerFrame = 0;
 end
@@ -168,7 +169,7 @@ totalNFrames = SessDur * d.framerate;
 frameInfo = table();
 frameInfo.flipTime = nan(totalNFrames, 1);
 if ret.type == "Polar"; frameInfo.currAngle = nan(totalNFrames, 1); end
-if ret.type == "Eccen"; frameInfo.currRadius = nan(totalNFrames, 1); end
+if ret.type == "Eccentric"; frameInfo.currRadius = nan(totalNFrames, 1); end
 frameInfo.isInverse = nan(totalNFrames, 1);
 
 
@@ -240,7 +241,7 @@ while nextFlipT < SessEnd
         % Draw grey cutout around the fixation
         Screen('FillArc', apertureTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
 
-    elseif ret.type == "Eccen"
+    elseif ret.type == "Eccentric"
         % Current scale is in pixels for Eccen
         if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
         else; CurrScale = StimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4); end            

@@ -16,7 +16,7 @@ sessions.beh01.seeds = randi(s, 1e6, 1, length(sessions.beh01.protocol));
 % 6-8 runs in the retinotopy session, but we generate all 8 runs to be safe
 sessions.ret01.name = "ses-ret01";
 sessions.ret01.runN = 1;
-sessions.ret01.protocol = ["Polar+", "Polar-", "Eccentricity+", "Polar+", "Polar-", "Eccentricity-", "Polar+", "Polar-"];
+sessions.ret01.protocol = ["Polar+", "Polar-", "Eccentric+", "Polar+", "Polar-", "Eccentric-", "Polar+", "Polar-"];
 sessions.ret01.seeds = randi(s, 1e6, 1, length(sessions.ret01.protocol));
 
 % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
