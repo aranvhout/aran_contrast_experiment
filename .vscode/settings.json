@@ -1,6 +1,6 @@
 {
 "files.exclude": {
-    ".vscode": false,
-    "**/*.asv": false
+    ".vscode": true,
+    "**/*.asv": true
 }
 }
