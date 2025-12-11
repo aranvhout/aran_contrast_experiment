@@ -1,21 +1,23 @@
-function runMatch(configs, stim, eyetracker, fileHandler, PT)
+function runMatch(configs, stim, eyetracker, fileHandler, runType, performanceThreshold, seed)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
-    fileHandler BIDSFilehandler;                              % File handler object
-    PT struct = struct();                                   % Contains name and PT value
+    fileHandler BIDSFilehandler;                            % File handler object
+    runType string;                                         % Contains run type ID
+    performanceThreshold double = NaN;                      % Performance threshold value (degrees), only used if runType is main run
+    seed double = NaN;                                      % Random seed for this run
 end
 
 %% Set up parameters
+if ~isnan(seed); rng(seed); end  % set the random seed for this run
 [g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 
 windowID = d.windowID;  % Get the window ID from the parameters
 filename = fileHandler.genPath();  % Generate default filename
 if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 runID = fileHandler.genID(); % Get unique ID for this run (includes participant, session and run)
-includePT = ~isempty(fieldnames(PT));
-if ~includePT; PT.value = NaN; PT.name = ""; end  % initialise
+includePT = ~isnan(performanceThreshold);  % whether this is a main run with performance threshold
 
 % Initialise keyhandler
 % Note, this is different to ResponseHandler... TODO make this clearer / integrate both somehow?
@@ -43,11 +45,11 @@ tInfo = table(); nT = g.nTrialsInRunMatch;
 
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
-tInfo.sesN = repmat(fileHandler.sesN, nT, 1);       % Session number
+tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
 tInfo.subN = repmat(fileHandler.subN, nT, 1);       % Subject number
 
-tInfo.performanceThreshold = repmat(PT.value, nT, 1);              % Performance threshold (degrees)
-tInfo.performanceThresholdCond = repmat(PT.name, nT, 1); % Performance threshold condition (Narrow/Wide)
+tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
+tInfo.runType = repmat(runType, nT, 1);                             % Run type (Practice / Narrow_threshold / Wide_threshold)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
@@ -223,7 +225,7 @@ for tIdx = 1 : nT
 
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
-    if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < PT.value); end  % point awarded if error is less than performance threshold
+    if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold); end  % point awarded if error is less than performance threshold
 
 
     %% Use ITI time to process response data as a table

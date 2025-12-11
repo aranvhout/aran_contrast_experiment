@@ -1,7 +1,7 @@
-function initialiseSession(subN, sesN, showPractice)
+function initialiseSession(subN, sesID, showPractice)
 arguments
     subN (1,1) {mustBePositive, mustBeInteger}
-    sesN (1,1) {mustBePositive, mustBeInteger}
+    sesID (1,1) string {mustBeMember(sesID, ["beh01", "ret01", "mri01", "mri02", "mri03"])}  % current options for session IDs
     showPractice (1,1) logical = false
 end
 
@@ -20,18 +20,7 @@ close all
 % k = keycode settings
 % conf = confidence settings
 c = config();
-[g, d, t, s, pix, k] = deal(c.g, c.d, c.t, c.s, c.pix, c.k);
-
-
-%% Generate BIDS-compatible filename for subject and session number
-% Initialise the filename templates according to the BIDS standard.
-fileHandler = BIDSFilehandler( ...
-    rootFolder = g.rootSavepath, ...
-    projectName = g.projectName, ...
-    taskName = g.taskNameMatch, ...
-    subN = subN, ...
-    sesN = sesN ...
-);
+[g, d, t, s, pix, k, ret] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret);
 
 
 %% Assign screen settings and load the screen
@@ -43,23 +32,30 @@ eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, p
 % Initialise keyhandler for responses
 keyhandler = KeyHandler(k.quit);
 
+
+%% Setup the session filepath and the participant data struct
+fileHandler = BIDSFilehandler( ...
+    rootFolder = g.rootSavepath, ...
+    projectName = g.projectName, ...
+    taskName = g.taskNameMatch, ...
+    subN = subN, ...
+    sesID = sesID, ...
+    defaultSuffix = "beh.mat" ...
+);
+
+% Read pp data into memory, or else define as struct
+participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
+if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.create(subN) before initialising session.'); end
+pp = ppJson.read(participantPath);  % ensure it can be read
+
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try
 
-
-%% Read in the participant data struct or set up if it does not exist
-% Read pp data into memory, or else define as struct
-participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-ppStruct = jsonStruct(participantPath);  % initialise participant data struct
-
-% Initialise protocol and set up default struct if file does not exist
-protocol = {
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], ...
-    [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
-    [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2], ...
-    [1, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2] ...
-};
-if ~isfile(participantPath); ppStruct = ppStruct.setupDefault(protocol, subN); end
+% If mri session, ensure that performanceThreshold exists
+if ismember(sesID, ["mri01", "mri02", "mri03"]) && ~isfield(pp, "thresholds")
+    fprintf('\n');
+    error('No threshold values found in participant data. Stopping experiment.');
+end
 
 
 %% Initialise stimuli that only need to be generated once
@@ -89,68 +85,41 @@ end
 
 
 %% Main while loop
-while ppStruct.data.runCounts(sesN) <= length(ppStruct.data.protocol{sesN})
-runN = ppStruct.data.runCounts(sesN); fileHandler.runN = runN; % update the run number in the file handler
-runType = ppStruct.data.protocol{sesN}(runN);  % get the type of run to be performed
+while pp.sessions.(sesID).runN <= length(pp.sessions.(sesID).protocol)
 
-% Print type of run before it begins
-runTypes = ["Practice run", "Threshold run", "Functional localiser"];
-fprintf("\nStarting run %d: %s.\n", fileHandler.runN, runTypes(runType));
+% Get run number and update it in file handler
+runN = pp.sessions.(sesID).runN; fileHandler.runN = runN; % update the run number in the file handler
+path = fileHandler.genPath();
+runType = string(pp.sessions.(sesID).protocol(runN));  % get the type of run to be performed
+seed = pp.sessions.(sesID).seeds(runN);  % get the seed for this run
+
+% Print type of run before it begins and eyetracking message if needed
+fprintf("\nStarting run %d (%s)\n", runN, runType);
 if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
-% Update the filehandler suffix based on the type of run
-% This allows the files to save correctly and the feedback to only use the same type of run (practice or main)
-fileHandler.defaultSuffix = g.suffixes(runType);
-
-%% Handle functional localiser runs separately
-if runType == 3
-    runFunctionalLocaliser( ...
-        stimuli = stimuli, ...
-        windowID = d.windowID, ...
-        pixelsPerDegree = d.pixPerDeg, ...
-        responseKey = k.right, ...
-        quit = k.quit, ...
-        trigger = k.trigger, ...
-        blockLength = g.funcLocBlockLength, ...
-        nOnBlocks = g.funcLocNOnBlocks, ...
-        savePath = fileHandler.genPath() ...
-    );
-
-    % Increment run counts to file each time a run is completed
-    if ~g.skipRunIncrement; ppStruct = ppStruct.nextRun(sesN); end
-
-%% Handle practice and main threshold runs
-else
-    % Initialise performance struct but only populate if in main task
-    PTStruct = struct();
-    if runType == 2  % for main runs
-        if ~isfield(ppStruct.data, "sigmaResponse")
-            warning('No sigmaResponse value found in participant data. Stopping experiment.');
-            return
-        else; sigmaResponse = ppStruct.data.sigmaResponse;
-        end
-
-        PTCond = ppStruct.data.PTConds{sesN}(runN);
-        PTStruct.name = g.PTNames(PTCond);
-        PTStruct.value = sigmaResponse * g.PTMultipliers(PTCond);
-    end
-
-    % Call main script
-    runMatch(configs, stimuli, eyetracker, fileHandler, PTStruct);
+%% Handle each type of run
+% First we handle the main runs, because these need feedback screens and so the logic is more complex
+if ismember(runType, ["Practice", "Narrow_threshold", "Wide_threshold"])
+    % Ensure sigma response exists if running narrow or Wide_threshold runs and calculate the threshold level
+    if ismember(runType, ["Narrow_threshold", "Wide_threshold"]); performanceThreshold = pp.thresholds.(runType);
+    else; performanceThreshold = NaN; end
+    
+    % Run match task, passing in runType
+    runMatch(configs, stimuli, eyetracker, fileHandler, runType, performanceThreshold, seed);
 
     % Immediately increment the run count to file
-    if ~g.skipRunIncrement; ppStruct = ppStruct.nextRun(sesN); end
+    if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
 
-    % Render feedback to the screen
+    % Show feedback and allow next input
     if g.showFeedbackScreen
         offscreenWin = generateFeedbackPTB(d.screenDimPx, fileHandler, d.windowID, g.bgColor);
         Screen('DrawTexture', d.windowID, offscreenWin);
         Screen('Flip', d.windowID);
 
-        % Add minimum time to be looking at the feedback, for now we'll use minimum intro stim time
+        % Wait minimum time to be looking at the feedback
         WaitSecs(t.feedbackScreenWaitTime);
 
-        % Try drawing the texture again but with a press button to continue text
+        % Draw the texture again but with a press button to continue text
         Screen('DrawTexture', d.windowID, offscreenWin);
         DrawFormattedText(d.windowID, char("Press a response key to continue"), 'center', 0.8*d.windowRect(4), 0);
         Screen('Flip', d.windowID);
@@ -163,21 +132,59 @@ else
         if (keyhandler.downThisFrame(k.left) || keyhandler.downThisFrame(k.right)); break; end  % if response keys pressed, continue
         WaitSecs(0.01);
     end
+
+% Now handle all other types of run, which don't have the feedback
+else
+% Handle Functional_localiser runs
+if runType == "Functional_localiser"
+    runFunctionalLocaliser( ...
+        stimuli = stimuli, ...
+        windowID = d.windowID, ...
+        pixelsPerDegree = d.pixPerDeg, ...
+        responseKey = k.right, ...
+        quit = k.quit, ...
+        trigger = k.trigger, ...
+        blockLength = g.funcLocBlockLength, ...
+        nOnBlocks = g.funcLocNOnBlocks, ...
+        savePath = fileHandler.genPath(), ...
+        seed = seed ...
+    );
+
+% Handle retinotopy runs
+elseif ismember(runType, ["Polar+", "Polar-", "Eccentric+", "Eccentric-"])
+    runRetinotopy( ...
+        type = runType, ...
+        d = d, ...
+        k = k, ...
+        fixStim = stimuli.fix, ...
+        ret = ret, ...
+        filepath = path, ...
+        bgColor = g.bgColor, ...
+        seed = seed ...
+    );
 end
+
+% Increment run counts to file each time a run is completed
+if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
+end % end of run type handling
 
 
 %% Get YES/NO response screen if in scanner
 if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
 
 
-end
+end  % end while
 
 
 %% Catch errors and gracefully quit
 catch expError
+    % Write the participant file 
+    ppJson.write(participantPath, pp);
+
+    % Handle quit gracefully
     gracefulQuit(d, eyetracker, expError);
     return;
-end
+end  % end try
 
 
 end

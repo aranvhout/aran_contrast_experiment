@@ -9,6 +9,7 @@ arguments
     v.blockLength (1,1) double
     v.nOnBlocks (1,1) double
     v.savePath (1,1) string = ""
+    v.seed (1,1) double = NaN
 end
 % Task:
 %   Checkerboard stimulus will be displayed. Press `responseKey` button whenever it flashes off.
@@ -24,6 +25,9 @@ end
 % Modified for OSx on July 13, 2007, by Janneke Jehee
 % Reappropriated for Donders by RB on March 12, 2012
 % Streamlined for use within a bigger experiment by Rio Raimundo, 25.09.2025
+
+% Unpack random seed if provided
+if ~isnan(v.seed); rng(v.seed); end
 
 % If trigger not given, use responseKey
 if isnan(v.trigger); v.trigger = v.responseKey; end

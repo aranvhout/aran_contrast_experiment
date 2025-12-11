@@ -1,6 +1,10 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
-function [c] = config()
+function [c] = config(suppressWarnings)
+arguments
+    suppressWarnings (1,1) logical = false
+end
+
 addpath(genpath('helpers'))  % necessary when called on its own
 
 % --- GENERAL VARIABLES ---
@@ -10,10 +14,9 @@ monitor = "officeRight";         % monitor to use (see Monitors.m for options) (
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
-c.g.projectName = "effortExp1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
-c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
 c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames
 
 % Trial numbers
@@ -30,11 +33,13 @@ c.g.saveDebug = false;                  % whether to save debug data on force qu
 c.g.skipRunIncrement = false;           % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
 
 % Performance threshold settings
-c.g.PTNames = ["Narrow", "Wide"];       % names of the two response threshold conditions
-c.g.PTMultipliers = [0.5, 1.5];         % multipliers for the response threshold relative to sigma, for the narrow and wide conditions
+c.g.PTMultipliers = struct( ...
+    "Narrow_threshold", 0.5, ...
+    "Wide_threshold", 1.5 ...
+);      
 
-% Functional localiser settings
-c.g.funcLocBlockLength = 12;            % 12 % length of a functional localiser block (s, should be 180 TRs)
+% Functional_localiser settings
+c.g.funcLocBlockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
 c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
 
 % Misc settings
@@ -174,6 +179,7 @@ c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
+% Because of the new rng per run, I don't think this actually does anything so we shouldn't need this, but better to set it anyway
 rng(c.g.randSeed, 'twister'); c.g.RandSeed = rng().Seed;
 
 
@@ -197,6 +203,7 @@ c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % O
 % --- HANDLE WARNINGS ---
 % Warnings are manually given in the console if certain conditions are not met, i.e. if a variable is not set to the 'right' number
 % This can be a nice 'sanity check' in the console as when testing for real, no warnings should activate
+if suppressWarnings; return; end
 fprintf(newline);
 warn('projectName', 'effortExp1', c.g.projectName)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
