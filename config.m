@@ -10,10 +10,9 @@ monitor = "officeRight";         % monitor to use (see Monitors.m for options) (
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
-c.g.projectName = "effortExp1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
-c.g.suffixes = ["practice.mat", "main.mat", "funcLoc.mat"];                             % suffixes for different types of data files (practice, main, functional localiser)
 c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames
 
 % Trial numbers

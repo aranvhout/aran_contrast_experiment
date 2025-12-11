@@ -7,7 +7,7 @@ properties
     defaultSuffix (1,1) string
     
     subN (1,1) double {mustBeInteger, mustBePositive} = 1
-    sesN (1,1) double {mustBeInteger, mustBePositive} = 1
+    sesID (1,1) string = "01"
     runN (1,1) double {mustBeInteger, mustBePositive} = 1
     trueRunN (1,1) double {mustBeInteger, mustBePositive} = 1  % Used to track the actual run number across all sessions
 end
@@ -22,7 +22,7 @@ methods
             v.defaultSuffix (1,1) string = ""
 
             v.subN = 1
-            v.sesN = 1
+            v.sesID = "01"
             v.runN = 1
         end
         obj.rootFolder = v.rootFolder;
@@ -32,7 +32,7 @@ methods
 
         % Set subject, session, run numbers
         obj.subN = v.subN;
-        obj.sesN = v.sesN;
+        obj.sesID = v.sesID;
         obj.runN = v.runN;
     end
 
@@ -63,12 +63,12 @@ methods
         % In any other language this would look like contents.name[contents.isdir] !!! MATLAB sucks !
         subFolders = string({contents([contents.isdir]).name});
         subFolders = subFolders(startsWith(subFolders, 'ses-'));  % we only care about session folders
-        sesNumbers = str2double(regexp(subFolders, '\d+', 'match', 'once'));  % extract session numbers using regex
+        sesIDumbers = str2double(regexp(subFolders, '\d+', 'match', 'once'));  % extract session numbers using regex
 
         % Iteratte through each session and find all paths with the specified suffix
         paths = string.empty;
-        for tmpSesN = sesNumbers
-            path = obj.genFolderpath(subN=subN, sesN=tmpSesN);
+        for tmpsesID = sesIDumbers
+            path = obj.genFolderpath(subN=subN, sesID=tmpsesID);
             
             c = dir(path);
             pathsInSession = fullfile(path, string({c(~ismember({c.name}, {'.', '..'})).name}));
@@ -79,25 +79,12 @@ methods
         end
     end
 
-    % Extract information from a filepath and return them
-    function [subN, sesN, runN] = extract(obj, filepath)
-        arguments
-            obj (1,1) BIDSFilehandler
-            filepath (1,1) string
-        end
-
-        [~, name, ~] = fileparts(filepath);
-        tokens = regexp(name, 'sub-(\d+)|_ses-(\d+)|_run-(\d+)', 'tokens');
-        codes = str2double([tokens{:}]);
-        subN = codes(1); sesN = codes(2); runN = codes(3);
-    end
-
     % Generate unique run id, including information about the participant, session and run
     function id = genID(obj)
         arguments
             obj (1,1) BIDSFilehandler
         end
-        id = sprintf("%02d-%02d-%02d", obj.subN, obj.sesN, obj.runN);
+        id = sprintf("%02d-%s-%02d", obj.subN, obj.sesID, obj.runN);
     end
 
 
@@ -110,7 +97,7 @@ methods
             
             % Overrides for numbers
             v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
-            v.sesN (1,1) double {mustBeInteger, mustBePositive} = obj.sesN
+            v.sesID (1,1) string = obj.sesID
             v.taskName (1,1) string  = obj.taskName
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
@@ -120,7 +107,7 @@ methods
         % Filepath goes sub-ses-task-run, but task/run are really the same level.
         path = "";
         if v.depth >= 2; path = path + sprintf("sub-%02d", v.subN); end
-        if v.depth >= 3; path = path + sprintf("_ses-%02d", v.sesN); end
+        if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
         if (v.depth >= 4) || (v.includeTask); path = path + sprintf("_task-%s", v.taskName); end
         if v.depth >= 4; path = path + sprintf("_run-%02d", v.runN); end
         path = path + sprintf("_%s", v.suffix);  % We always add the suffix to the end
@@ -134,13 +121,13 @@ methods
 
             % Overrides for content
             v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
-            v.sesN (1,1) double {mustBeInteger, mustBePositive} = obj.sesN
+            v.sesID (1,1) string = obj.sesID
             v.taskName (1,1) string = obj.taskName
         end
 
         % We can just generate the full folderpath, then crop it to the desired depth
-        folderpathTemplate = "%s/%s/sub-%02d/ses-%02d/%s";
-        path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subN, v.sesN, v.taskName);
+        folderpathTemplate = "%s/%s/sub-%02d/ses-%s/%s";
+        path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subN, v.sesID, v.taskName);
         for idx = 1 : (4-v.depth); path = fileparts(path); end
     end
 
@@ -152,15 +139,15 @@ methods
             
             % Overrides for content
             v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
-            v.sesN (1,1) double {mustBeInteger, mustBePositive} = obj.sesN
+            v.sesID (1,1) string = obj.sesID
             v.taskName (1,1) string = obj.taskName
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
             v.includeTask (1,1) logical = true  % Whether to include the task part of the filename
         end
         path = fullfile(...
-            obj.genFolderpath(depth=v.depth, subN=v.subN, sesN=v.sesN, taskName=v.taskName), ...
-            obj.genFilepath(depth=v.depth, subN=v.subN, sesN=v.sesN, taskName=v.taskName, runN=v.runN, suffix=v.suffix, includeTask=v.includeTask) ...
+            obj.genFolderpath(depth=v.depth, subN=v.subN, sesID=v.sesID, taskName=v.taskName), ...
+            obj.genFilepath(depth=v.depth, subN=v.subN, sesID=v.sesID, taskName=v.taskName, runN=v.runN, suffix=v.suffix, includeTask=v.includeTask) ...
         );
     end
 end

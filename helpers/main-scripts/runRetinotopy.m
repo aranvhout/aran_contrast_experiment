@@ -5,8 +5,7 @@ function runRetinotopy(v)
 %   using the given display, key mappings, fixation stimulus, and optional settingret.
 %
 %   INPUTS:
-%       type     - string, type of retinotopy stimulus ("POLAR" or "ECCEN")
-%       isPos    - logical, true for clockwise/outward motion, false for counterclockwise/inward
+%       type     - string, type of retinotopy stimulus and direction ("Polar+", "Polar-", "Eccen+" or "Eccen-")
 %       d        - struct defining 'display' parameters:
 %                     windowID       : numeric, identifier for an ACTIVE PsychToolbox display window
 %                     windowRect     : numeric array [left top right bottom], size of the window in pixels
@@ -23,32 +22,35 @@ function runRetinotopy(v)
 %       ret      - struct containing experiment timing and check parameters with fields:
 %                     cycleTime            : numeric, duration of one stimulus cycle in seconds
 %                     nCycles              : numeric, number of stimulus cycles to run
-%                     ret.checkEccen           : numeric, eccentricity for the fixation check
+%                     ret.checkEccen           : numeric, Eccentricity for the fixation check
 %                     ret.checkAngle           : numeric, angle for the fixation check
 %                     ret.checkUpdateFrequency : numeric, frequency of fixation check updates in Hz
 %                     scanTR               : numeric, repetition time of the scan in seconds
 %       filepath - string, path to save the output data
 %       bgColor  - numeric (1×1), background greyscale value (default 127)
+%       seed     - numeric (1x1), random seed for this run (default NaN)
 
 arguments
     v.type (1, 1) string
-    v.isPos (1, 1) logical
     v.d (1, 1) struct
     v.k (1, 1) struct
     v.fixStim (1, 1) struct
     v.ret (1, 1) struct
     v.filepath (1, 1) string
     v.bgColor (1, 1) = 127
+    v.seed (1, 1) double = NaN
 end
+% Set random seed if provided
+if ~isnan(v.seed); rng(v.seed); end
 
 % Unpack inputs
 [d, k, fixStim, ret, filepath, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.filepath, v.bgColor);
 
 % Add separate variables into ret structure
-ret.type = v.type;
-ret.isPos = v.isPos;
+ret.type = v.type(1:end-1);
+ret.isPos = v.type(end);
 fprintf(['\nNumber of TRs: ', num2str(ret.nCycles*ret.cycleTime), '\n']);
-if ret.type ~= "POLAR" && ret.type ~= "ECCEN"; error('Invalid stimulus type. Choose either "POLAR" or "ECCEN".'); end
+if ret.type ~= "Polar" && ret.type ~= "Eccen"; error('Invalid stimulus type. Choose either "Polar" or "Eccen".'); end
 
 % Shorten names of frequently used variables
 windowID = d.windowID;
@@ -80,10 +82,10 @@ Screen('Flip', windowID);
 
 %% Define hard coded parameters
 % Handle stimulus-specific parameters
-if ret.type == "POLAR"
+if ret.type == "Polar"
     ret.wedgeWidth = 72;          % width of wedge in degrees
     ret.rotationPerFrame = 0;     % rotation of the background (?) on each frame
-elseif ret.type == "ECCEN"
+elseif ret.type == "Eccen"
     ret.ringRadius = winH/8; % radius of ring in pixels
     ret.rotationPerFrame = 0;
 end
@@ -165,8 +167,8 @@ LetterOffsetTimes = LetterOnsetTimes + L.duration;
 totalNFrames = SessDur * d.framerate;
 frameInfo = table();
 frameInfo.flipTime = nan(totalNFrames, 1);
-if ret.type == "POLAR"; frameInfo.currAngle = nan(totalNFrames, 1); end
-if ret.type == "ECCEN"; frameInfo.currRadius = nan(totalNFrames, 1); end
+if ret.type == "Polar"; frameInfo.currAngle = nan(totalNFrames, 1); end
+if ret.type == "Eccen"; frameInfo.currRadius = nan(totalNFrames, 1); end
 frameInfo.isInverse = nan(totalNFrames, 1);
 
 
@@ -226,7 +228,7 @@ while nextFlipT < SessEnd
     Screen('Fillrect', apertureTexture, bgColor);
 
     % Update the current mask for each stimulus type
-    if ret.type == "POLAR"
+    if ret.type == "Polar"
         % Calculate the current angle
         if ret.isPos; currAngle = 90 - ret.wedgeWidth/2 + cycleFraction * 360;
         else; currAngle = 90 - ret.wedgeWidth/2 - cycleFraction * 360; end
@@ -238,8 +240,8 @@ while nextFlipT < SessEnd
         % Draw grey cutout around the fixation
         Screen('FillArc', apertureTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
 
-    elseif ret.type == "ECCEN"
-        % Current scale is in pixels for eccen
+    elseif ret.type == "Eccen"
+        % Current scale is in pixels for Eccen
         if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
         else; CurrScale = StimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4); end            
         currScaleDeg = CurrScale / d.pixPerDeg;
@@ -253,7 +255,7 @@ while nextFlipT < SessEnd
     end
     
     % Draw checkerboard, rotated by angle
-    sinRotate = cos(nextFlipTime) * ret.rotationPerFrame;  % rotationPerFrame determined per shape (0 for eccen)
+    sinRotate = cos(nextFlipTime) * ret.rotationPerFrame;  % rotationPerFrame determined per shape (0 for Eccen)
     Screen('DrawTexture', windowID, cbTextures(checkerInversionState), StimRect, CenterRect(StimRect, d.windowRect), currAngle+sinRotate); %Draw checkerboard            
     Screen('DrawTexture', windowID, apertureTexture); %Draw aperture    
     Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB); %Draw fixation    
