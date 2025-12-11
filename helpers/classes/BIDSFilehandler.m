@@ -84,7 +84,7 @@ methods
         arguments
             obj (1,1) BIDSFilehandler
         end
-        id = sprintf("%02d-%s-%02d", obj.subN, obj.sesID, obj.runN);
+        id = sprintf("%03d-%s-%02d", obj.subN, obj.sesID, obj.runN);
     end
 
 
@@ -106,7 +106,7 @@ methods
 
         % Filepath goes sub-ses-task-run, but task/run are really the same level.
         path = "";
-        if v.depth >= 2; path = path + sprintf("sub-%02d", v.subN); end
+        if v.depth >= 2; path = path + sprintf("sub-%03d", v.subN); end
         if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
         if (v.depth >= 4) || (v.includeTask); path = path + sprintf("_task-%s", v.taskName); end
         if v.depth >= 4; path = path + sprintf("_run-%02d", v.runN); end
@@ -126,7 +126,7 @@ methods
         end
 
         % We can just generate the full folderpath, then crop it to the desired depth
-        folderpathTemplate = "%s/%s/sub-%02d/ses-%s/%s";
+        folderpathTemplate = "%s/%s/sub-%03d/ses-%s/%s";
         path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subN, v.sesID, v.taskName);
         for idx = 1 : (4-v.depth); path = fileparts(path); end
     end
