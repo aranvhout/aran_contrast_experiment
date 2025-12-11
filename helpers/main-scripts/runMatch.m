@@ -3,8 +3,8 @@ arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
-    fileHandler BIDSFilehandler;                              % File handler object
-    runType struct = struct();                                   % Contains name and PT value
+    fileHandler BIDSFilehandler;                            % File handler object
+    runType string;                                         % Contains run type ID
     performanceThreshold double = NaN;                      % Performance threshold value (degrees), only used if runType is main run
     seed double = NaN;                                      % Random seed for this run
 end
@@ -45,11 +45,11 @@ tInfo = table(); nT = g.nTrialsInRunMatch;
 
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
-tInfo.sesN = repmat(fileHandler.sesN, nT, 1);       % Session number
+tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
 tInfo.subN = repmat(fileHandler.subN, nT, 1);       % Subject number
 
 tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
-tInfo.runType = repmat(runType, nT, 1);                             % Run type (Practice / Narrow threshold / Wide threshold)
+tInfo.runType = repmat(runType, nT, 1);                             % Run type (Practice / Narrow_threshold / Wide_threshold)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)

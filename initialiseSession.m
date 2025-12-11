@@ -32,9 +32,6 @@ eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, p
 % Initialise keyhandler for responses
 keyhandler = KeyHandler(k.quit);
 
-% Once the screen has been made, keep everything within a try loop and graceful quit on error
-try
-
 
 %% Setup the session filepath and the participant data struct
 fileHandler = BIDSFilehandler( ...
@@ -48,12 +45,16 @@ fileHandler = BIDSFilehandler( ...
 
 % Read pp data into memory, or else define as struct
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-if ~isfile(participantPath)
-    disp('No participant file found, creating new one.');
-    pp = setupPp(subN);
-    json.write(participantPath, pp);
-else
-    pp = json.read(participantPath);
+if ~isfile(participantPath); error('Participant file does not exist. Create with ppFile.create(subN) before initialising session.'); end
+pp = ppFile.read(participantPath);  % ensure it can be read
+
+% Once the screen has been made, keep everything within a try loop and graceful quit on error
+try
+
+% If mri session, ensure that performanceThreshold exists
+if ismember(sesID, ["mri01", "mri02", "mri03"]) && ~isfield(pp, "sigmaResponse")
+    fprintf('\n');
+    error('No sigmaResponse value found in participant data. Stopping experiment.');
 end
 
 
@@ -89,30 +90,25 @@ while pp.sessions.(sesID).runN <= length(pp.sessions.(sesID).protocol)
 % Get run number and update it in file handler
 runN = pp.sessions.(sesID).runN; fileHandler.runN = runN; % update the run number in the file handler
 path = fileHandler.genPath();
-runType = pp.data.sessions.(sesID).protocol(runN);  % get the type of run to be performed
+runType = string(pp.sessions.(sesID).protocol(runN));  % get the type of run to be performed
 seed = pp.sessions.(sesID).seeds(runN);  % get the seed for this run
 
 % Print type of run before it begins and eyetracking message if needed
-fprintf("\nStarting run %d: %s.\n", runN, runType);
+fprintf("\nStarting run %d (%s)\n", runN, runType);
 if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
-
-% TODO Set random seed for every run
 
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
-if ismember(runType, ["Practice", "Narrow threshold", "Wide threshold"])
-    % Ensure sigma response exists if running narrow or wide threshold runs and calculate the threshold level
-    performanceThreshold = NaN;
-    if ismember(runType, ["Narrow threshold", "Wide threshold"])
-        if ~isfield(pp, "sigmaResponse"); warning('No sigmaResponse value found in participant data. Stopping experiment.'); end
-        performanceThreshold = pp.sigmaResponse.(runType);
-    end
+if ismember(runType, ["Practice", "Narrow_threshold", "Wide_threshold"])
+    % Ensure sigma response exists if running narrow or Wide_threshold runs and calculate the threshold level
+    if ismember(runType, ["Narrow_threshold", "Wide_threshold"]); performanceThreshold = pp.sigmaResponse.(runType);
+    else; performanceThreshold = NaN; end
     
     % Run match task, passing in runType
     runMatch(configs, stimuli, eyetracker, fileHandler, runType, performanceThreshold, seed);
 
     % Immediately increment the run count to file
-    if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; json.write(participantPath, pp); end
+    if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppFile.write(participantPath, pp); end
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
@@ -139,8 +135,8 @@ if ismember(runType, ["Practice", "Narrow threshold", "Wide threshold"])
 
 % Now handle all other types of run, which don't have the feedback
 else
-% Handle functional localiser runs
-if runType == "Functional localiser"
+% Handle Functional_localiser runs
+if runType == "Functional_localiser"
     runFunctionalLocaliser( ...
         stimuli = stimuli, ...
         windowID = d.windowID, ...
@@ -169,7 +165,7 @@ elseif ismember(runType, ["Polar+", "Polar-", "Eccentricity+", "Eccentricity-"])
 end
 
 % Increment run counts to file each time a run is completed
-if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; json.write(participantPath, pp); end
+if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppFile.write(participantPath, pp); end
 end % end of run type handling
 
 
@@ -183,7 +179,7 @@ end  % end while
 %% Catch errors and gracefully quit
 catch expError
     % Write the participant file 
-    json.write(participantPath, pp);
+    ppFile.write(participantPath, pp);
 
     % Handle quit gracefully
     gracefulQuit(d, eyetracker, expError);

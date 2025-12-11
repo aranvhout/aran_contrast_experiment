@@ -20,7 +20,7 @@ sessions.ret01.protocol = ["Polar+", "Polar-", "Eccentricity+", "Polar+", "Polar
 sessions.ret01.seeds = randi(s, 1e6, 1, length(sessions.ret01.protocol));
 
 % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
-mriProtocol = ["Practice", "Functional localiser", "", "", "", "", "", "", "", "", "Functional localiser", "", "", "", ""];
+mriProtocol = ["Practice", "Functional_localiser", "", "", "", "", "", "", "", "", "Functional_localiser", "", "", "", ""];
 
 % Define all mri runs
 sessions.mri01.name = "ses-mri01";
@@ -53,7 +53,7 @@ function PTConds = genPTConds(nRuns, subN)
 
     % Create a matrix where each column contains two of each performance threshold, to shuffle
     % Note nRuns must be divisible by 4
-    PTConds = repmat(["Narrow threshold"; "Wide threshold"], 2, nRuns/4);
+    PTConds = repmat(["Narrow_threshold"; "Wide_threshold"], 2, nRuns/4);
     
     % First block of 4 runs always alternates, with starting difficulty counterbalanced by subject number
     startingRTIdx = mod(subN-1, 2) + 1;
