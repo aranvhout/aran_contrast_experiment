@@ -52,9 +52,9 @@ pp = ppJson.read(participantPath);  % ensure it can be read
 try
 
 % If mri session, ensure that performanceThreshold exists
-if ismember(sesID, ["mri01", "mri02", "mri03"]) && ~isfield(pp, "sigmaResponse")
+if ismember(sesID, ["mri01", "mri02", "mri03"]) && ~isfield(pp, "thresholds")
     fprintf('\n');
-    error('No sigmaResponse value found in participant data. Stopping experiment.');
+    error('No threshold values found in participant data. Stopping experiment.');
 end
 
 
@@ -101,7 +101,7 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runType, ["Practice", "Narrow_threshold", "Wide_threshold"])
     % Ensure sigma response exists if running narrow or Wide_threshold runs and calculate the threshold level
-    if ismember(runType, ["Narrow_threshold", "Wide_threshold"]); performanceThreshold = pp.sigmaResponse.(runType);
+    if ismember(runType, ["Narrow_threshold", "Wide_threshold"]); performanceThreshold = pp.thresholds.(runType);
     else; performanceThreshold = NaN; end
     
     % Run match task, passing in runType
