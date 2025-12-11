@@ -1,9 +1,9 @@
 % CLASS CONTAINING FUNCTIONS RELATED TO THE PARTICIPANT .JSON FILE. 
-% USE ppFile.create(subN) TO CREATE A NEW FILE FOR A PARTICIPANT.
+% USE ppJson.create(subN) TO CREATE A NEW FILE FOR A PARTICIPANT.
 % Relies on config file and BIDSFilehandler class.
-% USE ppFile.update(subN, sigmaResponse) to update the sigmaResponse field (after the first behavioral session).
+% USE ppJson.update(subN, sigmaResponse) to update the sigmaResponse field (after the first behavioral session).
 
-classdef ppFile
+classdef ppJson
 methods (Static)
 
 function path = getPath(subN)
@@ -22,7 +22,7 @@ function path = getPath(subN)
 end
 
 function create(subN)
-    path = ppFile.getPath(subN);
+    path = ppJson.getPath(subN);
 
     % If file exists, give prompt to either update or overwrite
     if isfile(path)
@@ -36,14 +36,14 @@ function create(subN)
 
     % Set up the file and write it
     % Because we are creating it for the first time, we write it, read it, and write it again to ensure proper formatting
-    ppStruct = setupPp(subN); ppFile.write(path, ppStruct); ppStruct = ppFile.read(path); ppFile.write(path, ppStruct);
+    ppStruct = setupPp(subN); ppJson.write(path, ppStruct); ppStruct = ppJson.read(path); ppJson.write(path, ppStruct);
     disp("Participant file created successfully.");
 end
 
 function update(subN, sigmaResponse)
     g = config(true).g;
-    path = ppFile.getPath(subN);
-    ppStruct = ppFile.read(path);  % read existing file (ensures that it exists)
+    path = ppJson.getPath(subN);
+    ppStruct = ppJson.read(path);  % read existing file (ensures that it exists)
 
     % Add sigma response field
     ppStruct.sigmaResponse = sigmaResponse;
@@ -53,7 +53,7 @@ function update(subN, sigmaResponse)
     );
 
     % Set up the file and write it
-    ppFile.write(path, ppStruct);
+    ppJson.write(path, ppStruct);
     disp("Participant file updated successfully with sigmaResponse and thresholds.");
 end
 

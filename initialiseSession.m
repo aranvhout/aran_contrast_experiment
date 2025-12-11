@@ -45,8 +45,8 @@ fileHandler = BIDSFilehandler( ...
 
 % Read pp data into memory, or else define as struct
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-if ~isfile(participantPath); error('Participant file does not exist. Create with ppFile.create(subN) before initialising session.'); end
-pp = ppFile.read(participantPath);  % ensure it can be read
+if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.create(subN) before initialising session.'); end
+pp = ppJson.read(participantPath);  % ensure it can be read
 
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try
@@ -108,7 +108,7 @@ if ismember(runType, ["Practice", "Narrow_threshold", "Wide_threshold"])
     runMatch(configs, stimuli, eyetracker, fileHandler, runType, performanceThreshold, seed);
 
     % Immediately increment the run count to file
-    if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppFile.write(participantPath, pp); end
+    if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
@@ -165,7 +165,7 @@ elseif ismember(runType, ["Polar+", "Polar-", "Eccentricity+", "Eccentricity-"])
 end
 
 % Increment run counts to file each time a run is completed
-if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppFile.write(participantPath, pp); end
+if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
 end % end of run type handling
 
 
@@ -179,7 +179,7 @@ end  % end while
 %% Catch errors and gracefully quit
 catch expError
     % Write the participant file 
-    ppFile.write(participantPath, pp);
+    ppJson.write(participantPath, pp);
 
     % Handle quit gracefully
     gracefulQuit(d, eyetracker, expError);
