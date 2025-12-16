@@ -33,6 +33,8 @@ eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, p
 keyhandler = KeyHandler(k.quit);
 
 
+% Once the screen has been made, keep everything within a try loop and graceful quit on error
+try
 %% Setup the session filepath and the participant data struct
 fileHandler = BIDSFilehandler( ...
     rootFolder = g.rootSavepath, ...
@@ -48,13 +50,10 @@ participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
 if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.create(subN) before initialising session.'); end
 pp = ppJson.read(participantPath);  % ensure it can be read
 
-% Once the screen has been made, keep everything within a try loop and graceful quit on error
-try
-
 % If mri session, ensure that performanceThreshold exists
 if ismember(sesID, ["mri01", "mri02", "mri03"]) && ~isfield(pp, "thresholds")
     fprintf('\n');
-    error('No threshold values found in participant data. Stopping experiment.');
+    error('No performance threshold values found in participant data file. If PT is known, use `ppJson.update(subN, threshold)` to add it. If not, run behavioural session first to calculate it.');
 end
 
 
@@ -178,9 +177,6 @@ end  % end while
 
 %% Catch errors and gracefully quit
 catch expError
-    % Write the participant file 
-    ppJson.write(participantPath, pp);
-
     % Handle quit gracefully
     gracefulQuit(d, eyetracker, expError);
     return;
