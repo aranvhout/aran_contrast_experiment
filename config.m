@@ -14,10 +14,7 @@ monitor = "prisma";         % monitor to use (see Monitors.m for options) (we do
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
-c.g.projectName = "effortExp1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
-
-c.g.rootSavepath = "data";                                                              % root save folder for data (BIDS convention used for subfolders)
-c.g.taskNameMatch = "match";                                                            % task name used in BIDS filenames
+c.g.rootSavepath = "raw";      % root save folder for data (BIDS convention used for subfolders)
 
 % Trial numbers
 c.g.nTrialsInRunMatch = 18;            % 18 % number of trials per run in the match task *LG

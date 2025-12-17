@@ -1,7 +1,7 @@
 function initialiseSession(subN, sesID, showPractice)
 arguments
     subN (1,1) {mustBePositive, mustBeInteger}
-    sesID (1,1) string {mustBeMember(sesID, ["beh01", "ret01", "mri01", "mri02", "mri03"])}  % current options for session IDs
+    sesID (1,1) string {mustBeMember(sesID, ["beh001", "ret001", "mri001", "mri002", "mri003"])}  % current options for session IDs
     showPractice (1,1) logical = false
 end
 
@@ -37,9 +37,7 @@ keyhandler = KeyHandler(k.quit);
 try
 %% Setup the session filepath and the participant data struct
 fileHandler = BIDSFilehandler( ...
-    rootFolder = g.rootSavepath, ...
     projectName = g.projectName, ...
-    taskName = g.taskNameMatch, ...
     subN = subN, ...
     sesID = sesID, ...
     defaultSuffix = "beh.mat" ...
@@ -51,7 +49,7 @@ if ~isfile(participantPath); error('Participant file does not exist. Create with
 pp = ppJson.read(participantPath);  % ensure it can be read
 
 % If mri session, ensure that performanceThreshold exists
-if ismember(sesID, ["mri01", "mri02", "mri03"]) && ~isfield(pp, "thresholds")
+if ismember(sesID, ["mri001", "mri002", "mri003"]) && ~isfield(pp, "thresholds")
     fprintf('\n');
     error('No performance threshold values found in participant data file. If PT is known, use `ppJson.update(subN, threshold)` to add it. If not, run behavioural session first to calculate it.');
 end
@@ -98,9 +96,9 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
-if ismember(runType, ["Practice", "Narrow_threshold", "Wide_threshold"])
+if ismember(runType, ["practice", "narrowThreshold", "wideThreshold"])
     % Ensure sigma response exists if running narrow or Wide_threshold runs and calculate the threshold level
-    if ismember(runType, ["Narrow_threshold", "Wide_threshold"]); performanceThreshold = pp.thresholds.(runType);
+    if ismember(runType, ["narrowThreshold", "wideThreshold"]); performanceThreshold = pp.thresholds.(runType);
     else; performanceThreshold = NaN; end
     
     % Run match task, passing in runType
@@ -135,7 +133,7 @@ if ismember(runType, ["Practice", "Narrow_threshold", "Wide_threshold"])
 % Now handle all other types of run, which don't have the feedback
 else
 % Handle Functional_localiser runs
-if runType == "Functional_localiser"
+if runType == "functionalLocaliser"
     runFunctionalLocaliser( ...
         stimuli = stimuli, ...
         windowID = d.windowID, ...
@@ -150,9 +148,13 @@ if runType == "Functional_localiser"
     );
 
 % Handle retinotopy runs
-elseif ismember(runType, ["Polar+", "Polar-", "Eccentric+", "Eccentric-"])
+elseif ismember(runType, ["retPolar+", "retPolar-", "retEccentric+", "retEccentric-"])
+    % Extract stimulus and direction from runType string
+    t = regexp(s,'ret(Polar|Eccentric)([+-])','tokens','once'); retStim = t{1}; retDir  = t{2};
+
     runRetinotopy( ...
-        type = runType, ...
+        stim = retStim, ...
+        dir = retDir, ...
         d = d, ...
         k = k, ...
         fixStim = stimuli.fix, ...

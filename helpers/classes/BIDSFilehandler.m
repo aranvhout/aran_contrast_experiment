@@ -1,32 +1,34 @@
 % GENERAL CLASS TO HANDLE FILES USING BIDS STANDARD
 classdef BIDSFilehandler
 properties
-    rootFolder (1,1) string
     projectName (1,1) string
-    taskName (1,1) string
     defaultSuffix (1,1) string
     
+    rootFolder (1,1) string
+    modalityFolder (1,1) string
+
     subN (1,1) double {mustBeInteger, mustBePositive} = 1
     sesID (1,1) string = "01"
     runN (1,1) double {mustBeInteger, mustBePositive} = 1
     trueRunN (1,1) double {mustBeInteger, mustBePositive} = 1  % Used to track the actual run number across all sessions
+
 end
 
 methods
     % Constructor
     function obj = BIDSFilehandler(v)
         arguments
-            v.rootFolder (1,1) string
             v.projectName (1,1) string
-            v.taskName (1,1) string = ""
-            v.defaultSuffix (1,1) string = ""
-
+            
             v.subN = 1
             v.sesID = "01"
             v.runN = 1
+            v.rootFolder (1,1) string = "raw"
+            v.defaultSuffix (1,1) string = "beh.mat"
+            v.modalityFolder (1,1) string = "beh"
         end
         obj.rootFolder = v.rootFolder;
-        obj.taskName = v.taskName;
+        obj.modalityFolder = v.modalityFolder;
         obj.projectName = v.projectName;
         obj.defaultSuffix = v.defaultSuffix;
 
@@ -80,12 +82,7 @@ methods
     end
 
     % Generate unique run id, including information about the participant, session and run
-    function id = genID(obj)
-        arguments
-            obj (1,1) BIDSFilehandler
-        end
-        id = sprintf("%03d-%s-%02d", obj.subN, obj.sesID, obj.runN);
-    end
+    function id = genID(obj); id = sprintf("%03d-%s-%03d", obj.subN, obj.sesID, obj.runN); end
 
 
     % --- PATH GENERATION FUNCTIONS ---
@@ -98,18 +95,15 @@ methods
             % Overrides for numbers
             v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
             v.sesID (1,1) string = obj.sesID
-            v.taskName (1,1) string  = obj.taskName
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
-            v.includeTask (1,1) logical = true  % Whether to include the task part of the filename
         end
 
         % Filepath goes sub-ses-task-run, but task/run are really the same level.
         path = "";
         if v.depth >= 2; path = path + sprintf("sub-%03d", v.subN); end
         if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
-        if (v.depth >= 4) || (v.includeTask); path = path + sprintf("_task-%s", v.taskName); end
-        if v.depth >= 4; path = path + sprintf("_run-%02d", v.runN); end
+        if v.depth >= 4; path = path + sprintf("_run-%03d", v.runN); end
         path = path + sprintf("_%s", v.suffix);  % We always add the suffix to the end
     end
 
@@ -122,12 +116,12 @@ methods
             % Overrides for content
             v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
             v.sesID (1,1) string = obj.sesID
-            v.taskName (1,1) string = obj.taskName
+            v.modalityFolder (1,1) string = obj.modalityFolder
         end
 
         % We can just generate the full folderpath, then crop it to the desired depth
         folderpathTemplate = "%s/%s/sub-%03d/ses-%s/%s";
-        path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subN, v.sesID, v.taskName);
+        path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subN, v.sesID, v.modalityFolder);
         for idx = 1 : (4-v.depth); path = fileparts(path); end
     end
 
@@ -140,14 +134,12 @@ methods
             % Overrides for content
             v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
             v.sesID (1,1) string = obj.sesID
-            v.taskName (1,1) string = obj.taskName
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
-            v.includeTask (1,1) logical = true  % Whether to include the task part of the filename
         end
         path = fullfile(...
-            obj.genFolderpath(depth=v.depth, subN=v.subN, sesID=v.sesID, taskName=v.taskName), ...
-            obj.genFilepath(depth=v.depth, subN=v.subN, sesID=v.sesID, taskName=v.taskName, runN=v.runN, suffix=v.suffix, includeTask=v.includeTask) ...
+            obj.genFolderpath(depth=v.depth, subN=v.subN, sesID=v.sesID), ...
+            obj.genFilepath(depth=v.depth, subN=v.subN, sesID=v.sesID, runN=v.runN, suffix=v.suffix) ...
         );
     end
 end

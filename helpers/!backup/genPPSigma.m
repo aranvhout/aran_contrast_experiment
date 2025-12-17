@@ -13,16 +13,14 @@ nRuns = 12;
 sesN = 1;
 
 % Parameters to fetch the data
-rootFolder = 'data';
 baseFolder = 'match';
 behSuffix = 'practice.mat';
 eyetrackerSuffix = "eyetracking.edf";
 
 saveFolder = 'raw';
-fullFolder = fullfile(rootFolder, projectName, sprintf('sub-%02d', ppN), saveFolder);
+fullFolder = fullfile(projectName, sprintf('sub-%02d', ppN), saveFolder);
 
 fileHandler = BIDSFilehandler( ...
-    rootFolder=rootFolder, ...
     projectName=projectName, ...
     taskName=baseFolder, ...
     defaultSuffix=behSuffix, ...

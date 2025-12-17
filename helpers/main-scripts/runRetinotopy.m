@@ -5,7 +5,8 @@ function runRetinotopy(v)
 %   using the given display, key mappings, fixation stimulus, and optional settingret.
 %
 %   INPUTS:
-%       type     - string, type of retinotopy stimulus and direction ("Polar+", "Polar-", "Eccen+" or "Eccen-")
+%       stim     - string, type of retinotopy stimulus to present. Options are: ["Polar", "Eccentric"]
+%       dir      - string, direction of retinotopy stimulus. Options are: ["+", "-"]
 %       d        - struct defining 'display' parameters:
 %                     windowID       : numeric, identifier for an ACTIVE PsychToolbox display window
 %                     windowRect     : numeric array [left top right bottom], size of the window in pixels
@@ -31,7 +32,8 @@ function runRetinotopy(v)
 %       seed     - numeric (1x1), random seed for this run (default NaN)
 
 arguments
-    v.type (1, 1) string
+    v.stim (1, 1) string {mustBeMember(v.stim, ["Polar", "Polar", "Eccentric", "Eccentric"])}
+    v.dir (1, 1) string {mustBeMember(v.dir, ["+", "-"])}
     v.d (1, 1) struct
     v.k (1, 1) struct
     v.fixStim (1, 1) struct
@@ -47,11 +49,9 @@ if ~isnan(v.seed); rng(v.seed); end
 [d, k, fixStim, ret, filepath, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.filepath, v.bgColor);
 
 % Add separate variables into ret structure
-v.type = char(v.type);  % have to convert to char for easier handling cause matlab is shit>:(((
-ret.type = string(v.type(1:end-1));
-ret.isPos = v.type(end) == "+";
+ret.stim = v.stim; ret.isPos = v.dir == "+";
 fprintf(['\nNumber of TRs: ', num2str(ret.nCycles*ret.cycleTime), '\n']);
-if ret.type ~= "Polar" && ret.type ~= "Eccentric"; error('Invalid stimulus type. Choose either "Polar" or "Eccentric".'); end
+if ret.stim ~= "Polar" && ret.stim ~= "Eccentric"; error('Invalid stimulus type. Choose either "Polar" or "Eccentric".'); end
 
 % Shorten names of frequently used variables
 windowID = d.windowID;
@@ -83,10 +83,10 @@ Screen('Flip', windowID);
 
 %% Define hard coded parameters
 % Handle stimulus-specific parameters
-if ret.type == "Polar"
+if ret.stim == "Polar"
     ret.wedgeWidth = 72;          % width of wedge in degrees
     ret.rotationPerFrame = 0;     % rotation of the background (?) on each frame
-elseif ret.type == "Eccentric"
+elseif ret.stim == "Eccentric"
     ret.ringRadius = winH/8; % radius of ring in pixels
     ret.rotationPerFrame = 0;
 end
@@ -168,8 +168,8 @@ LetterOffsetTimes = LetterOnsetTimes + L.duration;
 totalNFrames = SessDur * d.framerate;
 frameInfo = table();
 frameInfo.flipTime = nan(totalNFrames, 1);
-if ret.type == "Polar"; frameInfo.currAngle = nan(totalNFrames, 1); end
-if ret.type == "Eccentric"; frameInfo.currRadius = nan(totalNFrames, 1); end
+if ret.stim == "Polar"; frameInfo.currAngle = nan(totalNFrames, 1); end
+if ret.stim == "Eccentric"; frameInfo.currRadius = nan(totalNFrames, 1); end
 frameInfo.isInverse = nan(totalNFrames, 1);
 
 
@@ -229,7 +229,7 @@ while nextFlipT < SessEnd
     Screen('Fillrect', apertureTexture, bgColor);
 
     % Update the current mask for each stimulus type
-    if ret.type == "Polar"
+    if ret.stim == "Polar"
         % Calculate the current angle
         if ret.isPos; currAngle = 90 - ret.wedgeWidth/2 + cycleFraction * 360;
         else; currAngle = 90 - ret.wedgeWidth/2 - cycleFraction * 360; end
@@ -241,7 +241,7 @@ while nextFlipT < SessEnd
         % Draw grey cutout around the fixation
         Screen('FillArc', apertureTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
 
-    elseif ret.type == "Eccentric"
+    elseif ret.stim == "Eccentric"
         % Current scale is in pixels for Eccen
         if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
         else; CurrScale = StimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4); end            

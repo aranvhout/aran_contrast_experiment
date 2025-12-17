@@ -103,6 +103,10 @@ function endRun(obj, filepath)
     % Filepath must be a char array for the eyetracker function to work so we convert it if it is a string
     filepath = char(filepath);
 
+    % Ensure the folder exists so we can save to it
+    [f,~,~] = fileparts(filepath);
+    if ~isempty(f) && ~exist(f,'dir'); mkdir(f); end
+
     % Close file WITHOUT stopping recording
     if ~obj.isEyetracking; return; end
     obj.sendMessage('RUN-ENDED');
