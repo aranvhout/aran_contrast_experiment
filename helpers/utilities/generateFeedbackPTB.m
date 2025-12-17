@@ -1,24 +1,26 @@
-function offscreenWin = generateFeedbackPTB(dimensions, fileHandler, windowID, bgColor)
+function offscreenWin = generateFeedbackPTB(dimensions, paths, runN, windowID, bgColor)
 arguments
     dimensions (1,2) double
-    fileHandler BIDSFilehandler
+    paths string
+    runN (1,1) double
     windowID double
     bgColor
 end
 
 % --- GET DATA FROM ALL PATHS IN SESSION (WITH SAME SUFFIX)
-paths = fileHandler.allPathsInSession();
 if isempty(paths); error('No runs found in session.'); end
 
 nCorrect = 0; nTrials = 0; totalAbsBehavError = 0;
+runFound = false;
 for pathIdx = 1:numel(paths)
     tmpInfo = load(paths(pathIdx), 'tInfo').tInfo;
     nCorrect = nCorrect + sum(tmpInfo.pointAwarded);
     totalAbsBehavError = totalAbsBehavError + sum(abs(tmpInfo.behavioralError));
     nTrials = nTrials + height(tmpInfo);
 
-
-    if pathIdx == numel(paths)  
+    % Use the given run number to extract info for this run
+    if runN == tmpInfo.runN(1)
+        runFound = true;
         behavError = tmpInfo.behavioralError;  
         nCorrectThisRun = sum(tmpInfo.pointAwarded);  
         nTrialsThisRun = height(tmpInfo);  
@@ -27,6 +29,8 @@ for pathIdx = 1:numel(paths)
         includePT = ~isnan(PT);  
     end  
 end
+
+if runFound == false; error('Provided run number %d not found in session data.', runN); end
 
 % INITIALISE OFFSCREEN WINDOW
 % We initialise an offscreen window to draw everything to
@@ -46,7 +50,7 @@ leftRect = repmat([0.5-spread, 0.65].*dimensions, 1, 2);  % we repeat it to crea
 rightRect = repmat([0.5+spread, 0.65].*dimensions, 1, 2);
 
 % Draw title text
-DrawFormattedText(offscreenWin, sprintf('Feedback: Run %d', fileHandler.runN), 'center', dimensions(2)*0.1, [0 0 0]);
+DrawFormattedText(offscreenWin, sprintf('Feedback: Run %d', runN), 'center', dimensions(2)*0.1, [0 0 0]);
 
 % Draw left and right blocks
 if includePT

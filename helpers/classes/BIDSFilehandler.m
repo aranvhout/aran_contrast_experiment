@@ -6,10 +6,12 @@ properties
     
     rootFolder (1,1) string
     modalityFolder (1,1) string
+    acq (1,1) string
+    
+    subN (1,1) double
+    sesID (1,1) string
+    runN (1,1) double
 
-    subN (1,1) double {mustBeInteger, mustBePositive} = 1
-    sesID (1,1) string = "01"
-    runN (1,1) double {mustBeInteger, mustBePositive} = 1
     trueRunN (1,1) double {mustBeInteger, mustBePositive} = 1  % Used to track the actual run number across all sessions
 
 end
@@ -21,14 +23,17 @@ methods
             v.projectName (1,1) string
             
             v.subN = 1
-            v.sesID = "01"
+            v.sesID = "test001"
             v.runN = 1
+            v.acq (1,1) string = ""
             v.rootFolder (1,1) string = "raw"
             v.defaultSuffix (1,1) string = "beh.mat"
             v.modalityFolder (1,1) string = "beh"
         end
         obj.rootFolder = v.rootFolder;
         obj.modalityFolder = v.modalityFolder;
+        obj.acq = v.acq;
+
         obj.projectName = v.projectName;
         obj.defaultSuffix = v.defaultSuffix;
 
@@ -40,45 +45,12 @@ methods
 
 
     % --- SEARCHING FUNCTIONS ---
-    function [paths] = allPathsInSession(obj)
-        paths = strings(1, obj.runN);
-        for i = 1:obj.runN
-            path = obj.genPath(runN=i);
-            if ~exist(path, 'file'); continue; end  % UNUSED: warning('Data for previous run %.1f not found', i);
-            paths(i) = path;
-        end
-        paths = paths(~cellfun('isempty', paths));
-    end
-    
-    % Extract all paths for the current subject for a given task and suffix
-    function [paths] = allPathsInSubject(obj, subN, suffix)
-        arguments
-            obj (1,1) BIDSFilehandler
-            subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
-            suffix (1,1) string = obj.defaultSuffix
-        end
-        
-        % Get list of all subfolders in the subject's folder
-        contents = dir(obj.genFolderpath(depth=2, subN=subN));
+    function paths = findPathsInFolder(obj, folder, keyword)
+        d = dir(fullfile(folder,'**','*'));  % list all files and folders recursively
+        d = d(~[d.isdir]);  % keep only files
 
-        % Because contents is a struct, you can't index with it so you have to use a shitty combination of wrapping things in arrays and cell arrays to output something very basic
-        % In any other language this would look like contents.name[contents.isdir] !!! MATLAB sucks !
-        subFolders = string({contents([contents.isdir]).name});
-        subFolders = subFolders(startsWith(subFolders, 'ses-'));  % we only care about session folders
-        sesIDumbers = str2double(regexp(subFolders, '\d+', 'match', 'once'));  % extract session numbers using regex
-
-        % Iteratte through each session and find all paths with the specified suffix
-        paths = string.empty;
-        for tmpsesID = sesIDumbers
-            path = obj.genFolderpath(subN=subN, sesID=tmpsesID);
-            
-            c = dir(path);
-            pathsInSession = fullfile(path, string({c(~ismember({c.name}, {'.', '..'})).name}));
-
-            % Find all paths ending with the specified suffix
-            pathsInSession = pathsInSession(endsWith(pathsInSession, suffix));
-            paths = horzcat(paths, pathsInSession);
-        end
+        matches = contains(lower(string({d.name})), lower(keyword));
+        paths = string(fullfile({d(matches).folder}, {d(matches).name}));
     end
 
     % Generate unique run id, including information about the participant, session and run
@@ -97,6 +69,7 @@ methods
             v.sesID (1,1) string = obj.sesID
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
+            v.acq (1,1) string = obj.acq
         end
 
         % Filepath goes sub-ses-task-run, but task/run are really the same level.
@@ -104,6 +77,7 @@ methods
         if v.depth >= 2; path = path + sprintf("sub-%03d", v.subN); end
         if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
         if v.depth >= 4; path = path + sprintf("_run-%03d", v.runN); end
+        if v.depth >= 4 && v.acq ~= ""; path = path + sprintf("_acq-%s", v.acq); end
         path = path + sprintf("_%s", v.suffix);  % We always add the suffix to the end
     end
 

@@ -10,18 +10,19 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "prisma";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev"]
+c.g.projectName = "dev";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 c.g.rootSavepath = "raw";      % root save folder for data (BIDS convention used for subfolders)
 
 % Trial numbers
-c.g.nTrialsInRunMatch = 18;            % 18 % number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 1;            % 18 % number of trials per run in the match task *LG
 
 % Options when running
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
+c.g.isEyetracking = false;               % whether to use eyetracking (true/false)
 c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
@@ -31,13 +32,13 @@ c.g.skipRunIncrement = false;           % whether to skip incrementing a run, re
 
 % Performance threshold settings
 c.g.PTMultipliers = struct( ...
-    "Narrow_threshold", 0.5, ...
-    "Wide_threshold", 1.5 ...
+    "narrowThreshold", 0.5, ...
+    "wideThreshold", 1.5 ...
 );      
 
 % Functional_localiser settings
-c.g.funcLocBlockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
-c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
+c.g.funcLocBlockLength = 1;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
+c.g.funcLocNOnBlocks = 1;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -155,9 +156,9 @@ if PCName == "DCCNLPT185"
     c.t.durResp = 2;                    % see above
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
-    c.k.trigger = 32;                   % trigger is spacebar on this machine when testing scanner version of exp
+    c.k.trigger = 32;                   % trigger is 'Spacebar' on this machine when testing scanner version of exp
     c.k.quit = 27;                      % 'Esc' key on this machine
-    c.k.continue = 67;                  % 'C'   key on this machine 
+    c.k.continue = 32;                  % 'Spacebar'   key on this machine 
     c.k.calibrate = 82;                 % 'R'   key on this machine
     c.k.left = 37;
     c.k.right = 39;

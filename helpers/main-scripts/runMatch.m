@@ -256,7 +256,7 @@ while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 Screen('Flip', windowID);
 
 % Save eyetracker response
-etFilepath = BIDSFilehandler(projectName=g.projectName, modalityFolder="eyetrack", defaultSuffix="physio.edf").genPath();
+etFilepath = BIDSFilehandler(projectName=g.projectName, modalityFolder="eyetrack", defaultSuffix="physio.edf", runN=fileHandler.runN, sesID=fileHandler.sesID, subN=fileHandler.subN).genPath();
 eyetracker.endRun(etFilepath);
 
 
