@@ -10,25 +10,17 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % --- GENERAL VARIABLES ---
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "officeRight";         % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+monitor = "bhvLab2";                    % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
 
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
-c.g.projectName = "effortPilot1";        % default project name, used in BIDS filenames % exp1Pilot, selfTesting
-c.g.rootSavepath = "raw";      % root save folder for data (BIDS convention used for subfolders)
+c.g.projectName = "effortPilot1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
-% Trial numbers
+% Options which might need to be manually changed
+c.g.rootSavepath = "raw";               % root save folder for data (BIDS convention used for subfolders)
 c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
-
-% Options when running
-c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
-c.g.isEyetracking = false;               % whether to use eyetracking (true/false)
-c.g.inScanner = true;                   % whether the experiment is run in the fMRI scanner (true/false)
-c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
-c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
-c.g.saveData = true;                    % whether to save data to file (true/false)
-c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
-c.g.skipRunIncrement = false;           % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
+c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
+c.g.inScanner = false;                   % whether the experiment is run in the fMRI scanner (true/false)
 
 % Performance threshold settings
 c.g.PTMultipliers = struct( ...
@@ -39,6 +31,14 @@ c.g.PTMultipliers = struct( ...
 % Functional_localiser settings
 c.g.funcLocBlockLength = 1;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
 c.g.funcLocNOnBlocks = 1;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
+
+% Debugging modes
+c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
+c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
+c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
+c.g.saveData = true;                    % whether to save data to file (true/false)
+c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
+c.g.skipRunIncrement = false;           % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
