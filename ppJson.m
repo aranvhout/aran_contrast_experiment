@@ -19,7 +19,7 @@ function path = getPath(subN)
     ).genPath(depth=2, suffix="participant.json");
 end
 
-function create(subN)
+function create(subN, func)
     path = ppJson.getPath(subN);
 
     % If file exists, give prompt to either update or overwrite
@@ -34,10 +34,15 @@ function create(subN)
 
     % Set up the file and write it
     % Because we are creating it for the first time, we write it, read it, and write it again to ensure proper formatting
-    ppStruct = setupPp(subN); ppJson.write(path, ppStruct); ppStruct = ppJson.read(path); ppJson.write(path, ppStruct);
+    ppStruct = func(subN); ppJson.write(path, ppStruct); ppStruct = ppJson.read(path); ppJson.write(path, ppStruct);
     disp("Participant file created successfully.");
 end
 
+% Wrappers to create MRI and behavioral participant files
+function createMRI(subN); ppJson.create(subN, @setupMriPp); end
+function createBeh(subN); ppJson.create(subN, @setupBehPp); end
+
+% Update participant file with sigmaResponse and thresholds
 function update(subN, sigmaResponse)
     g = config(true).g;
     path = ppJson.getPath(subN);

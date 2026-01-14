@@ -1,4 +1,5 @@
-function pp = setupPp(subN)
+% SETUP A PARTICIPANT FOR THE MRI STUDY
+function pp = setupBehPp(subN)
 
 % First we define a new random stream for rng
 % We will use this to generate all the numbers for the session setup
@@ -7,42 +8,30 @@ pp.parentSeed = s.Seed;
 pp.subN = subN;
 
 % Now we define the parameters for each session
-% Starting with the initial behavioral session of 12 practice runs with the task (no thresholds)
+% Starting with the initial behavioral session of 16 practice runs with the task (no thresholds)
 sessions.beh001.name = "ses-beh001";
 sessions.beh001.runN = 1;
-sessions.beh001.protocol = repmat("practice", 1, 12);
+sessions.beh001.protocol = repmat("practice", 1, 16);
 sessions.beh001.seeds = randi(s, 1e6, 1, length(sessions.beh001.protocol));
 
-% 6-8 runs in the retinotopy session, but we generate all 8 runs to be safe
-sessions.ret001.name = "ses-ret001";
-sessions.ret001.runN = 1;
-sessions.ret001.protocol = ["retPolar+", "retPolar-", "retEccentric+", "retPolar+", "retPolar-", "retEccentric-", "retPolar+", "retPolar-"];
-sessions.ret001.seeds = randi(s, 1e6, 1, length(sessions.ret001.protocol));
-
 % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
-mriProtocol = ["practice", "functionalLocaliser", "", "", "", "", "", "", "", "", "functionalLocaliser", "", "", "", ""];
+mriProtocol = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
 
 % Define all mri runs
-sessions.mri001.name = "ses-mri001";
-sessions.mri001.runN = 1;
-sessions.mri001.protocol = mriProtocol;
-sessions.mri001.seeds = randi(s, 1e6, 1, length(mriProtocol));
+sessions.beh002.name = "ses-beh002";
+sessions.beh002.runN = 1;
+sessions.beh002.protocol = mriProtocol;
+sessions.beh002.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
-sessions.mri002.name = "ses-mri002";
-sessions.mri002.runN = 1;
-sessions.mri002.protocol = mriProtocol;
-sessions.mri002.seeds = randi(s, 1e6, 1, length(mriProtocol));
-
-sessions.mri003.name = "ses-mri003";
-sessions.mri003.runN = 1;
-sessions.mri003.protocol = mriProtocol;
-sessions.mri003.seeds = randi(s, 1e6, 1, length(mriProtocol));
+sessions.beh003.name = "ses-beh003";
+sessions.beh003.runN = 1;
+sessions.beh003.protocol = mriProtocol;
+sessions.beh003.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
 % Generate all 36 runs randomly and populate with them
-runTypes = genPTConds(36, subN);
-sessions.mri001.protocol(sessions.mri001.protocol == "") = runTypes(1:12);
-sessions.mri002.protocol(sessions.mri002.protocol == "") = runTypes(13:24);
-sessions.mri003.protocol(sessions.mri003.protocol == "") = runTypes(25:36);
+runTypes = genPTConds(32, subN);
+sessions.beh002.protocol = runTypes(1:16);
+sessions.beh003.protocol = runTypes(17:32);
 
 % Add to main pp struct
 pp.sessions = sessions;
