@@ -1,7 +1,7 @@
 function initialiseSession(subN, sesID, showPractice)
 arguments
     subN (1,1) {mustBePositive, mustBeInteger}
-    sesID (1,1) string {mustBeMember(sesID, ["beh001", "ret001", "mri001", "mri002", "mri003"])}  % current options for session IDs
+    sesID (1,1) string {mustBeMember(sesID, ["beh001", "beh002", "beh003", "ret001", "mri001", "mri002", "mri003"])}  % current options for session IDs
     showPractice (1,1) logical = false
 end
 
@@ -48,7 +48,7 @@ if ~isfile(participantPath); error('Participant file does not exist. Create with
 pp = ppJson.read(participantPath);  % ensure it can be read
 
 % If mri session, ensure that performanceThreshold exists
-if ismember(sesID, ["mri001", "mri002", "mri003"]) && ~isfield(pp, "thresholds")
+if ismember(sesID, ["mri001", "mri002", "mri003", "beh002", "beh003"]) && ~isfield(pp, "thresholds")
     fprintf('\n');
     error('No performance threshold values found in participant data file. If PT is known, use `ppJson.update(subN, threshold)` to add it. If not, run behavioural session first to calculate it.');
 end
