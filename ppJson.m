@@ -1,5 +1,5 @@
 % CLASS CONTAINING FUNCTIONS RELATED TO THE PARTICIPANT .JSON FILE. 
-% USE ppJson.create(subN) TO CREATE A NEW FILE FOR A PARTICIPANT.
+% USE ppJson.createMRI(subN) or ppJson.createBeh(SubN) TO CREATE A NEW FILE FOR A PARTICIPANT.
 % Relies on config file and BIDSFilehandler class.
 % USE ppJson.update(subN, sigmaResponse) to update the sigmaResponse field (after the first behavioral session).
 
