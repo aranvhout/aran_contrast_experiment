@@ -8,8 +8,8 @@ beep off
 close all
 
 % Set participant number and projec name
-ppN = 2;
-projectName = 'effortExp1';
+ppN = 5;
+projectName = 'effortPilot1';
 
 % What to save
 saveBehData = true;
@@ -29,21 +29,20 @@ fullFolder = fullfile(projectName, sprintf('sub-%02d', ppN), saveFolder);
 
 fileHandler = BIDSFilehandler( ...
     projectName=projectName, ...
-    taskName=baseFolder, ...
-    defaultSuffix=behSuffix, ...
+    sesID="beh01", ...
     subN=ppN ...
 );
-
+folder = fileHandler.genFolderpath();
 
 %% IF SAVE GABOR IMAGES
 if saveGaborImages
     pf.print("Saving Gabor images for trials '%s'", mat2str(gaborTrials))
     filePaths = fileHandler.allPathsInSubject();
-    for pathIdx = 1:length(filePaths); tmp = load(filePaths{pathIdx}); end
+    for pathIdx = 1:length(filePaths); tmpPath = load(filePaths{pathIdx}); end
 
     for trialIdx = gaborTrials
-        orientation = tmp.tInfo.stimOrientation(trialIdx);
-        img = regenerateGaborImageFromData(tmp.tInfo(trialIdx, :), tmp.pix);
+        orientation = tmpPath.tInfo.stimOrientation(trialIdx);
+        img = regenerateGaborImageFromData(tmpPath.tInfo(trialIdx, :), tmpPath.pix);
         filename = fullfile(...
             'gaborImages', ...
             fileHandler.genFilepath(depth=2, suffix=sprintf('gabor_orientation-%02d_trial-%02d.png', orientation, trialIdx)) ...
@@ -57,16 +56,19 @@ end
 if saveBehData
     % TODO automate this based on BIDS\
     pf.print("Saving behavioral data...")
-    fileHandler.sesN = 1;
-    fileHandler.runN = 12;
-    filePaths = fileHandler.allPathsInSession();
+    
+    % Get cell array of filepaths
+    filePaths = dir(folder);
+    filePaths = {filePaths(~[filePaths.isdir]).name};
+
     nFiles = length(filePaths);
     % Initialise objects and get values as a cell array
     tInfo = cell(1, nFiles);
     respInfo = cell(1, nFiles);
     errorInfo = cell(1, nFiles);
     for pathIdx = 1:nFiles
-        tmp = load(filePaths{pathIdx});
+        tmpPath = fullfile(folder, filePaths{pathIdx});
+        tmp = load(tmpPath);
         tInfo{pathIdx} = tmp.tInfo;  % Store tInfo from each file
         respInfo{pathIdx} = tmp.responseTable;  % Store responseInfo from each
         errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
