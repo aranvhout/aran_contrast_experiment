@@ -1,9 +1,9 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
-function [c] = config(suppressWarnings, overrideMonitor)
+function [c] = config(suppressWarnings, sesID)
 arguments
     suppressWarnings (1,1) logical = false
-    overrideMonitor (1,1) string = ""
+    sesID (1,1) string = ""
 end
 
 addpath(genpath('helpers'))  % necessary when called on its own
@@ -12,23 +12,25 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % Set monitor name (used to calculate display variables)
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
-defaultMonitor = "bhvLab2";
+defaultMonitor = "prisma";
 
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
-elseif overrideMonitor ~= ""; monitor = overrideMonitor;    % If override provided, use that
+elseif sesID == "beh01"; monitor = "bhvLab2";    % If override provided, use that
 else; monitor = defaultMonitor;                     % else use default
 end
 
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
-c.g.projectName = "effortPilot1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "effortExp1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 % Options which might need to be manually changed
-c.g.rootSavepath = "effortPilot1";               % root save folder for data (BIDS convention used for subfolders)
 c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
 c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
-c.g.inScanner = false;                   % whether the experiment is run in the fMRI scanner (true/false)
+
+% Set inScanner based on sesID
+if ismember(sesID, ["mri01", "mri02", "mri03", "ret01"]); c.g.inScanner = true;
+else; c.g.inScanner = false; end
 
 % Settings for the desired probability correct for each threshold, for generating the point thresholds from initial data
 % Needs to be in percentages (0-100)

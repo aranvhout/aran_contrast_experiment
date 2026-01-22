@@ -19,7 +19,7 @@ close all
 % pix = pixel values (derived from degree settings)
 % k = keycode settings
 % conf = confidence settings
-c = config();
+c = config(false, sesID);
 [g, d, t, s, pix, k, ret] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret);
 
 
