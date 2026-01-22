@@ -1,6 +1,6 @@
 function initialiseSession(subID, sesID, showPractice)
 arguments
-    subID (1,1) {mustBePositive, mustBeInteger}
+    subID (1,1) string  % Can provide anything as subID, but will be prefixed with "sub-" in BIDS filenames
     sesID (1,1) string {mustBeMember(sesID, ["beh01", "beh02", "beh03", "ret01", "mri01", "mri02", "mri03"])}  % current options for session IDs
     showPractice (1,1) logical = false
 end

@@ -45,33 +45,9 @@ function createBeh(subID); ppJson.create(subID, @setupBehPp); end
 
 % Generate the points thresholds using a sessionID
 function genThresholds(subID, sesID)
+    % Get references from config file
     addpath(genpath('helpers'))
     g = config(true).g;
-
-    % Get session path
-    sesPath = BIDSFilehandler( ...
-        projectName = g.projectName, ...
-        subID = subID, ...
-        sesID = sesID ...
-    ).genFolderpath();
-
-    % Get filepaths in session folder as cell array
-    d = dir(sesPath); filePaths = {d(~[d.isdir]).name};
-
-    % Extract behavioral error on each trial from each run file
-    bError = cell(1, length(filePaths));
-    for pathIdx = 1:length(filePaths)
-        tmpPath = fullfile(sesPath, filePaths{pathIdx});
-
-        % Add behavioral error for non-timeout trials
-        tInfo = load(tmpPath).tInfo;
-        bError{pathIdx} = tInfo.behavioralError(tInfo.respTimeout == 0);
-    end
-
-    % Remove trials with more than 3std of error
-    bError = vertcat(bError{:});
-    outlierThreshold = 3*std(bError);
-    legalErrors = bError(abs(bError) <= outlierThreshold);
 
     % Read in the ppStruct file 
     path = ppJson.getPath(subID);
@@ -86,6 +62,31 @@ function genThresholds(subID, sesID)
             return;
         end
     end
+
+    % Get session path
+    sesPath = BIDSFilehandler( ...
+        projectName = g.projectName, ...
+        subID = subID, ...
+        sesID = sesID ...
+    ).genFolderpath();
+
+    % Get filepaths in session folder as cell array
+    d = dir(sesPath); filePaths = {d(~[d.isdir]).name};
+
+    % Extract behavioral error on each trial from each run file
+    bErrorCell = cell(1, length(filePaths));
+    for pathIdx = 1:length(filePaths)
+        tmpPath = fullfile(sesPath, filePaths{pathIdx});
+
+        % Add behavioral error for non-timeout trials
+        tInfo = load(tmpPath).tInfo;
+        bErrorCell{pathIdx} = tInfo.behavioralError(tInfo.respTimeout == 0);
+    end
+
+    % Remove trials with more than 3std of error by computing z-score
+    bError = vertcat(bErrorCell{:});
+    z = (bError - mean(bError)) / std(bError);
+    legalErrors = bError(abs(z)<3);
 
     % Calculate the point thresholds based on the desired probability correct values
     % We do this by calculating the percentiles of the absolute legal errors
@@ -194,41 +195,41 @@ function pp = setupMriPp(subID)
 
     % Now we define the parameters for each session
     % Starting with the initial behavioral session of 12 practice runs with the task (no thresholds)
-    sessions.beh001.name = "ses-beh001";
-    sessions.beh001.runN = 1;
-    sessions.beh001.protocol = repmat("practice", 1, 12);
-    sessions.beh001.seeds = randi(s, 1e6, 1, length(sessions.beh001.protocol));
+    sessions.beh01.name = "ses-beh01";
+    sessions.beh01.runN = 1;
+    sessions.beh01.protocol = repmat("practice", 1, 12);
+    sessions.beh01.seeds = randi(s, 1e6, 1, length(sessions.beh01.protocol));
 
     % 6-8 runs in the retinotopy session, but we generate all 8 runs to be safe
-    sessions.ret001.name = "ses-ret001";
-    sessions.ret001.runN = 1;
-    sessions.ret001.protocol = ["retPolar+", "retPolar-", "retEccentric+", "retPolar+", "retPolar-", "retEccentric-", "retPolar+", "retPolar-"];
-    sessions.ret001.seeds = randi(s, 1e6, 1, length(sessions.ret001.protocol));
+    sessions.ret01.name = "ses-ret01";
+    sessions.ret01.runN = 1;
+    sessions.ret01.protocol = ["retPolar+", "retPolar-", "retEccentric+", "retPolar+", "retPolar-", "retEccentric-", "retPolar+", "retPolar-"];
+    sessions.ret01.seeds = randi(s, 1e6, 1, length(sessions.ret01.protocol));
 
     % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
     mriProtocol = ["practice", "functionalLocaliser", "", "", "", "", "", "", "", "", "functionalLocaliser", "", "", "", ""];
 
     % Define all mri runs
-    sessions.mri001.name = "ses-mri001";
-    sessions.mri001.runN = 1;
-    sessions.mri001.protocol = mriProtocol;
-    sessions.mri001.seeds = randi(s, 1e6, 1, length(mriProtocol));
+    sessions.mri01.name = "ses-mri01";
+    sessions.mri01.runN = 1;
+    sessions.mri01.protocol = mriProtocol;
+    sessions.mri01.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
-    sessions.mri002.name = "ses-mri002";
-    sessions.mri002.runN = 1;
-    sessions.mri002.protocol = mriProtocol;
-    sessions.mri002.seeds = randi(s, 1e6, 1, length(mriProtocol));
+    sessions.mri02.name = "ses-mri02";
+    sessions.mri02.runN = 1;
+    sessions.mri02.protocol = mriProtocol;
+    sessions.mri02.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
-    sessions.mri003.name = "ses-mri003";
-    sessions.mri003.runN = 1;
-    sessions.mri003.protocol = mriProtocol;
-    sessions.mri003.seeds = randi(s, 1e6, 1, length(mriProtocol));
+    sessions.mri03.name = "ses-mri03";
+    sessions.mri03.runN = 1;
+    sessions.mri03.protocol = mriProtocol;
+    sessions.mri03.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
     % Generate all 36 runs randomly and populate with them
     runTypes = genPTConds(36, subID);
-    sessions.mri001.protocol(sessions.mri001.protocol == "") = runTypes(1:12);
-    sessions.mri002.protocol(sessions.mri002.protocol == "") = runTypes(13:24);
-    sessions.mri003.protocol(sessions.mri003.protocol == "") = runTypes(25:36);
+    sessions.mri01.protocol(sessions.mri01.protocol == "") = runTypes(1:12);
+    sessions.mri02.protocol(sessions.mri02.protocol == "") = runTypes(13:24);
+    sessions.mri03.protocol(sessions.mri03.protocol == "") = runTypes(25:36);
 
     % Add to main pp struct
     pp.sessions = sessions;
