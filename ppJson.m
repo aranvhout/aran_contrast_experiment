@@ -1,7 +1,7 @@
 % CLASS CONTAINING FUNCTIONS RELATED TO THE PARTICIPANT .JSON FILE. 
 % USE ppJson.createMRI(subN) or ppJson.createBeh(SubN) TO CREATE A NEW FILE FOR A PARTICIPANT.
 % Relies on config file and BIDSFilehandler class.
-% USE ppJson.update(subN, sigmaResponse) to update the sigmaResponse field (after the first behavioral session).
+% USE ppJson.genThresholds(subN, sesID) to generate the points thresholds from a session of behavioral data.
 
 classdef ppJson
 methods (Static)
@@ -42,22 +42,65 @@ end
 function createMRI(subN); ppJson.create(subN, @setupMriPp); end
 function createBeh(subN); ppJson.create(subN, @setupBehPp); end
 
-% Update participant file with sigmaResponse and thresholds
-function update(subN, sigmaResponse)
+% Generate the points thresholds using a sessionID
+function genThresholds(subN, sesID)
+    addpath(genpath('helpers'))
     g = config(true).g;
+
+    % Get session path
+    sesPath = BIDSFilehandler( ...
+        projectName = g.projectName, ...
+        subN = subN, ...
+        sesID = sesID ...
+    ).genFolderpath();
+
+    % Get filepaths in session folder as cell array
+    d = dir(sesPath); filePaths = {d(~[d.isdir]).name};
+
+    % Extract behavioral error on each trial from each run file
+    bError = cell(1, length(filePaths));
+    for pathIdx = 1:length(filePaths)
+        tmpPath = fullfile(sesPath, filePaths{pathIdx});
+
+        % Add behavioral error for non-timeout trials
+        tInfo = load(tmpPath).tInfo;
+        bError{pathIdx} = tInfo.behavioralError(tInfo.respTimeout == 0);
+    end
+
+    % Remove trials with more than 3std of error
+    bError = vertcat(bError{:});
+    outlierThreshold = 3*std(bError);
+    legalErrors = bError(abs(bError) <= outlierThreshold);
+
+    % Read in the ppStruct file 
     path = ppJson.getPath(subN);
     ppStruct = ppJson.read(path);  % read existing file (ensures that it exists)
 
-    % Add sigma response field
-    ppStruct.sigmaResponse = sigmaResponse;
+    % If value already exists, give prompt to either update or overwrite
+    if isfield(ppStruct, 'thresholds')
+        fprintf("Participant thresholds already exist. Overwrite? y/N:\n");
+        str = input('', 's');
+        if isempty(str) || ~ismember(upper(str), 'Y')
+            disp('Aborting participant threshold creation.');
+            return;
+        end
+    end
+
+    % Calculate the point thresholds based on the desired probability correct values
+    % We do this by calculating the percentiles of the absolute legal errors
+    % Essentially this is the same as reading off of a cumulative distribution function
+    % We directly update the ppStruct file with our calculated thresholds
+    absError = abs(legalErrors);
     ppStruct.thresholds = struct( ...
-        "narrowThreshold", sigmaResponse * g.PTMultipliers.("narrowThreshold"), ...
-        "wideThreshold", sigmaResponse * g.PTMultipliers.("wideThreshold") ...
+        "narrowThreshold", prctile(absError, g.pCorrect.("narrowThreshold")), ...
+        "wideThreshold", prctile(absError, g.pCorrect.("wideThreshold")) ...
     );
 
-    % Set up the file and write it
+    % Write to ppStruct  file
     ppJson.write(path, ppStruct);
-    disp("Participant file updated successfully with sigmaResponse and thresholds.");
+    fprintf("\nCalculated thresholds:\n");
+    disp(ppStruct.thresholds);
+    fprintf("Points thresholds successfully updated in participant's file.");
 end
 
 function data = read(filename)
