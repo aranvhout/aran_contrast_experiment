@@ -1,23 +1,31 @@
 % Configuration file listing experimental variables, including for specific machines.
 % All paths should be given as relative to the current working directory
-function [c] = config(suppressWarnings)
+function [c] = config(suppressWarnings, overrideMonitor)
 arguments
     suppressWarnings (1,1) logical = false
+    overrideMonitor (1,1) string = ""
 end
 
 addpath(genpath('helpers'))  % necessary when called on its own
 
 % --- GENERAL VARIABLES ---
-% New monitors can be set up in helpers -> classes -> Monitors.m script
+% Set monitor name (used to calculate display variables)
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
-monitor = "bhvLab2";                    % monitor to use (see Monitors.m for options) (we don't save the enumeration member itself)
+% New monitors can be set up in helpers -> classes -> Monitors.m script
+defaultMonitor = "bhvLab2";
+
+PCName = string(java.net.InetAddress.getLocalHost().getHostName());
+if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
+elseif overrideMonitor ~= ""; monitor = overrideMonitor;    % If override provided, use that
+else; monitor = defaultMonitor;                     % else use default
+end
 
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
 c.g.projectName = "effortPilot1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 % Options which might need to be manually changed
-c.g.rootSavepath = "raw";               % root save folder for data (BIDS convention used for subfolders)
+c.g.rootSavepath = "effortPilot1";               % root save folder for data (BIDS convention used for subfolders)
 c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
 c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
 c.g.inScanner = false;                   % whether the experiment is run in the fMRI scanner (true/false)
@@ -25,8 +33,8 @@ c.g.inScanner = false;                   % whether the experiment is run in the 
 % Settings for the desired probability correct for each threshold, for generating the point thresholds from initial data
 % Needs to be in percentages (0-100)
 c.g.pCorrect = struct( ...
-    "narrowThreshold", 38.29, ...
-    "wideThreshold", 86.64 ...  
+    "narrowThreshold", 38.29, ...  % P_T / sigma_R of 0.5
+    "wideThreshold", 86.64 ...     % P_T / sigma_R of 1.5
 );
 
 % Functional_localiser settings
@@ -48,7 +56,6 @@ c.g.nResponseRows = 100;                % number of rows in the response matrix 
 c.g.bgColor = 127;                      % screen background color, middle grey at 127.5 (0-255)
 c.g.displayFont = 'Verdana';            % font used for displaying text
 c.g.consoleVerbosity = 1;               % 'verbosity' for PsychToolbox console entries (0=nothing, 1=errors, 2+=warnings, 3+=info)
-
 
 % --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---
 m = jsondecode(fileread("monitors.json")).(monitor);
