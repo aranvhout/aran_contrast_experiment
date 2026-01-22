@@ -50,7 +50,7 @@ pp = ppJson.read(participantPath);  % ensure it can be read
 % If mri session, ensure that performanceThreshold exists
 if ismember(sesID, ["mri01", "mri02", "mri03", "beh02", "beh03"]) && ~isfield(pp, "thresholds")
     fprintf('\n');
-    error('No performance threshold values found in participant data file. If PT is known, use `ppJson.update(subID, threshold)` to add it. If not, run behavioural session first to calculate it.');
+    error('No performance threshold values found in participant data file. If PT is known, use `ppJson.genThresholds(subID, sesID)` to add it. If not, run behavioural session first to calculate it.');
 end
 
 
