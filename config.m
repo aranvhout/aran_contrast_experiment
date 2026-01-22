@@ -12,7 +12,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % Set monitor name (used to calculate display variables)
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
-defaultMonitor = "prisma";
+defaultMonitor = "bhvLab2";
 
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
@@ -22,7 +22,7 @@ end
 
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
-c.g.projectName = "effortExp1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "effortPilot1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 % Options which might need to be manually changed
 c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
