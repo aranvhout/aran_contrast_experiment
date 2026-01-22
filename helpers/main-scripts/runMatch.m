@@ -46,7 +46,7 @@ tInfo = table(); nT = g.nTrialsInRunMatch;
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
 tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
-tInfo.subN = repmat(fileHandler.subN, nT, 1);       % Subject number
+tInfo.subID = repmat(fileHandler.subID, nT, 1);       % Subject number
 
 tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
 tInfo.runType = repmat(runType, nT, 1);                             % Run type (Practice / Narrow_threshold / Wide_threshold)
@@ -256,7 +256,7 @@ while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 Screen('Flip', windowID);
 
 % Save eyetracker response
-etFilepath = BIDSFilehandler(projectName=g.projectName, modalityFolder="eyetrack", defaultSuffix="physio.edf", runN=fileHandler.runN, sesID=fileHandler.sesID, subN=fileHandler.subN).genPath();
+etFilepath = BIDSFilehandler(projectName=g.projectName, modalityFolder="eyetrack", defaultSuffix="physio.edf", runN=fileHandler.runN, sesID=fileHandler.sesID, subID=fileHandler.subID).genPath();
 eyetracker.endRun(etFilepath);
 
 

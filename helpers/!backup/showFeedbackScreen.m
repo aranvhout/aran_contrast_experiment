@@ -1,6 +1,6 @@
-function showFeedbackScreen(subN, sesN, runN, projectName)
+function showFeedbackScreen(subID, sesN, runN, projectName)
     arguments
-        subN (1,1) double {mustBePositive, mustBeInteger}
+        subID (1,1) double {mustBePositive, mustBeInteger}
         sesN (1,1) double {mustBePositive, mustBeInteger}
         runN (1,1) double {mustBePositive, mustBeInteger}
         projectName (1,1) string = ""   % defaults to g.projectName if not specified
@@ -30,10 +30,10 @@ if projectName == ""; projectName = g.projectName; end
 % Initialise the filename templates according to the BIDS standard.
 fileHandler = BIDSFilehandler( ...
     projectName = projectName, ...
-    subN = subN, ...
+    subID = subID, ...
     sesN = sesN ...
 );
-fileHandler.subN = subN;
+fileHandler.subID = subID;
 fileHandler.sesN = sesN;
 fileHandler.runN = runN;
 

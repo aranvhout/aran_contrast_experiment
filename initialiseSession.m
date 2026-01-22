@@ -1,7 +1,7 @@
-function initialiseSession(subN, sesID, showPractice)
+function initialiseSession(subID, sesID, showPractice)
 arguments
-    subN (1,1) {mustBePositive, mustBeInteger}
-    sesID (1,1) string {mustBeMember(sesID, ["beh001", "beh002", "beh003", "ret001", "mri001", "mri002", "mri003"])}  % current options for session IDs
+    subID (1,1) {mustBePositive, mustBeInteger}
+    sesID (1,1) string {mustBeMember(sesID, ["beh01", "beh02", "beh03", "ret01", "mri01", "mri02", "mri03"])}  % current options for session IDs
     showPractice (1,1) logical = false
 end
 
@@ -38,19 +38,19 @@ try
 %% Setup the session filepath and the participant data struct
 fileHandler = BIDSFilehandler( ...
     projectName = g.projectName, ...
-    subN = subN, ...
+    subID = subID, ...
     sesID = sesID ...
 );
 
 % Read pp data into memory, or else define as struct
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.createBeh(subN) or ppJson.createMRI(subN) before initialising session.'); end
+if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.createBeh(subID) or ppJson.createMRI(subID) before initialising session.'); end
 pp = ppJson.read(participantPath);  % ensure it can be read
 
 % If mri session, ensure that performanceThreshold exists
-if ismember(sesID, ["mri001", "mri002", "mri003", "beh002", "beh003"]) && ~isfield(pp, "thresholds")
+if ismember(sesID, ["mri01", "mri02", "mri03", "beh02", "beh03"]) && ~isfield(pp, "thresholds")
     fprintf('\n');
-    error('No performance threshold values found in participant data file. If PT is known, use `ppJson.update(subN, threshold)` to add it. If not, run behavioural session first to calculate it.');
+    error('No performance threshold values found in participant data file. If PT is known, use `ppJson.update(subID, threshold)` to add it. If not, run behavioural session first to calculate it.');
 end
 
 
@@ -89,7 +89,7 @@ seed = pp.sessions.(sesID).seeds(runN);  % get the seed for this run
 runType = string(pp.sessions.(sesID).protocol(runN));  % get the type of run to be performed
 
 % Update filehandler with current run info
-fileHandler = BIDSFilehandler(projectName=g.projectName, subN=subN, sesID=sesID, runN=runN, acq=runType);
+fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runN, acq=runType);
 behPath = fileHandler.genPath();  % get the behavioural data filepath for this run
 
 % Print type of run before it begins and eyetracking message if needed

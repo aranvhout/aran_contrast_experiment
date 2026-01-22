@@ -1,12 +1,12 @@
 % CLASS CONTAINING FUNCTIONS RELATED TO THE PARTICIPANT .JSON FILE. 
-% USE ppJson.createMRI(subN) or ppJson.createBeh(SubN) TO CREATE A NEW FILE FOR A PARTICIPANT.
+% USE ppJson.createMRI(subID) or ppJson.createBeh(SubN) TO CREATE A NEW FILE FOR A PARTICIPANT.
 % Relies on config file and BIDSFilehandler class.
-% USE ppJson.genThresholds(subN, sesID) to generate the points thresholds from a session of behavioral data.
+% USE ppJson.genThresholds(subID, sesID) to generate the points thresholds from a session of behavioral data.
 
 classdef ppJson
 methods (Static)
 
-function path = getPath(subN)
+function path = getPath(subID)
     % Get the filepath to the current participant file
     g = config(true).g;
 
@@ -14,13 +14,14 @@ function path = getPath(subN)
     addpath(genpath('helpers'))
     path = BIDSFilehandler( ...
         projectName = g.projectName, ...
-        subN = subN, ...
+        subID = subID, ...
         defaultSuffix = "beh.mat" ...
     ).genPath(depth=2, suffix="participant.json");
 end
 
-function create(subN, func)
-    path = ppJson.getPath(subN);
+% Helper function called by createMRI and createBeh to create the participant file
+function create(subID, func)
+    path = ppJson.getPath(subID);
 
     % If file exists, give prompt to either update or overwrite
     if isfile(path)
@@ -34,23 +35,23 @@ function create(subN, func)
 
     % Set up the file and write it
     % Because we are creating it for the first time, we write it, read it, and write it again to ensure proper formatting
-    ppStruct = func(subN); ppJson.write(path, ppStruct); ppStruct = ppJson.read(path); ppJson.write(path, ppStruct);
+    ppStruct = func(subID); ppJson.write(path, ppStruct); ppStruct = ppJson.read(path); ppJson.write(path, ppStruct);
     disp("Participant file created successfully.");
 end
 
 % Wrappers to create MRI and behavioral participant files
-function createMRI(subN); ppJson.create(subN, @setupMriPp); end
-function createBeh(subN); ppJson.create(subN, @setupBehPp); end
+function createMRI(subID); ppJson.create(subID, @setupMriPp); end
+function createBeh(subID); ppJson.create(subID, @setupBehPp); end
 
 % Generate the points thresholds using a sessionID
-function genThresholds(subN, sesID)
+function genThresholds(subID, sesID)
     addpath(genpath('helpers'))
     g = config(true).g;
 
     % Get session path
     sesPath = BIDSFilehandler( ...
         projectName = g.projectName, ...
-        subN = subN, ...
+        subID = subID, ...
         sesID = sesID ...
     ).genFolderpath();
 
@@ -73,7 +74,7 @@ function genThresholds(subN, sesID)
     legalErrors = bError(abs(bError) <= outlierThreshold);
 
     % Read in the ppStruct file 
-    path = ppJson.getPath(subN);
+    path = ppJson.getPath(subID);
     ppStruct = ppJson.read(path);  % read existing file (ensures that it exists)
 
     % If value already exists, give prompt to either update or overwrite
@@ -139,4 +140,123 @@ function write(filename, ppStruct)
 end
 
 end
+end
+
+
+%%% --- HELPER FUNCTIONS --- %%%
+% SETUP A PARTICIPANT FOR THE BEHAVIORAL STUDY
+function pp = setupBehPp(subID)
+    % First we define a new random stream for rng
+    % We will use this to generate all the numbers for the session setup
+    s = RandStream('twister', Seed=floor(posixtime(datetime('now'))));
+    pp.parentSeed = s.Seed;
+    pp.subID = subID;
+
+    % Now we define the parameters for each session
+    % Starting with the initial behavioral session of 16 practice runs with the task (no thresholds)
+    sessions.beh01.name = "ses-beh01";
+    sessions.beh01.runN = 1;
+    sessions.beh01.protocol = repmat("practice", 1, 16);
+    sessions.beh01.seeds = randi(s, 1e6, 1, length(sessions.beh01.protocol));
+
+    % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
+    mriProtocol = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+
+    % Define all mri runs
+    sessions.beh02.name = "ses-beh02";
+    sessions.beh02.runN = 1;
+    sessions.beh02.protocol = mriProtocol;
+    sessions.beh02.seeds = randi(s, 1e6, 1, length(mriProtocol));
+
+    sessions.beh03.name = "ses-beh03";
+    sessions.beh03.runN = 1;
+    sessions.beh03.protocol = mriProtocol;
+    sessions.beh03.seeds = randi(s, 1e6, 1, length(mriProtocol));
+
+    % Generate all 36 runs randomly and populate with them
+    runTypes = genPTConds(32, subID);
+    sessions.beh02.protocol = runTypes(1:16);
+    sessions.beh03.protocol = runTypes(17:32);
+
+    % Add to main pp struct
+    pp.sessions = sessions;
+end
+
+
+% SETUP A PARTICIPANT FOR THE MRI STUDY
+function pp = setupMriPp(subID)
+
+    % First we define a new random stream for rng
+    % We will use this to generate all the numbers for the session setup
+    s = RandStream('twister', Seed=floor(posixtime(datetime('now'))));
+    pp.parentSeed = s.Seed;
+    pp.subID = subID;
+
+    % Now we define the parameters for each session
+    % Starting with the initial behavioral session of 12 practice runs with the task (no thresholds)
+    sessions.beh001.name = "ses-beh001";
+    sessions.beh001.runN = 1;
+    sessions.beh001.protocol = repmat("practice", 1, 12);
+    sessions.beh001.seeds = randi(s, 1e6, 1, length(sessions.beh001.protocol));
+
+    % 6-8 runs in the retinotopy session, but we generate all 8 runs to be safe
+    sessions.ret001.name = "ses-ret001";
+    sessions.ret001.runN = 1;
+    sessions.ret001.protocol = ["retPolar+", "retPolar-", "retEccentric+", "retPolar+", "retPolar-", "retEccentric-", "retPolar+", "retPolar-"];
+    sessions.ret001.seeds = randi(s, 1e6, 1, length(sessions.ret001.protocol));
+
+    % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
+    mriProtocol = ["practice", "functionalLocaliser", "", "", "", "", "", "", "", "", "functionalLocaliser", "", "", "", ""];
+
+    % Define all mri runs
+    sessions.mri001.name = "ses-mri001";
+    sessions.mri001.runN = 1;
+    sessions.mri001.protocol = mriProtocol;
+    sessions.mri001.seeds = randi(s, 1e6, 1, length(mriProtocol));
+
+    sessions.mri002.name = "ses-mri002";
+    sessions.mri002.runN = 1;
+    sessions.mri002.protocol = mriProtocol;
+    sessions.mri002.seeds = randi(s, 1e6, 1, length(mriProtocol));
+
+    sessions.mri003.name = "ses-mri003";
+    sessions.mri003.runN = 1;
+    sessions.mri003.protocol = mriProtocol;
+    sessions.mri003.seeds = randi(s, 1e6, 1, length(mriProtocol));
+
+    % Generate all 36 runs randomly and populate with them
+    runTypes = genPTConds(36, subID);
+    sessions.mri001.protocol(sessions.mri001.protocol == "") = runTypes(1:12);
+    sessions.mri002.protocol(sessions.mri002.protocol == "") = runTypes(13:24);
+    sessions.mri003.protocol(sessions.mri003.protocol == "") = runTypes(25:36);
+
+    % Add to main pp struct
+    pp.sessions = sessions;
+end
+
+function PTConds = genPTConds(nRuns, subID)
+    if (nRuns/4) ~= round(nRuns/4); error('Number of main runs in protocol must be divisible by four!'); end
+
+    % Create a matrix where each column contains two of each performance threshold, to shuffle
+    % Note nRuns must be divisible by 4
+    PTConds = repmat(["narrowThreshold"; "wideThreshold"], 2, nRuns/4);
+    
+    % First block of 4 runs always alternates, with starting difficulty counterbalanced by last digit of subID
+    % If last char is not a digit, we randomly assign starting condition
+    charID = char(subID);
+    isDigit = isstrprop(charID(end),'digit');
+
+    % Determine starting condition based on last digit of subID, or randomly generate
+    if isDigit; subIDNum = str2double(charID(end));
+    else; subIDNum = randi(10)-1;  % random digit 0-9
+    end
+
+    startingRTIdx = mod(subIDNum-1, 2) + 1;
+    if startingRTIdx == 2; PTConds(:, 1) = flip(PTConds(:, 1)); end
+
+    % Randomise every other column by shuffling (block of 4 runs)
+    for i = 2:size(PTConds, 2); PTConds(:, i) = PTConds(randperm(size(PTConds, 1)), i); end  % shuffle each column
+
+    % Append to participant data struct and write back to file
+    PTConds = PTConds(:);  % concat columns into longform and add to struct
 end

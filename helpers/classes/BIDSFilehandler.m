@@ -8,7 +8,7 @@ properties
     modalityFolder (1,1) string
     acq (1,1) string
     
-    subN (1,1) double
+    subID (1,1) string
     sesID (1,1) string
     runN (1,1) double
 
@@ -22,8 +22,8 @@ methods
         arguments
             v.projectName (1,1) string
             
-            v.subN = 1
-            v.sesID = "test001"
+            v.subID = "test01"
+            v.sesID = "test01"
             v.runN = 1
             v.acq (1,1) string = ""
             v.rootFolder (1,1) string = "raw"
@@ -38,7 +38,7 @@ methods
         obj.defaultSuffix = v.defaultSuffix;
 
         % Set subject, session, run numbers
-        obj.subN = v.subN;
+        obj.subID = v.subID;
         obj.sesID = v.sesID;
         obj.runN = v.runN;
     end
@@ -54,7 +54,7 @@ methods
     end
 
     % Generate unique run id, including information about the participant, session and run
-    function id = genID(obj); id = sprintf("%03d-%s-%03d", obj.subN, obj.sesID, obj.runN); end
+    function id = genID(obj); id = sprintf("%s-%s-%03d", obj.subID, obj.sesID, obj.runN); end
 
 
     % --- PATH GENERATION FUNCTIONS ---
@@ -65,7 +65,7 @@ methods
             v.depth (1,1) double {mustBeInteger, mustBePositive} = 4  % depth of the filepath, default is 4 (exp-sub-ses-task/run)
             
             % Overrides for numbers
-            v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
+            v.subID (1,1) string = obj.subID
             v.sesID (1,1) string = obj.sesID
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
@@ -74,7 +74,7 @@ methods
 
         % Filepath goes sub-ses-task-run, but task/run are really the same level.
         path = "";
-        if v.depth >= 2; path = path + sprintf("sub-%03d", v.subN); end
+        if v.depth >= 2; path = path + sprintf("sub-%s", v.subID); end
         if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
         if v.depth >= 4; path = path + sprintf("_run-%03d", v.runN); end
         if v.depth >= 4 && v.acq ~= ""; path = path + sprintf("_acq-%s", v.acq); end
@@ -88,14 +88,14 @@ methods
             v.depth (1,1) double {mustBeInteger, mustBePositive} = 4  % depth of the folder to return, default is 4 (exp-sub-ses-task)
 
             % Overrides for content
-            v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
+            v.subID (1,1) string = obj.subID
             v.sesID (1,1) string = obj.sesID
             v.modalityFolder (1,1) string = obj.modalityFolder
         end
 
         % We can just generate the full folderpath, then crop it to the desired depth
-        folderpathTemplate = "%s/%s/sub-%03d/ses-%s/%s";
-        path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subN, v.sesID, v.modalityFolder);
+        folderpathTemplate = "%s/%s/sub-%s/ses-%s/%s";
+        path = sprintf(folderpathTemplate, obj.rootFolder, obj.projectName, v.subID, v.sesID, v.modalityFolder);
         for idx = 1 : (4-v.depth); path = fileparts(path); end
     end
 
@@ -106,14 +106,14 @@ methods
             v.depth (1,1) double = 4  % depth of folder to return, default is 4 (exp-sub-ses-task)
             
             % Overrides for content
-            v.subN (1,1) double {mustBeInteger, mustBePositive} = obj.subN
+            v.subID (1,1) string = obj.subID
             v.sesID (1,1) string = obj.sesID
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
         end
         path = fullfile(...
-            obj.genFolderpath(depth=v.depth, subN=v.subN, sesID=v.sesID), ...
-            obj.genFilepath(depth=v.depth, subN=v.subN, sesID=v.sesID, runN=v.runN, suffix=v.suffix) ...
+            obj.genFolderpath(depth=v.depth, subID=v.subID, sesID=v.sesID), ...
+            obj.genFilepath(depth=v.depth, subID=v.subID, sesID=v.sesID, runN=v.runN, suffix=v.suffix) ...
         );
     end
 end
