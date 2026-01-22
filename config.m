@@ -29,8 +29,8 @@ c.g.PTMultipliers = struct( ...
 );      
 
 % Functional_localiser settings
-c.g.funcLocBlockLength = 1;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
-c.g.funcLocNOnBlocks = 1;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
+c.g.funcLocBlockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
+c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
 
 % Debugging modes
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
