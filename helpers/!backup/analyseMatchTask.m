@@ -7,34 +7,39 @@ addpath(genpath('helpers'))
 beep off
 close all
 
-% Set participant number and projec name
-ppN = 5;
-projectName = 'effortPilot1';
+% Folder to analyse within
+rootFolder = "P:\3019009.02\pilot-raw\";
+subIDs = ["p04", "p05", "p06"];
 
-% What to save
+
+% Options
+% Behavioral data
 saveBehData = true;
-convertToAsc = false;
-writeEyetracking = false;
 
+% Gabor images
 saveGaborImages = false;  % Whether to regenerate and save Gabor images for each trial (can take a while)
 gaborTrials = 1:2;
 
-% Parameters to fetch the data
+% Eyetracking conversion parameters
+writeEyetracking = false;
+convertToAsc = false;
 baseFolder = 'match';
 behSuffix = 'practice.mat';
 eyetrackerSuffix = "eyetracking.edf";
 
-saveFolder = 'raw';
-fullFolder = fullfile(projectName, sprintf('sub-%02d', ppN), saveFolder);
+saveFolder = 'preprocessing';
 
-fileHandler = BIDSFilehandler( ...
-    projectName=projectName, ...
-    sesID="beh01", ...
-    subID=ppN ...
-);
-folder = fileHandler.genFolderpath();
 
-%% IF SAVE GABOR IMAGES
+%% Loop through participants
+for subID = subIDs
+
+% Construct the folders
+inFolder = fullfile(rootFolder, sprintf('sub-%s', subID));
+outFolder = fullfile(saveFolder, sprintf('sub-%s', subID), 'beh'); % output folder
+
+
+%% SAVE GABOR IMAGES
+% Haven't fixed this code since updating the file structure
 if saveGaborImages
     pf.print("Saving Gabor images for trials '%s'", mat2str(gaborTrials))
     filePaths = fileHandler.allPathsInSubject();
@@ -47,47 +52,65 @@ if saveGaborImages
             'gaborImages', ...
             fileHandler.genFilepath(depth=2, suffix=sprintf('gabor_orientation-%02d_trial-%02d.png', orientation, trialIdx)) ...
         );
-        imwrite(img, fullfile(fullFolder, filename));
+        imwrite(img, fullfile(outFolder, filename));
     end
 end
 
 
-%% TRY NEW METHOD OF ACCESSING TABLES
+%% PREPROCESS BEHAVIORAL DATA
 if saveBehData
     % TODO automate this based on BIDS\
     pf.print("Saving behavioral data...")
     
     % Get cell array of filepaths
-    filePaths = dir(folder);
-    filePaths = {filePaths(~[filePaths.isdir]).name};
+    folders = dir(inFolder);
+    folderNames = {folders([folders.isdir] & ~ismember({folders.name},{'.','..'})).name};
 
+    % Get session folderpaths and check user is happy with it
+    sprintf('Saving data from sub-%s: {%s}: Do you want to continue? Y/n: ', subID, strjoin(folderNames, ', ')) 
+    answer = input("",'s');
+    if lower(answer) == 'n'; return; end
+
+    % Loop through each session folder and grab the filepaths
+    filePaths = cell(1, length(folderNames));
+    for folderIdx = 1:length(folderNames)
+        path = fullfile(inFolder, folderNames{folderIdx}, "beh");  % Assuming BIDS format, beh. data is in "beh" folder
+        files = dir(path);
+        names = {files(~[files.isdir]).name};
+        filePaths{1, folderIdx} = fullfile(path, names);  % Add all filepaths excluding directories
+    end
+    filePaths = [filePaths{:}];  % Flatten cell array
+
+    % Loop through each file and concatenate the data
     nFiles = length(filePaths);
-    % Initialise objects and get values as a cell array
     tInfo = cell(1, nFiles);
     respInfo = cell(1, nFiles);
     errorInfo = cell(1, nFiles);
+
     for pathIdx = 1:nFiles
-        tmpPath = fullfile(folder, filePaths{pathIdx});
-        tmp = load(tmpPath);
+        tmp = load(filePaths{pathIdx});
         tInfo{pathIdx} = tmp.tInfo;  % Store tInfo from each file
-        respInfo{pathIdx} = tmp.responseTable;  % Store responseInfo from each
-        errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
+        % respInfo{pathIdx} = tmp.responseTable;  % Store responseInfo from each
+        % errorInfo{pathIdx} = tmp.errors;  % Store errors from each file
     end
 
     T = joinTables(tInfo);  % Join all tInfo tables into one
-    respTable = joinTables(respInfo);  % Join all response tables into one
+    tFilename = "sub-" + subID + "_desc-01_beh.csv";
+
+    % respTable = joinTables(respInfo);  % Join all response tables into one
+    % respFilename = "sub-" + subID + "_raw_respTable.csv";
+
+    % errorTable = joinTables(errorInfo);  % Join all error tables into one
 
     % Generate subject fullpath and take just the filename (and extension)
-    tFilename = fileHandler.genFilepath(depth=2, suffix='beh.csv');
-    respFilename = fileHandler.genFilepath(depth=2, suffix='respTable.csv');
 
     % Write table to CSV
-    if ~exist(fullFolder, 'dir'); mkdir(fullFolder); end
-    if exist(fullfile(fullFolder, tFilename), 'file')
+    if ~exist(outFolder, 'dir'); mkdir(outFolder); end
+    if exist(fullfile(outFolder, tFilename), 'file')
         pf.printl("Behavioral data already exists. Refusing to overwrite.", 2); 
     else
-        writetable(T, fullfile(fullFolder, tFilename));
-        writetable(respTable, fullfile(fullFolder, respFilename));
+        writetable(T, fullfile(outFolder, tFilename));
+        % writetable(respTable, fullfile(outFolder, respFilename));
         pf.printl("Behavioral data saved successfully.", 2)
     end
 else
@@ -99,7 +122,7 @@ end
 % Warning - if the file already exists, it seems that this script runs forever
 % TODO check if the file exists rather than skipping if the whole folder exists
 
-etFolder = fullfile(fullFolder, 'asc-ET');
+etFolder = fullfile(outFolder, 'asc-ET');
 % Only continue if the output folder does not exist, because if it does & contains files the script will run forever
 if convertToAsc
     pf.print("Converting eyetracking data to .asc files...")
@@ -158,13 +181,15 @@ if writeEyetracking
 
     % Save as parquet file with the brotli compression (~20mb file sizes, smaller even than .mat!)
     filename = fileHandler.genFilepath(depth=2, suffix='eyetracking.parquet');
-    parquetwrite(fullfile(fullFolder, filename), etT, VariableCompression='brotli')
+    parquetwrite(fullfile(outFolder, filename), etT, VariableCompression='brotli')
     
     filename = fileHandler.genFilepath(depth=2, suffix='eyetrackingMessages.csv');
-    writetable(msgT, fullfile(fullFolder, filename));
+    writetable(msgT, fullfile(outFolder, filename));
 else
     pf.print("Skipping eyetracking data writing as requested.")
 end
+
+end % End of participant loop
 
 end
 
