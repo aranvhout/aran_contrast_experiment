@@ -13,9 +13,23 @@ end
 if ~isnan(seed); rng(seed); end  % set the random seed for this run
 [g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 
+% Generate the filenames for each structure that will be saved and ensure none exist
+if g.saveData
+    filenames.mat = fileHandler.genPath();  % use default filename for .mat file
+    filenames.parameters = fileHandler.genPath(suffix="parameters.json");
+    filenames.trialInfo = fileHandler.genPath(suffix="trialInfo.csv");  % Generate filename for tInfo table
+    % filenames.responseTable = fileHandler.genPath(suffix="responseTable.csv");  % Generate filename for response table
+    filenames.errors = fileHandler.genPath(suffix="errors.csv");  % Generate filename for errors table
+
+    % Check all paths are free
+    for f = fieldnames(filenames)'  % Loop through each field in the filenames struct
+        disp(filenames.(f{:}))
+        if exist(filenames.(f{:}), 'file'); error('File %s already exists. Please choose a different filename.', filenames.(f{:})); end
+    end
+end
+
+% Get other variables
 windowID = d.windowID;  % Get the window ID from the parameters
-filename = fileHandler.genPath();  % Generate default filename
-if exist(filename, 'file'); error('File %s already exists. Please choose a different filename.', filename); end
 runID = fileHandler.genID(); % Get unique ID for this run (includes participant, session and run)
 includePT = ~isnan(performanceThreshold);  % whether this is a main run with performance threshold
 
@@ -28,7 +42,8 @@ keyhandler = KeyHandler(k.quit);
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runID, g.nResponseRows, k, k.left, k.right); responseTable = table();
+rHandler = ResponseHandler(runID, g.nResponseRows, k, k.left, k.right);
+% responseTable = table();
     
 % Initialise errors struct (ms for all values except flipMissCount)
 errors = table();
@@ -230,7 +245,7 @@ for tIdx = 1 : nT
 
     %% Use ITI time to process response data as a table
     [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
-    responseTable = [responseTable; currResponseTable];  % Append the new data to the table
+    % responseTable = [responseTable; currResponseTable];  % Append the new data to the table
 
 end
 
@@ -244,7 +259,15 @@ disp(errors);
 
 
 %% Save data
-if g.saveData; saveInFolder(filename, {'g', 's', 't', 'd', 'k', 'pix', 'responseTable', 'tInfo', 'errors'}); end
+% We save everything relevant in the .mat file but then also directly save to .csv files for human readability and non-MATLAB access
+if g.saveData    
+    saveInFolder(filenames.mat, {'g', 's', 't', 'd', 'k', 'pix', 'tInfo', 'errors'})  % also checks folder exists, which is good (why we do this first)
+
+    writelines(jsonencode(struct('g',g, 's',s, 't',t, 'd',d, 'k',k, 'pix',pix), 'PrettyPrint',true), filenames.parameters);
+    writetable(tInfo, filenames.trialInfo);
+    % writetable(responseTable, filenames.responseTable);
+    writetable(errors, filenames.errors);
+end
 
 
 %% Finalise
