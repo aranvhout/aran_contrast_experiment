@@ -13,7 +13,7 @@ if isempty(paths); error('No runs found in session.'); end
 nCorrect = 0; nTrials = 0; totalAbsBehavError = 0;
 runFound = false;
 for pathIdx = 1:numel(paths)
-    tmpInfo = load(paths(pathIdx), 'tInfo').tInfo;
+    tmpInfo = readtable(paths(pathIdx));  % read in the trialInfo table for this run
     nCorrect = nCorrect + sum(tmpInfo.pointAwarded);
     totalAbsBehavError = totalAbsBehavError + sum(abs(tmpInfo.behavioralError));
     nTrials = nTrials + height(tmpInfo);

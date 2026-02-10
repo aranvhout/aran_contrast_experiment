@@ -45,11 +45,17 @@ methods
 
 
     % --- SEARCHING FUNCTIONS ---
-    function paths = findPathsInFolder(obj, folder, keyword)
+    function paths = findPathsInFolder(obj, folder, keywords)
         d = dir(fullfile(folder,'**','*'));  % list all files and folders recursively
         d = d(~[d.isdir]);  % keep only files
 
-        matches = contains(lower(string({d.name})), lower(keyword));
+        % Only take matches containing all keywords (case insensitive)
+        matches = true([1, size(d)]);
+        for keyword = keywords
+            matches = matches & contains(lower(string({d.name})), lower(keyword));
+        end
+
+        % Return all paths and filenames that match
         paths = string(fullfile({d(matches).folder}, {d(matches).name}));
     end
 

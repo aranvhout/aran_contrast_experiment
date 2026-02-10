@@ -23,7 +23,6 @@ if g.saveData
 
     % Check all paths are free
     for f = fieldnames(filenames)'  % Loop through each field in the filenames struct
-        disp(filenames.(f{:}))
         if exist(filenames.(f{:}), 'file'); error('File %s already exists. Please choose a different filename.', filenames.(f{:})); end
     end
 end
