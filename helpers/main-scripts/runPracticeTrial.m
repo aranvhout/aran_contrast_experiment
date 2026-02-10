@@ -79,7 +79,7 @@ Screen('Flip', windowID, tr.trialOnset + t.onsetFlash + t.durFlash);
 %% Present stimulus
 firstFlip = true;
 for frameIdx = 1: nStimFrames
-    rHandler.handleQuit();
+    handleQuit(k.quit);
     Screen('DrawTexture', windowID, stimTextures(frameIdx));
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 

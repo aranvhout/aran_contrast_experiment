@@ -25,110 +25,92 @@ properties
     startOrientation;   % Starting orientation of the response
 
     % keyInfo column headers = [trialNum, eventTime, orientation, pressState (0/1)];
-    keyInfo;
+    responseTable;
     currentRow = 1;     % Current row in the keyInfo array
-    isConfidence;       % Flag to indicate if this is a confidence response handler
 end
 
 % DEFINE CLASS METHODS
 methods
     % --- MAIN METHODS, CALLED BY EXPERIMENT ---
     % Constructor
-    function obj = ResponseHandler(runID, nRows, k, acKey, cwKey, isConfidence)
+    function obj = ResponseHandler(runID, nRows, k, acKey, cwKey)
         arguments
             runID (1,1) {mustBeText};  % Index of the current run
-            nRows (1,1) double {mustBePositive};  % Number of rows to preallocate for keyInfo
+            nRows (1,1) double {mustBePositive};  % Number of rows to preallocate for keyInfo FOR ONE RUN
             k (1,1) struct;  % Key codes for left and right keys
             acKey (1,1) double;
             cwKey (1,1) double;
-            isConfidence (1,1) logical = false;  % Flag to indicate if this is a confidence response handler
         end
 
+        % Preallocate the keyInfo table
+        obj.responseTable = table( ...
+            Size = [nRows 5], ...
+            VariableTypes = {'string','int8','double', 'double', 'int8'}, ...
+            VariableNames = {'runN', 'trialN', 'time', 'orientation', 'pressState'} ...
+        );
+
         obj.runID = runID;  % Store the run index
-        obj.keyInfo = nan(nRows, 5);        % Preallocate keyInfo array
         obj.k = k;                          % Store key codes
         obj.acKey = acKey;
         obj.cwKey = cwKey;
-        obj.isConfidence = isConfidence;    % Store confidence flag
     end
     
     % Called at the start of each response period
     function obj = startResponse(obj, tIdx, tOnset, startOrientation)
+        % Resign values to starting
+        obj = obj.resetCurrent();
+
         % Assign values
         obj.tOnset = tOnset;
-        obj.startOrientation = startOrientation;
+        obj.startOrientation = startOrientation;  % starting orientation before a move was made
         obj.trialN = tIdx;
     end
 
+    function [validKeys, time] = getValidKeysPressed(obj)
+        % Return the valid keys which are CURRENTLY BEING PRESSED and the current time
+        [~, time, keys] = getKey();
+
+        validKeys = [];
+        if ismember(obj.acKey, keys); validKeys(end+1) = obj.acKey; end
+        if ismember(obj.cwKey, keys); validKeys(end+1) = obj.cwKey; end
+    end
+
     % Main function, called each frame a response is occurring
+    % Returns the current orientation
     function [obj, orientation] = updateResponse(obj)
         orientation = obj.startOrientation;  % Initialise default orientation
-        [keyIsDown, currTime, keys] = getKey();
+        [vkeys, time] = obj.getValidKeysPressed();
 
         % Check for quit
-        obj.handleQuit(keys);  % Check for quit key press
+        handleQuit(obj.k.quit, vkeys);  % Check for quit key press
 
-        % If key was pressed down this frame...
-        if  keyIsDown && ...
-            ismember(obj.currentState, [States.invalid]) && ...
-            isscalar(keys) && ...
-            ismember(keys, [obj.acKey, obj.cwKey])
-            
+        % If a new repsonse key was pressed down this frame...
+        if (obj.currentState == States.invalid) && isscalar(vkeys)            
             % Log current states
-            obj.currentState = States.downThisFrame;
-            obj.currentKey = keys;
-            obj.currentStartT = currTime;
-
-            % Add press information to keyInfo
-            obj = obj.updateKeyInfo(currTime, orientation, 1);  % 1 = key pressed
-        
-
-        % If same key is still pressed down...
-        elseif  keyIsDown && ... 
-                ismember(obj.currentState, [States.downThisFrame, States.currentlyPressed]) && ...
-                ismember(obj.currentKey, keys)
-                
             obj.currentState = States.currentlyPressed;
-            orientation = obj.calcOrientation(currTime, obj.currentKey);
+            obj.currentKey = vkeys;
+            obj.currentStartT = time;
 
-        % If key was released this frame....
-        elseif  ismember(obj.currentState, [States.downThisFrame, States.currentlyPressed]) && ...
-                (~keyIsDown || ~ismember(obj.currentKey, keys))
-            
+        % If the same key is still pressed down...
+        elseif (obj.currentState == States.currentlyPressed) && ismember(obj.currentKey, vkeys)
+            obj.currentState = States.currentlyPressed;
+            orientation = obj.calcOrientation(time, obj.currentKey);
+
+        % Finally, if the active key was released this frame....
+        elseif ~ismember(obj.currentKey, vkeys) && ismember(obj.currentState, States.currentlyPressed)
             % Calculate final orientation value of movement, assign to new startOrientation, and update info
-            [orientation, obj.startOrientation] = deal(obj.calcOrientation(currTime, obj.currentKey));
-            obj = obj.updateKeyInfo(currTime, orientation, 0);  % 0 = key released
+            obj.startOrientation = obj.calcOrientation(time, obj.currentKey);
+            orientation = obj.startOrientation;  % update orientation because it's read out by the trial
 
-            % Reset the current information
+            % Reset the current information (setting the state to invalid again and the key to NaN so that it can be triggered again by either key)
             obj = obj.resetCurrent();
         end
-        
-    end
 
-    % Called at the end of each trial; generates response data table
-    function [obj, keyInfoTable] = endTrial(obj)
-        % Reset current values for next trial
-        obj = obj.resetCurrent();
-
-        % Convert keyInfo into a table to return data
-        % Only need to send non-NaN rows to the table so we filter first
-        data = obj.keyInfo(~isnan(obj.keyInfo(:, 1)), :);
-        keyInfoTable = array2table(data, 'VariableNames', {'runID', 'trialN', 'eventTime', 'orientation', 'pressState'});
-
-        % Clear keyInfo and reset the current row for the next trial
-        obj.keyInfo = nan(size(obj.keyInfo));  % Clear keyInfo array
-        obj.currentRow = 1;
-    end
-
-    function handleQuit(obj, keys)
-        %HANDLEQUIT Check for quit key press and abort experiment. If nothing passed, performs new check.
-        arguments
-            obj;                     % ResponseHandler object
-            keys (1,:) double = -1;  % Key code to check for quit key press
-        end
-
-        % Call external function to handle quit key press
-        handleQuit(obj.k.quit, keys);
+        % Add to the keyInfo table (even if no change, to record the current state for this frame)
+        relTime = time - obj.tOnset;  % Calculate relative event time
+        if obj.currentKey == obj.acKey; pressState = 0; elseif obj.currentKey == obj.cwKey; pressState = 1; else; pressState = -1; end  % Calculate press state (0 for ac, 1 for cw, -1 for no key)
+        obj.responseTable(obj.currentRow, :) = {obj.runID, obj.trialN, relTime, orientation, pressState};
+        obj.currentRow = obj.currentRow + 1;  % Increment the current row for the next response
     end
 
     % --- HELPER METHODS, INTERNAL ONLY ---
@@ -140,13 +122,6 @@ methods
         obj.currentStartT = NaN;
     end
 
-    % Update keyInfo array
-    function obj = updateKeyInfo(obj, eventTime, responseOrientation, pressState)
-        relTime = eventTime - obj.tOnset;  % Calculate relative event time
-        obj.keyInfo(obj.currentRow, :) = [obj.runID, obj.trialN, relTime, responseOrientation, pressState];
-        obj.currentRow = obj.currentRow + 1;  % Increment the current row for the next response
-    end
-
     % Calculate the current orientation
     function [orientation] = calcOrientation(obj, currTime, key)
         relTime = currTime - obj.currentStartT;  % Calculate relative time since response started
@@ -154,21 +129,11 @@ methods
         
         % Calculate modifiers
         isRight = 2*(key == obj.cwKey) -1;  % Left key = -1, right key = +1
-        modValue = (obj.isConfidence + 1) * 180;  % 180 degrees for response, 360 degrees for confidence
+        modValue = 180;  % 180 degrees for response, 360 degrees for confidence
     
         % Comprised of constant scaling of exponential speed increase... really weird...
         dtAngle = 218 * relTime^(2.13);
         orientation = mod(obj.startOrientation + isRight*dtAngle, modValue);
     end
 end
-end
-
-function handleQuit(quit, keys)
-    %HANDLEQUIT Check for quit key press and abort experiment. If nothing passed, performs new check.
-    arguments
-        quit (1,1) double;
-        keys (1,:) double = -1;  % Key code to check for quit key press
-    end
-    if keys == -1; [~, ~, keys] = getKey(); end
-    if isscalar(keys) && (keys == quit); error('exp:userabort', 'Experiment aborted by user.'); end
 end

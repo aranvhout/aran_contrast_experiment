@@ -18,7 +18,7 @@ if g.saveData
     filenames.mat = fileHandler.genPath();  % use default filename for .mat file
     filenames.parameters = fileHandler.genPath(suffix="parameters.json");
     filenames.trialInfo = fileHandler.genPath(suffix="trialInfo.csv");  % Generate filename for tInfo table
-    % filenames.responseTable = fileHandler.genPath(suffix="responseTable.csv");  % Generate filename for response table
+    filenames.responseTable = fileHandler.genPath(suffix="responseTable.csv");  % Generate filename for response table
     filenames.errors = fileHandler.genPath(suffix="errors.csv");  % Generate filename for errors table
 
     % Check all paths are free
@@ -41,7 +41,8 @@ keyhandler = KeyHandler(k.quit);
 [relStimFrametimes, nStimFrames] = getRelativeFrames(t.durStim, d.framerate);
 
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
-rHandler = ResponseHandler(runID, g.nResponseRows, k, k.left, k.right);
+nResponseRows = ceil(t.durResp * d.framerate * g.nTrialsInRunMatch * 1.1);  % calculate number of rows to preallocate for response table, with 10% extra just in case
+rHandler = ResponseHandler(runID, nResponseRows, k, k.left, k.right);
 % responseTable = table();
     
 % Initialise errors struct (ms for all values except flipMissCount)
@@ -179,7 +180,7 @@ for tIdx = 1 : nT
     %% Present stimulus
     firstFlip = true;
     for frameIdx = 1: nStimFrames
-        rHandler.handleQuit();
+        handleQuit(k.quit);
         Screen('DrawTexture', windowID, stimTextures(frameIdx));
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 
@@ -235,17 +236,11 @@ for tIdx = 1 : nT
     % Record the final response
     % If key was still pressed down, record response timeout
     tInfo.respOrientation(tIdx) = orientation;
-    if ismember(rHandler.currentState, [States.downThisFrame, States.currentlyPressed]), tInfo.respTimeout(tIdx) = true; end
+    if rHandler.currentState == States.currentlyPressed; tInfo.respTimeout(tIdx) = true; end
 
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
     if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold); end  % point awarded if error is less than performance threshold
-
-
-    %% Use ITI time to process response data as a table
-    [rHandler, currResponseTable] = rHandler.endTrial(); % Get the response data from the handler object
-    % responseTable = [responseTable; currResponseTable];  % Append the new data to the table
-
 end
 
 
@@ -264,7 +259,7 @@ if g.saveData
 
     writelines(jsonencode(struct('g',g, 's',s, 't',t, 'd',d, 'k',k, 'pix',pix), 'PrettyPrint',true), filenames.parameters);
     writetable(tInfo, filenames.trialInfo);
-    % writetable(responseTable, filenames.responseTable);
+    writetable(rmmissing(rHandler.responseTable), filenames.responseTable);
     writetable(errors, filenames.errors);
 end
 
