@@ -84,8 +84,8 @@ if saveBehData
     % Loop through each file and concatenate the data
     nFiles = length(filePaths);
     tInfo = cell(1, nFiles);
-    respInfo = cell(1, nFiles);
-    errorInfo = cell(1, nFiles);
+    % respInfo = cell(1, nFiles);
+    % errorInfo = cell(1, nFiles);
 
     for pathIdx = 1:nFiles
         tmp = load(filePaths{pathIdx});
