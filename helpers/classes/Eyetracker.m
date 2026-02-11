@@ -126,6 +126,9 @@ function endRun(obj, filepath)
         );
     end
     fprintf('Eyelink data retrieved successfully.\n');
+
+    % Finally we can convert the file to .asc format
+    convertToAsc(filepath);
 end
 
 function obj = runCalibration(obj, windowID)
