@@ -60,7 +60,7 @@ methods
     end
 
     % Generate unique run id, including information about the participant, session and run
-    function id = genID(obj); id = sprintf("%s-%s-%03d", obj.subID, obj.sesID, obj.runN); end
+    function id = genID(obj); id = sprintf("%s-%s-%02d", obj.subID, obj.sesID, obj.runN); end
 
 
     % --- PATH GENERATION FUNCTIONS ---
@@ -82,7 +82,7 @@ methods
         path = "";
         if v.depth >= 2; path = path + sprintf("sub-%s", v.subID); end
         if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
-        if v.depth >= 4; path = path + sprintf("_run-%03d", v.runN); end
+        if v.depth >= 4; path = path + sprintf("_run-%02d", v.runN); end
         if v.depth >= 4 && v.acq ~= ""; path = path + sprintf("_acq-%s", v.acq); end
         path = path + sprintf("_%s", v.suffix);  % We always add the suffix to the end
     end
