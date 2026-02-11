@@ -7,7 +7,7 @@ function convertToAsc(filepath)
 
     % Pregenerate the 'asc' file path so we can check if it exists
     [folder, name, ~] = fileparts(filepath);
-    ascfile = fullfile(folder, name + '.asc');
+    ascfile = fullfile(folder, name + ".asc");
 
     % Check if file already exists and if so, skip conversion
     if exist(ascfile, 'file')
@@ -20,7 +20,7 @@ function convertToAsc(filepath)
     [~, cmdout] = unix(['edf2asc ', filepath]);
 
     % Base our outputs on whether the file now exists
-    if contains(cmdout, 'Converted successfully')
+    if ~isfile(ascfile)
         fprintf('\nError: ASC file was not created. Printing output:\n');
         fprintf(cmdout);
         return;
@@ -28,3 +28,6 @@ function convertToAsc(filepath)
         fprintf('\nConversion successful, ASC file created at: %s\n', ascfile);
     end
 end
+
+
+	
