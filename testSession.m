@@ -6,6 +6,11 @@ addpath(genpath('helpers'))
 beep off  % turn off annoying MATLAB error noise
 close all
 
+
+% FOR NOW WE JUST SAY 1, 1
+subID = 1;
+sesID = 1;
+
 % First we unload the settings variables from the config file
 % g = general settings
 % d = display settings
@@ -47,16 +52,29 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 configs = {g, d, t, s, pix, k};  % repack for passing to other functions (needs to be done AFTER creating window)
 
 
+%% Initialise the QUEST class
+% Define threshold performance and x-range for task difficulty (in degrees)
+threshold = 0.4;
+x = linspace(0, 30, 1000);
+nTrials = 1000;  % how many rows the class needs to have
+
+% Define the prior
+mu = 10;
+sigma = 5;
+prior = normpdf(x, mu, sigma);
+
+% Initialise RunQuest class with these variables
+rq = RunQuest(threshold, x, prior, nTrials);
+
+
 %% Main while loop which goes through each run
-ses.runN = 1;
-ses.seed = 0;
+runN = 1;
+seed = 0;
 nRuns = 6;
 
-while ses.runN <= nRuns
+while runN <= nRuns
 
 % Extract info for this run
-runN = ses.runN; 
-seed = ses.seeds(runN);  % get the seed for this run
 runType = "wideThreshold";  % For now 
 
 % Update filehandler with current run info
@@ -67,20 +85,14 @@ fprintf("\nStarting run %d (%s)\n", runN, runType);
 if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
 
-%% Select the performance threshold for this run using QUEST
-
-
-
-
 %% Handle run
 % Ensure sigma response exists if running narrow or Wide_threshold runs and calculate the threshold level
-performanceThreshold = pp.thresholds.(runType);
-
 % Run match task, passing in runType
-runMatch(configs, stimuli, eyetracker, fileHandler, runType, performanceThreshold, seed);
+% Use the modified script to test
+runMatch2(configs, stimuli, eyetracker, fileHandler, runType, rq, seed);
 
 % Immediately increment the run count to file
-if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
+% if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
 
 % Show feedback and allow next input
 if g.showFeedbackScreen
@@ -109,13 +121,11 @@ while true
     WaitSecs(0.01);
 end
 
-% Increment run counts to file each time a run is completed
-if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
-
 
 %% Get YES/NO response screen if in scanner
 if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
 
+runN = runN + 1;  % TODO remove
 
 end  % end while
 

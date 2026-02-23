@@ -20,7 +20,7 @@ close all
 % k = keycode settings
 % conf = confidence settings
 c = config(false, sesID);
-[g, d, t, s, pix, k, ret] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret);
+[g, d, t, s, pix, k, ret, thresh] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret, c.thresh);
 
 
 %% Assign screen settings and load the screen
@@ -47,11 +47,22 @@ participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
 if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.createBeh(subID) or ppJson.createMRI(subID) before initialising session.'); end
 pp = ppJson.read(participantPath);  % ensure it can be read
 
-% If mri session, ensure that performanceThreshold exists
-if ismember(sesID, ["mri01", "mri02", "mri03", "beh02", "beh03"]) && ~isfield(pp, "thresholds")
-    fprintf('\n');
-    error('No performance threshold values found in participant data file. If PT is known, use `ppJson.genThresholds(subID, sesID)` to add it. If not, run behavioural session first to calculate it.');
+% Initialise the threshold QUEST classes
+% First we check if the class already exists in the filepath
+% For now, just calculate the number of trials for each participant... which is just 
+questFilepath = fileHandler.genPath(depth=2, suffix="quest.m");
+if isfile(questFilepath);
+    questInfo = loadmat(questFilepath);
 end
+x = linspace(0, 30, 1000);
+thresh.narrow.quest = RunQuest(threshold, x, prior);
+
+
+% If mri session, ensure that performanceThreshold exists
+% if ismember(sesID, ["mri01", "mri02", "mri03", "beh02", "beh03"]) && ~isfield(pp, "thresholds")
+%     fprintf('\n');
+%     error('No performance threshold values found in participant data file. If PT is known, use `ppJson.genThresholds(subID, sesID)` to add it. If not, run behavioural session first to calculate it.');
+% end
 
 
 %% Initialise stimuli that only need to be generated once

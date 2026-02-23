@@ -16,4 +16,4 @@ estimate = rq.currentEstimate();
 
 % Let's assume we can use this estimate for the difficulty (i.e. if we're starting a new block)
 % We also assume our participant gets it right
-rq.posterior = rq.updatePosterior(rq.calculateLikelihood(estimate, true));
+rq.posterior = rq.calculatePosterior(rq.calculateLikelihood(estimate, true));

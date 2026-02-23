@@ -1,28 +1,41 @@
 % GENERAL CLASS TO HANDLE FILES USING BIDS STANDARD
-classdef RunQuest
+classdef RunQuest < handle  % Handle classes aren't copied when you pass them into functions
 properties
-    threshold (1, 1) double     % Desired threshold for the psychometric curve
+    threshold (1, 1) double     % Desired threshold for the psychometric curve, from 0-1
     x         (1, :) double     % X-axis values for the psychometric curve
     prior     (1, :) double     % Prior y-values for the psychometric curve 
     
     % Automated values
-    stepSize (1, 1) double     % Step size for the x-axis
-    posterior (1, :) double     % Posterior y-values for the psychometric curve
-    cdfSigma (1, 1) double = 5 % for now 
-    guessRate (1, 1) double = 0.01  % for now
-    lapseRate (1, 1) double = 0.01  % for now
+    idx (1, 1) double = 1               % which idx of the row history we have reached
+    stepSize (1, 1) double              % Step size for the x-axis
+    posteriorHistory (:, :) double      % Posterior y-values for the psychometric curve FOR ALL HISTORY OF THE CURVE
 
+    % CDF values
+    cdfSigma (1, 1) double = 5          % for now 
+    guessRate (1, 1) double = 0.01      % for now
+    lapseRate (1, 1) double = 0.01      % for now
 end
 
 methods
     % Constructor
-    function obj = RunQuest(threshold, x, prior)
+    function obj = RunQuest(threshold, x, prior, nTrials)
         obj.threshold = threshold;
         obj.x = x;
         obj.stepSize = x(2) - x(1);
-        
-        obj.prior = prior / (sum(prior) * obj.stepSize);  % Store the prior (and posterior) as normalised
-        obj.posterior = obj.prior;
+
+        % Initialise the posterior 
+        % Each row of the posterior will be a distribution
+        obj.posteriorHistory = zeros(nTrials, length(obj.x));
+        obj.posteriorHistory(1, :) = prior / (sum(prior) * obj.stepSize);  % store the first posterior as a normalised prior
+    end
+
+    function p = posterior(obj); p = obj.posteriorHistory(obj.idx, :); end
+
+    function updatePosterior(obj, intensity, response)
+        % THIS IS THE MAIN FUNCTION THAT WILL BE USED EXTERNALLY
+        % Update the idx and fill it in with the new posterior
+        obj.posteriorHistory(obj.idx+1, :) = obj.calculatePosterior(intensity, response);
+        obj.idx = obj.idx + 1;
     end
 
     function estimate = currentEstimate(obj)
@@ -30,7 +43,11 @@ methods
         estimate = sum(obj.x .* obj.posterior) * obj.stepSize;
     end
 
-    function posterior = updatePosterior(obj, likelihood)
+    function posterior = calculatePosterior(obj, intensity, response)
+        % Calculate the likelihood function
+        likelihood = obj.calculateLikelihood(intensity, response);
+
+        % Compute the posterior and normalise
         posterior = likelihood .* obj.posterior;
         posterior = posterior / (sum(posterior) * obj.stepSize);  % Always normalise the posterior
     end

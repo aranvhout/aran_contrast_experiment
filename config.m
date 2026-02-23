@@ -22,22 +22,15 @@ end
 
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
-c.g.projectName = "effortPilot1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "dev";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 % Options which might need to be manually changed
-c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 2;             % 18 % number of trials per run in the match task *LG
 c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
 
 % Set inScanner based on sesID
 if ismember(sesID, ["mri01", "mri02", "mri03", "ret01"]); c.g.inScanner = true;
 else; c.g.inScanner = false; end
-
-% Settings for the desired probability correct for each threshold, for generating the point thresholds from initial data
-% Needs to be in percentages (0-100)
-c.g.pCorrect = struct( ...
-    "narrowThreshold", 38.29, ...  % P_T / sigma_R of 0.5
-    "wideThreshold", 86.64 ...     % P_T / sigma_R of 1.5
-);
 
 % Functional_localiser settings
 c.g.funcLocBlockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
@@ -83,6 +76,21 @@ else; c.d.CLUT = readmatrix(m.CLUTFilepath); end
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
 c.d.windowRect = nan;                   % window rectangle of the experimental display (from Screen.m)
+
+
+% --- THRESHOLD VARIABLES ---
+% We define a narrow threshold and a wide threshold struct, containing the threshold performance probabilities and the prior parameters
+c.thresh.sigmaMod = 2;  % what to multiply the sigma of the pilot participants by (should be very liberal with this)
+
+c.thresh.narrow.threshold = 49.256;     % performance, in %
+c.thresh.narrow.priorMu = 7.633;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.narrow.priorSigma = 0.5813 * c.thresh.sigmaMod;  % std of prior
+c.thresh.narrow.quest = [];             % QUEST object (initialised in session)
+
+c.thresh.wide.threshold = 96.720;     % performance, in %
+c.thresh.wide.priorMu = 7.362;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.wide.priorSigma = 0.4993 * c.thresh.sigmaMod;  % std of prior
+c.thresh.wide.quest = [];             % QUEST object (initialised in session)
 
 
 % --- TIMING VARIABLES ---
