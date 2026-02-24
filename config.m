@@ -81,16 +81,17 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 % --- THRESHOLD VARIABLES ---
 % We define a narrow threshold and a wide threshold struct, containing the threshold performance probabilities and the prior parameters
 c.thresh.sigmaMod = 2;  % what to multiply the sigma of the pilot participants by (should be very liberal with this)
+c.thresh.x = linspace(0, 20, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
 
 c.thresh.narrow.threshold = 49.256;     % performance, in %
 c.thresh.narrow.priorMu = 7.633;         % prior mean in degrees, taken from first 6 pilots
 c.thresh.narrow.priorSigma = 0.5813 * c.thresh.sigmaMod;  % std of prior
-c.thresh.narrow.quest = [];             % QUEST object (initialised in session)
+c.thresh.narrow.prior = normpdf(c.thresh.x, c.thresh.narrow.priorMu, c.thresh.narrow.priorSigma);
 
 c.thresh.wide.threshold = 96.720;     % performance, in %
 c.thresh.wide.priorMu = 7.362;         % prior mean in degrees, taken from first 6 pilots
 c.thresh.wide.priorSigma = 0.4993 * c.thresh.sigmaMod;  % std of prior
-c.thresh.wide.quest = [];             % QUEST object (initialised in session)
+c.thresh.wide.prior = normpdf(c.thresh.x, c.thresh.wide.priorMu, c.thresh.wide.priorSigma);
 
 
 % --- TIMING VARIABLES ---

@@ -1,12 +1,12 @@
-function runMatch(configs, stim, eyetracker, fileHandler, runType, performanceThreshold, seed)
+function runMatch(configs, stim, eyetracker, fileHandler, runType, quest, seed)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
     runType string;                                         % Contains run type ID
-    performanceThreshold double = NaN;                      % Performance threshold value (degrees), only used if runType is main run
-    seed double = NaN;                                      % Random seed for this run
+    quest RunQuest;                                         % RunQuest object, which we will update after every trial...
+    seed double;                                            % Random seed for this run
 end
 
 %% Set up parameters
@@ -27,11 +27,13 @@ if g.saveData
     end
 end
 
+% Get the performance threshold by getting the initial estimate from the RunQuest object
+performanceThreshold = quest.currentEstimate;
+fprintf('Performance threshold: %f\n', performanceThreshold)
+
 % Get other variables
 windowID = d.windowID;  % Get the window ID from the parameters
 runID = fileHandler.genID(); % Get unique ID for this run (includes participant, session and run)
-includePT = ~isnan(performanceThreshold);  % whether this is a main run with performance threshold
-
 % Initialise keyhandler
 % Note, this is different to ResponseHandler... TODO make this clearer / integrate both somehow?
 keyhandler = KeyHandler(k.quit);
@@ -91,22 +93,20 @@ if g.showIntroScreen
     Screen('Flip', windowID);
 
     % If in main trials, prepare hourglass screen textures and initial wait
-    if includePT
-        % Prepare hourglass screen textures and flip
-        [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
-        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
+    % Prepare hourglass screen textures and flip
+    [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+    Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+    Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
 
-        Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
-        Screen('Flip', windowID);
+    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
+    Screen('Flip', windowID);
 
-        % Wait for initial introStimWaitTIme 
-        tIntroScreen = GetSecs();
-        keyhandler = keyhandler.update(true);
-        while GetSecs < (tIntroScreen + t.introStimWaitTime)
-            keyhandler = keyhandler.update();  % handles quit automatically
-            if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
-        end
+    % Wait for initial introStimWaitTIme 
+    tIntroScreen = GetSecs();
+    keyhandler = keyhandler.update(true);
+    while GetSecs < (tIntroScreen + t.introStimWaitTime)
+        keyhandler = keyhandler.update();  % handles quit automatically
+        if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
     end    
 
     % After (optional) initial wait, we redraw prev screen and add text
@@ -240,7 +240,14 @@ for tIdx = 1 : nT
 
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
-    if includePT; tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold); end  % point awarded if error is less than performance threshold
+    tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold);  % point awarded if error is less than performance threshold
+    
+    % We treat the point awarded as the response (correct or incorrect), and we use this to update our quest object
+    quest.updatePosterior(performanceThreshold, tInfo.pointAwarded(tIdx));
+
+    % Print current estimate
+    fprintf('Point awarded: %f\n', tInfo.pointAwarded(tIdx))
+    fprintf('Current estimate: %f\n', quest.currentEstimate)
 end
 
 

@@ -50,19 +50,13 @@ pp = ppJson.read(participantPath);  % ensure it can be read
 % Initialise the threshold QUEST classes
 % First we check if the class already exists in the filepath
 % For now, just calculate the number of trials for each participant... which is just 
-questFilepath = fileHandler.genPath(depth=2, suffix="quest.m");
-if isfile(questFilepath);
-    questInfo = loadmat(questFilepath);
+questFilepath = fileHandler.genPath(depth=2, suffix="questInfo.mat");
+if isfile(questFilepath)
+    questInfo = load(questFilepath);  % should have narrow and wide objects
+else
+    questInfo.narrow = RunQuest(thresh.narrow.threshold, thresh.x, thresh.narrow.prior);
+    questInfo.wide   = RunQuest(thresh.wide.threshold,   thresh.x, thresh.wide.prior  );
 end
-x = linspace(0, 30, 1000);
-thresh.narrow.quest = RunQuest(threshold, x, prior);
-
-
-% If mri session, ensure that performanceThreshold exists
-% if ismember(sesID, ["mri01", "mri02", "mri03", "beh02", "beh03"]) && ~isfield(pp, "thresholds")
-%     fprintf('\n');
-%     error('No performance threshold values found in participant data file. If PT is known, use `ppJson.genThresholds(subID, sesID)` to add it. If not, run behavioural session first to calculate it.');
-% end
 
 
 %% Initialise stimuli that only need to be generated once
@@ -107,24 +101,22 @@ behPath = fileHandler.genPath();  % get the behavioural data filepath for this r
 fprintf("\nStarting run %d (%s)\n", runN, runType);
 if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
+
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
-if ismember(runType, ["practice", "narrowThreshold", "wideThreshold"])
-    % Ensure sigma response exists if running narrow or Wide_threshold runs and calculate the threshold level
-    if ismember(runType, ["narrowThreshold", "wideThreshold"]); performanceThreshold = pp.thresholds.(runType);
-    else; performanceThreshold = NaN; end
-    
-    % Run match task, passing in runType
-    runMatch(configs, stimuli, eyetracker, fileHandler, runType, performanceThreshold, seed);
+if ismember(runType, ["narrowThreshold", "wideThreshold"])    
+    % Run match task, passing in the quest object FOR THAT RUNTYPE (narrow or wide)
+    if runType == "narrowThreshold"; quest = questInfo.narrow; else; quest = questInfo.wide; end
+    runMatch(configs, stimuli, eyetracker, fileHandler, runType, quest, seed);
 
-    % Immediately increment the run count to file
+    % Immediately increment the run count to file and save the QUEST objects
     if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
+    save(questFilepath, 'questInfo');  % this will overwrite previous instances, which is fine
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
         % Call the feedback function with appropriate paths for this session
-        if runType == "practice"; keyword = "practice"; else; keyword = "threshold"; end
-        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [keyword, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
+        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), ["threshold", "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
         offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runN, d.windowID, g.bgColor);
 
         Screen('DrawTexture', d.windowID, offscreenWin);
