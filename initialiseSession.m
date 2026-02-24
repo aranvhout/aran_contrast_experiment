@@ -106,8 +106,9 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runType, ["narrowThreshold", "wideThreshold"])    
     % Run match task, passing in the quest object FOR THAT RUNTYPE (narrow or wide)
-    if runType == "narrowThreshold"; quest = questInfo.narrow; else; quest = questInfo.wide; end
-    runMatch(configs, stimuli, eyetracker, fileHandler, runType, quest, seed);
+    if runType == "narrowThreshold"; quest = questInfo.narrow; nPoints = thresh.narrow.nPoints;
+    else; quest = questInfo.wide; nPoints = thresh.wide.nPoints; end
+    runMatch(configs, stimuli, eyetracker, fileHandler, runType, nPoints, quest, seed);
 
     % Immediately increment the run count to file and save the QUEST objects
     if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end

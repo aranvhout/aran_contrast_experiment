@@ -1,10 +1,11 @@
-function runMatch(configs, stim, eyetracker, fileHandler, runType, quest, seed)
+function runMatch(configs, stim, eyetracker, fileHandler, runType, pointsPerTrial, quest, seed)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
     runType string;                                         % Contains run type ID
+    pointsPerTrial double;                                  % Number of points per correct answer
     quest RunQuest;                                         % RunQuest object, which we will update after every trial...
     seed double;                                            % Random seed for this run
 end
@@ -66,7 +67,7 @@ tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
 tInfo.subID = repmat(fileHandler.subID, nT, 1);       % Subject number
 
 tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
-tInfo.runType = repmat(runType, nT, 1);                             % Run type (Practice / Narrow_threshold / Wide_threshold)
+tInfo.runType = repmat(runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
@@ -83,7 +84,8 @@ tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the
 tInfo.respOrientation = NaN(nT, 1);                 % final orientation of response line
 tInfo.respTimeout = false(nT, 1);                   % timeout if key held at end of response time
 tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees)
-tInfo.pointAwarded = zeros(nT, 1);                  % points awarded based on performance, initialise as false
+tInfo.pointAwarded = zeros(nT, 1);                  % whether a point was awarded for each trial
+tInfo.nPoints = zeros(nT, 1);                       % points awarded based on performance
 
 
 %% Display initial experiment screen
@@ -94,11 +96,17 @@ if g.showIntroScreen
 
     % If in main trials, prepare hourglass screen textures and initial wait
     % Prepare hourglass screen textures and flip
-    [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+    [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
     Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
     Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
 
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
+
+    % Render text to screen
+    textY = hgBb(2);
+    msg = sprintf('You will earn\n%d points\nper correct answer', pointsPerTrial);
+    DrawFormattedText(windowID, msg, 'center', textY, 0);
+
     Screen('Flip', windowID);
 
     % Wait for initial introStimWaitTIme 
@@ -114,8 +122,8 @@ if g.showIntroScreen
     Screen('DrawTexture', windowID, prevTexture);
 
     % Render text to screen
-    textY = d.windowRect(4)/2 + (0.1*d.windowRect(4));
-    msg = ["Press a response key to continue", "Waiting for scanner..."];
+    textY = hgBb(4);
+    msg = ["Press a response\nkey to continue", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
 
     Screen('Flip', windowID);
@@ -241,13 +249,14 @@ for tIdx = 1 : nT
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
     tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold);  % point awarded if error is less than performance threshold
+    tInfo.nPoints(tIdx) = tInfo.pointAwarded(tIdx) * pointsPerTrial;
     
     % We treat the point awarded as the response (correct or incorrect), and we use this to update our quest object
     quest.updatePosterior(performanceThreshold, tInfo.pointAwarded(tIdx));
 
     % Print current estimate
-    fprintf('Point awarded: %f\n', tInfo.pointAwarded(tIdx))
-    fprintf('Current estimate: %f\n', quest.currentEstimate)
+    % fprintf('Point awarded: %f\n', tInfo.pointAwarded(tIdx))
+    % fprintf('Current estimate: %f\n', quest.currentEstimate)
 end
 
 
