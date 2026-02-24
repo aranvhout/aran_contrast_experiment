@@ -9,6 +9,7 @@ arguments
     alpha (1,1) double {mustBeNumeric} = 1;  % Alpha value for the hourglass (0-1)
     fadeThreshold (1,1) double {mustBeNumeric} = 0;  % Fade threshold for the hourglass (px)
 end
+outerRadius = round(outerRadius);
 
 % First we create the fixation bounding box (bb)
 hgBb = CenterRect([0 0 2*outerRadius 2*outerRadius], Screen('Rect', windowID));
