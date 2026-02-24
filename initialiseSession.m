@@ -186,7 +186,6 @@ if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, 
 
 end  % end while
 
-
 %% Catch errors and gracefully quit
 catch expError
     % Handle quit gracefully
@@ -194,5 +193,9 @@ catch expError
     return;
 end  % end try
 
+
+%% End the experiment 
+gracefulQuit(d, eyetracker);
+return;
 
 end
