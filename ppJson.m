@@ -44,66 +44,66 @@ function createMRI(subID); ppJson.create(subID, @setupMriPp); end
 function createBeh(subID); ppJson.create(subID, @setupBehPp); end
 
 % Generate the points thresholds using a sessionID
-function genThresholds(subID, sesID)
-    % Get references from config file
-    addpath(genpath('helpers'))
-    g = config(true).g;
+% function genThresholds(subID, sesID)
+%     % Get references from config file
+%     addpath(genpath('helpers'))
+%     g = config(true).g;
 
-    % Read in the ppStruct file 
-    path = ppJson.getPath(subID);
-    ppStruct = ppJson.read(path);  % read existing file (ensures that it exists)
+%     % Read in the ppStruct file 
+%     path = ppJson.getPath(subID);
+%     ppStruct = ppJson.read(path);  % read existing file (ensures that it exists)
 
-    % If value already exists, give prompt to either update or overwrite
-    if isfield(ppStruct, 'thresholds')
-        fprintf("Participant thresholds already exist. Overwrite? y/N:\n");
-        str = input('', 's');
-        if isempty(str) || ~ismember(upper(str), 'Y')
-            disp('Aborting participant threshold creation.');
-            return;
-        end
-    end
+%     % If value already exists, give prompt to either update or overwrite
+%     if isfield(ppStruct, 'thresholds')
+%         fprintf("Participant thresholds already exist. Overwrite? y/N:\n");
+%         str = input('', 's');
+%         if isempty(str) || ~ismember(upper(str), 'Y')
+%             disp('Aborting participant threshold creation.');
+%             return;
+%         end
+%     end
 
-    % Get session path
-    sesPath = BIDSFilehandler( ...
-        projectName = g.projectName, ...
-        subID = subID, ...
-        sesID = sesID ...
-    ).genFolderpath();
+%     % Get session path
+%     sesPath = BIDSFilehandler( ...
+%         projectName = g.projectName, ...
+%         subID = subID, ...
+%         sesID = sesID ...
+%     ).genFolderpath();
 
-    % Get filepaths in session folder as cell array
-    d = dir(sesPath); filePaths = {d(~[d.isdir]).name};
+%     % Get filepaths in session folder as cell array
+%     d = dir(sesPath); filePaths = {d(~[d.isdir]).name};
 
-    % Extract behavioral error on each trial from each run file
-    bErrorCell = cell(1, length(filePaths));
-    for pathIdx = 1:length(filePaths)
-        tmpPath = fullfile(sesPath, filePaths{pathIdx});
+%     % Extract behavioral error on each trial from each run file
+%     bErrorCell = cell(1, length(filePaths));
+%     for pathIdx = 1:length(filePaths)
+%         tmpPath = fullfile(sesPath, filePaths{pathIdx});
 
-        % Add behavioral error for non-timeout trials
-        tInfo = load(tmpPath).tInfo;
-        bErrorCell{pathIdx} = tInfo.behavioralError(tInfo.respTimeout == 0);
-    end
+%         % Add behavioral error for non-timeout trials
+%         tInfo = load(tmpPath).tInfo;
+%         bErrorCell{pathIdx} = tInfo.behavioralError(tInfo.respTimeout == 0);
+%     end
 
-    % Remove trials with more than 3std of error by computing z-score
-    bError = vertcat(bErrorCell{:});
-    z = (bError - mean(bError)) / std(bError);
-    legalErrors = bError(abs(z)<3);
+%     % Remove trials with more than 3std of error by computing z-score
+%     bError = vertcat(bErrorCell{:});
+%     z = (bError - mean(bError)) / std(bError);
+%     legalErrors = bError(abs(z)<3);
 
-    % Calculate the point thresholds based on the desired probability correct values
-    % We do this by calculating the percentiles of the absolute legal errors
-    % Essentially this is the same as reading off of a cumulative distribution function
-    % We directly update the ppStruct file with our calculated thresholds
-    absError = abs(legalErrors);
-    ppStruct.thresholds = struct( ...
-        "narrowThreshold", prctile(absError, g.pCorrect.("narrowThreshold")), ...
-        "wideThreshold", prctile(absError, g.pCorrect.("wideThreshold")) ...
-    );
+%     % Calculate the point thresholds based on the desired probability correct values
+%     % We do this by calculating the percentiles of the absolute legal errors
+%     % Essentially this is the same as reading off of a cumulative distribution function
+%     % We directly update the ppStruct file with our calculated thresholds
+%     absError = abs(legalErrors);
+%     ppStruct.thresholds = struct( ...
+%         "narrowThreshold", prctile(absError, g.pCorrect.("narrowThreshold")), ...
+%         "wideThreshold", prctile(absError, g.pCorrect.("wideThreshold")) ...
+%     );
 
-    % Write to ppStruct  file
-    ppJson.write(path, ppStruct);
-    fprintf("\nCalculated thresholds:\n");
-    disp(ppStruct.thresholds);
-    fprintf("Points thresholds successfully updated in participant's file.");
-end
+%     % Write to ppStruct  file
+%     ppJson.write(path, ppStruct);
+%     fprintf("\nCalculated thresholds:\n");
+%     disp(ppStruct.thresholds);
+%     fprintf("Points thresholds successfully updated in participant's file.");
+% end
 
 function data = read(filename)
     arguments
