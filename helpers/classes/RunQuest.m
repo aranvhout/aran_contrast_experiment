@@ -3,7 +3,6 @@ classdef RunQuest < handle  % Handle classes aren't copied when you pass them in
 properties
     threshold (1, 1) double     % Desired threshold for the psychometric curve, from 0-1
     x         (1, :) double     % X-axis values for the psychometric curve
-    prior     (1, :) double     % Prior y-values for the psychometric curve 
     
     % Automated values
     idx (1, 1) double = 1               % which idx of the row history we have reached

@@ -154,30 +154,29 @@ function pp = setupBehPp(subID)
     pp.subID = subID;
 
     % Now we define the parameters for each session
-    % Starting with the initial behavioral session of 16 practice runs with the task (no thresholds)
+    % Initialise protocol for all 3 behavioral sessions with placeholders for main (threshold) runs (16 in total)
+    behProtocol = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
+
     sessions.beh01.name = "ses-beh01";
     sessions.beh01.runN = 1;
-    sessions.beh01.protocol = repmat("practice", 1, 16);
-    sessions.beh01.seeds = randi(s, 1e6, 1, length(sessions.beh01.protocol));
+    sessions.beh01.protocol = behProtocol;
+    sessions.beh01.seeds = randi(s, 1e6, 1, length(behProtocol));
 
-    % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
-    mriProtocol = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
-
-    % Define all mri runs
     sessions.beh02.name = "ses-beh02";
     sessions.beh02.runN = 1;
-    sessions.beh02.protocol = mriProtocol;
-    sessions.beh02.seeds = randi(s, 1e6, 1, length(mriProtocol));
+    sessions.beh02.protocol = behProtocol;
+    sessions.beh02.seeds = randi(s, 1e6, 1, length(behProtocol));
 
     sessions.beh03.name = "ses-beh03";
     sessions.beh03.runN = 1;
-    sessions.beh03.protocol = mriProtocol;
-    sessions.beh03.seeds = randi(s, 1e6, 1, length(mriProtocol));
+    sessions.beh03.protocol = behProtocol;
+    sessions.beh03.seeds = randi(s, 1e6, 1, length(behProtocol));
 
-    % Generate all 36 runs randomly and populate with them
-    runTypes = genPTConds(32, subID);
-    sessions.beh02.protocol = runTypes(1:16);
-    sessions.beh03.protocol = runTypes(17:32);
+    % Generate all 48 runs randomly and populate all 3 sessions with them
+    runTypes = genPTConds(48, subID);
+    sessions.beh01.protocol = runTypes(1:16);
+    sessions.beh02.protocol = runTypes(17:32);
+    sessions.beh03.protocol = runTypes(33:48);
 
     % Add to main pp struct
     pp.sessions = sessions;

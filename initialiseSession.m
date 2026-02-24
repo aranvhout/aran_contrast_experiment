@@ -52,10 +52,10 @@ pp = ppJson.read(participantPath);  % ensure it can be read
 % For now, just calculate the number of trials for each participant... which is just 
 questFilepath = fileHandler.genPath(depth=2, suffix="questInfo.mat");
 if isfile(questFilepath)
-    questInfo = load(questFilepath);  % should have narrow and wide objects
+    questInfo = load(questFilepath).questInfo;  % should have narrow and wide objects
 else
-    questInfo.narrow = RunQuest(thresh.narrow.threshold, thresh.x, thresh.narrow.prior);
-    questInfo.wide   = RunQuest(thresh.wide.threshold,   thresh.x, thresh.wide.prior  );
+    questInfo.narrow = RunQuest(thresh.narrow.threshold, thresh.x, thresh.narrow.prior, 1000);
+    questInfo.wide   = RunQuest(thresh.wide.threshold,   thresh.x, thresh.wide.prior  , 1000); % last number is how many rows to store (we should have 864)
 end
 
 
