@@ -14,7 +14,7 @@ nCorrect = 0; nTrials = 0; totalAbsBehavError = 0;
 runFound = false;
 for pathIdx = 1:numel(paths)
     tmpInfo = readtable(paths(pathIdx));  % read in the trialInfo table for this run
-    nCorrect = nCorrect + sum(tmpInfo.pointAwarded);
+    nCorrect = nCorrect + sum(tmpInfo.nPoints);
     totalAbsBehavError = totalAbsBehavError + sum(abs(tmpInfo.behavioralError));
     nTrials = nTrials + height(tmpInfo);
 
@@ -22,7 +22,7 @@ for pathIdx = 1:numel(paths)
     if runN == tmpInfo.runN(1)
         runFound = true;
         behavError = tmpInfo.behavioralError;  
-        nCorrectThisRun = sum(tmpInfo.pointAwarded);  
+        nCorrectThisRun = sum(tmpInfo.nPoints);  
         nTrialsThisRun = height(tmpInfo);  
         nTimeouts = sum(tmpInfo.respTimeout);  
         PT = tmpInfo.performanceThreshold(1);  
@@ -54,7 +54,7 @@ DrawFormattedText(offscreenWin, sprintf('Feedback: Run %d', runN), 'center', dim
 
 % Draw left and right blocks
 if includePT
-    lText = sprintf('You earned\n%d out of %d points\non this run', nCorrectThisRun, nTrialsThisRun);    
+    lText = sprintf('You earned\n%d points\non this run.', nCorrectThisRun);    
     rText = sprintf('You have earned\n%d total points\nthis session.', nCorrect);
 else
     lText = sprintf('You responded with\n%.1f° of average error\non trials this run', sum(abs(behavError))/nTrialsThisRun);
