@@ -22,10 +22,10 @@ end
 
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
-c.g.projectName = "dev";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
+c.g.projectName = "effortPilot1";       % default project name, used in BIDS filenames % exp1Pilot, selfTesting
 
 % Options which might need to be manually changed
-c.g.nTrialsInRunMatch = 2;             % 18 % number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
 c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
 
 % Set inScanner based on sesID
