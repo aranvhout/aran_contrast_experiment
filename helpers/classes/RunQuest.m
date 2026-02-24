@@ -10,14 +10,14 @@ properties
     posteriorHistory (:, :) double      % Posterior y-values for the psychometric curve FOR ALL HISTORY OF THE CURVE
 
     % CDF values
-    cdfSigma (1, 1) double = 5          % for now 
-    guessRate (1, 1) double = 0.01      % for now
-    lapseRate (1, 1) double = 0.01      % for now
+    cdfSigma (1, 1) double
+    guessRate (1, 1) double
+    lapseRate (1, 1) double
 end
 
 methods
     % Constructor
-    function obj = RunQuest(threshold, x, prior, nTrials)
+    function obj = RunQuest(threshold, x, prior, nTrials, cdfSigma, guessRate, lapseRate)
         obj.threshold = threshold;
         obj.x = x;
         obj.stepSize = x(2) - x(1);
@@ -26,6 +26,10 @@ methods
         % Each row of the posterior will be a distribution
         obj.posteriorHistory = zeros(nTrials, length(obj.x));
         obj.posteriorHistory(1, :) = prior / (sum(prior) * obj.stepSize);  % store the first posterior as a normalised prior
+
+        obj.cdfSigma = cdfSigma;
+        obj.guessRate = guessRate;
+        obj.lapseRate = lapseRate;
     end
 
     function p = posterior(obj); p = obj.posteriorHistory(obj.idx, :); end

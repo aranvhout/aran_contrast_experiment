@@ -54,8 +54,8 @@ questFilepath = fileHandler.genPath(depth=2, suffix="questInfo.mat");
 if isfile(questFilepath)
     questInfo = load(questFilepath).questInfo;  % should have narrow and wide objects
 else
-    questInfo.narrow = RunQuest(thresh.narrow.threshold, thresh.x, thresh.narrow.prior, 1000);
-    questInfo.wide   = RunQuest(thresh.wide.threshold,   thresh.x, thresh.wide.prior  , 1000); % last number is how many rows to store (we should have 864)
+    questInfo.narrow = RunQuest(thresh.narrow.threshold, thresh.x, thresh.narrow.prior, 1000, thresh.cdfSigma, thresh.guessRate, thresh.lapseRate);
+    questInfo.wide   = RunQuest(thresh.wide.threshold,   thresh.x, thresh.wide.prior  , 1000, thresh.cdfSigma, thresh.guessRate, thresh.lapseRate); % last number is how many rows to store (we should have 864)
 end
 
 

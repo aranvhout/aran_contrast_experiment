@@ -255,8 +255,7 @@ for tIdx = 1 : nT
     quest.updatePosterior(performanceThreshold, tInfo.pointAwarded(tIdx));
 
     % Print current estimate
-    % fprintf('Point awarded: %f\n', tInfo.pointAwarded(tIdx))
-    % fprintf('Current estimate: %f\n', quest.currentEstimate)
+    fprintf('%d Current estimate: %f\n', tInfo.pointAwarded(tIdx), quest.currentEstimate)
 end
 
 
