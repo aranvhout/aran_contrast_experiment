@@ -89,8 +89,11 @@ theta = deg2rad(behavError);
 xPoints = xc + radius*sin(theta);
 yPoints = yc - radius*cos(theta);
 
-% for i = 1:length(theta); Screen('DrawLine', offscreenWin, [25 50 100 100], xc, yc, xPoints(i), yPoints(i), 4); end
-Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, [25 50 100 150], [], 2);
+% Draw dots with colours according to whether they were correct or not
+colors = repmat([25 50 100 150]', 1, length(theta)); % default color
+outIdx = abs(behavError) > PT; % indices outside the PT
+colors(:, outIdx) = repmat([100 25 25 150]', 1, sum(outIdx)); % red for outside
+Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, colors, [], 2);
 
 Screen('DrawTexture', windowID, offscreenWin);
 end
