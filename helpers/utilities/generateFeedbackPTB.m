@@ -32,6 +32,8 @@ for idx = 1:n
     if runN == runT.runN(1)
         PT = runT.performanceThreshold(1);
         currentRunType = runT.runType(1);
+        nTimeoutsThisRun = sum(runT.respTimeout);
+        behavioralError = runT.behavioralError;
     end  
 end
 
@@ -54,7 +56,7 @@ if usePointsAsFeedback
     leftText = sprintf('Points earned on\nthis run:\n%d', nPointsThisRun);
 else
     pCorrectThisRun = T_filtered.pCorrect(1);
-    leftText = sprintf('Performance on\nthis run:\n%.2f%%', pCorrectThisRun*100);
+    leftText = sprintf('\nThis run:\n%.0f%%', pCorrectThisRun*100);
 end
 
 % Populate information about previous run, if exists
@@ -64,7 +66,7 @@ if height(T_filtered) > 1
         rightText = sprintf('Points earned on the\nprevious run of this type:\n%d', nPointsLastRun);
     else
         pCorrectLastRun = T_filtered.pCorrect(2);
-        rightText = sprintf('Performance on the\nprevious run of this type:\n%.2f%%', pCorrectLastRun*100);
+        rightText = sprintf('Previous run\n(of this type):\n%.0f%%', pCorrectLastRun*100);
     end
 else
     rightText = sprintf('First run of this type\nin this session.');
@@ -108,13 +110,13 @@ Screen('FillArc', offscreenWin, [150 150 150], [xc-radius yc-radius xc+radius yc
 Screen('FillArc', offscreenWin, [50 120 30 255], [xc-radius yc-radius xc+radius yc+radius], -PT, 2*PT);
 
 % polar scatter points
-theta = deg2rad(behavError);
+theta = deg2rad(behavioralError);
 xPoints = xc + radius*sin(theta);
 yPoints = yc - radius*cos(theta);
 
 % Draw dots with colours according to whether they were correct or not
 colors = repmat([25 50 100 150]', 1, length(theta)); % default color
-outIdx = abs(behavError) > PT; % indices outside the PT
+outIdx = abs(behavioralError) > PT; % indices outside the PT
 colors(:, outIdx) = repmat([100 25 25 150]', 1, sum(outIdx)); % red for outside
 Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], 20, colors, [], 2);
 
