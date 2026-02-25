@@ -44,6 +44,7 @@ c.g.saveData = true;                    % whether to save data to file (true/fal
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.skipRunIncrement = false;           % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
 c.g.showResponseWedge = true;           % whether to show the difficulty wedge around the response bar (true/false)
+c.g.usePointsAsFeedback = false;        % whether to use points or pCorrect as feedback for participants (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned

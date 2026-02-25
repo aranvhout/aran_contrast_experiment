@@ -107,10 +107,12 @@ if g.showIntroScreen
 
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
 
-    % Render text to screen
-    textY = hgBb(2);
-    msg = sprintf('You will earn\n%d points\nper correct answer', pointsPerTrial);
-    DrawFormattedText(windowID, msg, 'center', textY, 0);
+    % Show points text above stimulus if using points as feedback 
+    if g.usePointsAsFeedback
+        textY = hgBb(2);
+        msg = sprintf('You will earn\n%d points\nper correct answer', pointsPerTrial);
+        DrawFormattedText(windowID, msg, 'center', textY, 0);
+    end
 
     Screen('Flip', windowID);
 

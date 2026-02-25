@@ -1,88 +1,111 @@
-function offscreenWin = generateFeedbackPTB(dimensions, paths, runN, windowID, bgColor)
+function offscreenWin = generateFeedbackPTB(dimensions, paths, runN, windowID, usePointsAsFeedback)
 arguments
     dimensions (1,2) double
-    paths string
+    paths string  % paths to the trialInfo.csv tables for each run
     runN (1,1) double
     windowID double
-    bgColor
+    usePointsAsFeedback (1,1) logical
 end
 
 % --- GET DATA FROM ALL PATHS IN SESSION (WITH SAME SUFFIX)
 if isempty(paths); error('No runs found in session.'); end
 
-nCorrect = 0; nTrials = 0; totalAbsBehavError = 0;
-runFound = false;
-for pathIdx = 1:numel(paths)
-    tmpInfo = readtable(paths(pathIdx));  % read in the trialInfo table for this run
-    nCorrect = nCorrect + sum(tmpInfo.nPoints);
-    totalAbsBehavError = totalAbsBehavError + sum(abs(tmpInfo.behavioralError));
-    nTrials = nTrials + height(tmpInfo);
+% Initialise our run results table
+n = numel(paths);
+T = table( ...
+    Size=[n 4], ...
+    VariableTypes = {'double', 'string', 'double', 'double'}, ...
+    VariableNames = {'runN', 'runType', 'nPoints', 'pCorrect'} ...
+);
 
-    % Use the given run number to extract info for this run
-    if runN == tmpInfo.runN(1)
-        runFound = true;
-        behavError = tmpInfo.behavioralError;  
-        nCorrectThisRun = sum(tmpInfo.nPoints);  
-        nTrialsThisRun = height(tmpInfo);  
-        nTimeouts = sum(tmpInfo.respTimeout);  
-        PT = tmpInfo.performanceThreshold(1);  
-        includePT = ~isnan(PT);  
+% Read in the data from the run tables
+for idx = 1:n
+    runT = readtable(paths(idx));  % read in the trialInfo table for this run
+
+    % Store info for this run
+    T.runN(idx) = runT.runN(1);
+    T.runType(idx) = runT.runType(1);
+    T.nPoints(idx) = sum(runT.nPoints);
+    T.pCorrect(idx) = sum(runT.pointAwarded) / height(runT);
+
+    % If run number matches the one passed in, we take the performance threshold of this run automatically
+    if runN == runT.runN(1)
+        PT = runT.performanceThreshold(1);
+        currentRunType = runT.runType(1);
     end  
 end
 
-if runFound == false; error('Provided run number %d not found in session data.', runN); end
+% Confirm that the provided run actually exists
+if ~exist('PT', 'var'); error('Provided run number %d not found in session data.', runN); end
 
-% INITIALISE OFFSCREEN WINDOW
+% Now we filter to take the current and previous runs
+% get two largest runN within that subset
+idxType = T.runType == currentRunType;
+[~, order] = maxk(T.runN(idxType), 2);
+
+% logical index of selected rows in original table
+idxAll = find(idxType);
+rows = idxAll(order);
+T_filtered = T(rows, :);  % first row will be the current run, second row (if exists) will be the previous run
+
+% Populate information about this current run
+if usePointsAsFeedback
+    nPointsThisRun = T_filtered.nPoints(1);
+    leftText = sprintf('Points earned on\nthis run:\n%d', nPointsThisRun);
+else
+    pCorrectThisRun = T_filtered.pCorrect(1);
+    leftText = sprintf('Performance on\nthis run:\n%.2f%%', pCorrectThisRun*100);
+end
+
+% Populate information about previous run, if exists
+if height(T_filtered) > 1
+    if usePointsAsFeedback
+        nPointsLastRun = T_filtered.nPoints(2);
+        rightText = sprintf('Points earned on the\nprevious run of this type:\n%d', nPointsLastRun);
+    else
+        pCorrectLastRun = T_filtered.pCorrect(2);
+        rightText = sprintf('Performance on the\nprevious run of this type:\n%.2f%%', pCorrectLastRun*100);
+    end
+else
+    rightText = sprintf('First run of this type\nin this session.');
+end
+
+
+% --- INITIALISE THE OFFSCREEN WINDOW ---
 % We initialise an offscreen window to draw everything to
-offscreenWin = Screen('OpenOffscreenWindow', windowID, bgColor, [0 0 dimensions]);
+offscreenWin = Screen('OpenOffscreenWindow', windowID, 127, [0 0 dimensions]);
 Screen('BlendFunction', offscreenWin, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 
-% --- TEXT ---
+% --- RENDER THE TEXT ---
 % To draw our text centred, we define rectangles with size 0 and the coordinates that we want, to draw text inside of
-% First we have to change the value of this global variable according to the docs
-% global ptb_drawformattedtext_disableClipping
-% ptb_drawformattedtext_disableClipping = 0;
-
 % Initialise rectangles for left and right blocks
 spread = 0.15;  % distance between centre and left/right text
 leftRect = repmat([0.5-spread, 0.65].*dimensions, 1, 2);  % we repeat it to create one with size 0, so the center = the coordinates we give
 rightRect = repmat([0.5+spread, 0.65].*dimensions, 1, 2);
 
-% Draw title text
 DrawFormattedText(offscreenWin, sprintf('Feedback: Run %d', runN), 'center', dimensions(2)*0.1, [0 0 0]);
-
-% Draw left and right blocks
-if includePT
-    lText = sprintf('You earned\n%d points\non this run.', nCorrectThisRun);    
-    rText = sprintf('You have earned\n%d total points\nthis session.', nCorrect);
-else
-    lText = sprintf('You responded with\n%.1f° of average error\non trials this run', sum(abs(behavError))/nTrialsThisRun);
-    rText = sprintf('and\n%.1f° of average error\non trials this session.', totalAbsBehavError/nTrials);
-end
-DrawFormattedText(offscreenWin, lText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], leftRect);
-DrawFormattedText(offscreenWin, rText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], rightRect);
+DrawFormattedText(offscreenWin, leftText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], leftRect);
+DrawFormattedText(offscreenWin, rightText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], rightRect);
 
 % Draw timeout text
-if nTimeouts == 0
+if nTimeoutsThisRun == 0
     timeoutText = 'None of your responses timed out.';
 else
-    rText = ternary(nTimeouts==1,'response was','responses were');
-    timeoutText = sprintf('%d %s too slow to be counted!', nTimeouts, rText);
+    rightText = ternary(nTimeoutsThisRun==1,'response was','responses were');
+    timeoutText = sprintf('%d %s too slow to be counted!', nTimeoutsThisRun, rightText);
 end
 DrawFormattedText(offscreenWin, timeoutText, 'center', 0.65*dimensions(1), [0 0 0]);
 
 
-% --- SEMICIRCLE / POLAR POINTS ---
+% --- RENDER SEMICIRCLE / POLAR POINTS ---
 [xc, yc] = RectCenter([0 0 dimensions]);
 radius = 250;
 arcStart = -90; arcEnd = 90;
 Screen('FillArc', offscreenWin, [150 150 150], [xc-radius yc-radius xc+radius yc+radius], arcStart, arcEnd-arcStart);
 
 % --- REWARD THRESHOLD ---
-if includePT
-    Screen('FillArc', offscreenWin, [50 120 30 255], [xc-radius yc-radius xc+radius yc+radius], -PT, 2*PT);
-end
+Screen('FillArc', offscreenWin, [50 120 30 255], [xc-radius yc-radius xc+radius yc+radius], -PT, 2*PT);
 
 % polar scatter points
 theta = deg2rad(behavError);

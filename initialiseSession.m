@@ -118,7 +118,7 @@ if ismember(runType, ["narrowThreshold", "wideThreshold"])
     if g.showFeedbackScreen
         % Call the feedback function with appropriate paths for this session
         paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), ["threshold", "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
-        offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runN, d.windowID, g.bgColor);
+        offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runN, d.windowID, g.usePointsAsFeedback);
 
         Screen('DrawTexture', d.windowID, offscreenWin);
         Screen('Flip', d.windowID);
