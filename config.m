@@ -36,13 +36,14 @@ else; c.g.inScanner = false; end
 c.g.funcLocBlockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
 c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
 
-% Debugging modes
+% Experiment 'modes' / options
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
 c.g.showFeedbackScreen = true;          % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                    % whether to save data to file (true/false)
 c.g.saveDebug = false;                  % whether to save debug data on force quit (true/false)
 c.g.skipRunIncrement = false;           % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
+c.g.showResponseWedge = true;           % whether to show the difficulty wedge around the response bar (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';               % random seed for the experiment. if 'shuffle', will be randomly generated and assigned

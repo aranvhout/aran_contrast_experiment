@@ -87,6 +87,11 @@ tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and 
 tInfo.pointAwarded = zeros(nT, 1);                  % whether a point was awarded for each trial
 tInfo.nPoints = zeros(nT, 1);                       % points awarded based on performance
 
+% Define the response bar hourglass
+if g.showResponseWedge
+    [stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold*2, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
+end
+
 
 %% Display initial experiment screen
 if g.showIntroScreen
@@ -96,7 +101,7 @@ if g.showIntroScreen
 
     % If in main trials, prepare hourglass screen textures and initial wait
     % Prepare hourglass screen textures and flip
-    [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, tInfo.performanceThreshold(1)*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+    [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
     Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
     Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
 
@@ -232,6 +237,10 @@ for tIdx = 1 : nT
 
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
+
+        % Draw hourglass
+        if g.showResponseWedge; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast*1.5); end
+
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 
