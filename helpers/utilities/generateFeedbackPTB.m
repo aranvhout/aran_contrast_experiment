@@ -56,7 +56,7 @@ if usePointsAsFeedback
     leftText = sprintf('Points earned on\nthis run:\n%d', nPointsThisRun);
 else
     pCorrectThisRun = T_filtered.pCorrect(1);
-    leftText = sprintf('\nThis run:\n%.0f%%', pCorrectThisRun*100);
+    leftText = sprintf('This run:\n%.0f%%', pCorrectThisRun*100);
 end
 
 % Populate information about previous run, if exists
@@ -66,7 +66,7 @@ if height(T_filtered) > 1
         rightText = sprintf('Points earned on the\nprevious run of this type:\n%d', nPointsLastRun);
     else
         pCorrectLastRun = T_filtered.pCorrect(2);
-        rightText = sprintf('Previous run\n(of this type):\n%.0f%%', pCorrectLastRun*100);
+        rightText = sprintf('Previous run (of this type):\n%.0f%%', pCorrectLastRun*100);
     end
 else
     rightText = sprintf('First run of this type\nin this session.');
