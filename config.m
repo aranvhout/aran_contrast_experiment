@@ -91,15 +91,15 @@ c.thresh.guessRate = 0.01;      % lower bound for CDF
 c.thresh.lapseRate = 0.01;      % (1-this) is the upper bound for CDF
 
 c.thresh.narrow.nPoints = 30;               % points earned per correct answer
-c.thresh.narrow.threshold = 0.49256;        % performance, (0-1)
-c.thresh.narrow.priorMu = 3.985365;         % prior mean in degrees, taken from first 6 pilots
-c.thresh.narrow.priorSigma = 0.315011 * c.thresh.sigmaMod;  % std of prior
+c.thresh.narrow.threshold = 0.75;        % performance, (0-1)
+c.thresh.narrow.priorMu = 6;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.narrow.priorSigma = c.thresh.sigmaMod;  % std of prior
 c.thresh.narrow.prior = normpdf(c.thresh.x, c.thresh.narrow.priorMu, c.thresh.narrow.priorSigma);
 
 c.thresh.wide.nPoints = 15;                 % points earned per correct answer
-c.thresh.wide.threshold = 0.96720;          % performance, (0-1)
-c.thresh.wide.priorMu = 10.931659;         % prior mean in degrees, taken from first 6 pilots
-c.thresh.wide.priorSigma = 1.237409 * c.thresh.sigmaMod;  % std of prior
+c.thresh.wide.threshold = 0.95;          % performance, (0-1)
+c.thresh.wide.priorMu = 10;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.wide.priorSigma = 1.2 * c.thresh.sigmaMod;  % std of prior
 c.thresh.wide.prior = normpdf(c.thresh.x, c.thresh.wide.priorMu, c.thresh.wide.priorSigma);
 
 
