@@ -82,8 +82,8 @@ c.d.windowRect = nan;                   % window rectangle of the experimental d
 
 % --- THRESHOLD VARIABLES ---
 % We define a narrow threshold and a wide threshold struct, containing the threshold performance probabilities and the prior parameters
-c.thresh.sigmaMod = 4;  % what to multiply the sigma of the pilot participants by (should be very liberal with this)
-c.thresh.x = linspace(0, 20, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
+c.thresh.sigmaMod = 6;  % what to multiply the sigma of the pilot participants by (should be very liberal with this)
+c.thresh.x = linspace(0, 30, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
 
 % General parameters for the QUEST class
 c.thresh.cdfSigma = 4;          % controls the strength of evidence (smaller = stronger evidence, basically)
@@ -92,13 +92,13 @@ c.thresh.lapseRate = 0.01;      % (1-this) is the upper bound for CDF
 
 c.thresh.narrow.nPoints = 30;               % points earned per correct answer
 c.thresh.narrow.threshold = 0.75;        % performance, (0-1)
-c.thresh.narrow.priorMu = 6;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.narrow.priorMu = 9;         % prior mean in degrees, taken from first 6 pilots
 c.thresh.narrow.priorSigma = c.thresh.sigmaMod;  % std of prior
 c.thresh.narrow.prior = normpdf(c.thresh.x, c.thresh.narrow.priorMu, c.thresh.narrow.priorSigma);
 
 c.thresh.wide.nPoints = 15;                 % points earned per correct answer
 c.thresh.wide.threshold = 0.95;          % performance, (0-1)
-c.thresh.wide.priorMu = 10;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.wide.priorMu = 14;         % prior mean in degrees, taken from first 6 pilots
 c.thresh.wide.priorSigma = 1.2 * c.thresh.sigmaMod;  % std of prior
 c.thresh.wide.prior = normpdf(c.thresh.x, c.thresh.wide.priorMu, c.thresh.wide.priorSigma);
 
