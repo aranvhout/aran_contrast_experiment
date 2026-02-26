@@ -86,20 +86,20 @@ c.thresh.sigmaMod = 6;  % what to multiply the sigma of the pilot participants b
 c.thresh.x = linspace(0, 30, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
 
 % General parameters for the QUEST class
-c.thresh.cdfSigma = 4;          % controls the strength of evidence (smaller = stronger evidence, basically)
+c.thresh.cdfSigma = 2;          % controls the strength of evidence (smaller = stronger evidence, basically)
 c.thresh.guessRate = 0.01;      % lower bound for CDF
 c.thresh.lapseRate = 0.01;      % (1-this) is the upper bound for CDF
 
 c.thresh.narrow.nPoints = 30;               % points earned per correct answer
-c.thresh.narrow.threshold = 0.75;        % performance, (0-1)
-c.thresh.narrow.priorMu = 9;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.narrow.threshold = 0.70;        % performance, (0-1)
+c.thresh.narrow.priorMu = 12;         % prior mean in degrees, taken from first 6 pilots
 c.thresh.narrow.priorSigma = c.thresh.sigmaMod;  % std of prior
 c.thresh.narrow.prior = normpdf(c.thresh.x, c.thresh.narrow.priorMu, c.thresh.narrow.priorSigma);
 
 c.thresh.wide.nPoints = 15;                 % points earned per correct answer
-c.thresh.wide.threshold = 0.95;          % performance, (0-1)
-c.thresh.wide.priorMu = 14;         % prior mean in degrees, taken from first 6 pilots
-c.thresh.wide.priorSigma = 1.2 * c.thresh.sigmaMod;  % std of prior
+c.thresh.wide.threshold = 0.90;          % performance, (0-1)
+c.thresh.wide.priorMu = 15;         % prior mean in degrees, taken from first 6 pilots
+c.thresh.wide.priorSigma = 1.3 * c.thresh.sigmaMod;  % std of prior
 c.thresh.wide.prior = normpdf(c.thresh.x, c.thresh.wide.priorMu, c.thresh.wide.priorSigma);
 
 
