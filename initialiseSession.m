@@ -47,17 +47,6 @@ participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
 if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.createBeh(subID) or ppJson.createMRI(subID) before initialising session.'); end
 pp = ppJson.read(participantPath);  % ensure it can be read
 
-% Initialise the threshold QUEST classes
-% First we check if the class already exists in the filepath
-% For now, just calculate the number of trials for each participant... which is just 
-questFilepath = fileHandler.genPath(depth=2, suffix="questInfo.mat");
-if isfile(questFilepath)
-    questInfo = load(questFilepath).questInfo;  % should have narrow and wide objects
-else
-    questInfo.narrow = RunQuest(thresh.narrow.threshold, thresh.x, thresh.narrow.prior, 1000, thresh.cdfSigma, thresh.guessRate, thresh.lapseRate);
-    questInfo.wide   = RunQuest(thresh.wide.threshold,   thresh.x, thresh.wide.prior  , 1000, thresh.cdfSigma, thresh.guessRate, thresh.lapseRate); % last number is how many rows to store (we should have 864)
-end
-
 
 %% Initialise stimuli that only need to be generated once
 stimuli = struct();
@@ -105,14 +94,17 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runType, ["narrowThreshold", "wideThreshold"])    
-    % Run match task, passing in the quest object FOR THAT RUNTYPE (narrow or wide)
-    if runType == "narrowThreshold"; quest = questInfo.narrow; nPoints = thresh.narrow.nPoints;
-    else; quest = questInfo.wide; nPoints = thresh.wide.nPoints; end
-    runMatch(configs, stimuli, eyetracker, fileHandler, runType, nPoints, quest, seed);
+    % Run match task
+    if runType == "narrowThreshold"; currThresh = thresh.narrow; else; currThresh = thresh.wide; end
+    currBehVariance = runMatch(configs, stimuli, eyetracker, fileHandler, currThresh, pp.behVariance, seed);  % pass in behVariance from the ppJson file...
 
-    % Immediately increment the run count to file and save the QUEST objects
-    if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
-    save(questFilepath, 'questInfo');  % this will overwrite previous instances, which is fine
+    % Immediately increment the run count and new behavioral variance to file
+    if ~g.skipRunIncrement
+        % Update the beh variance
+        pp.behVariance = updateBehVariance(pp.behVariance, currBehVariance, thresh.alpha);
+        pp.sessions.(sesID).runN = runN + 1;
+        ppJson.write(participantPath, pp);
+    end
 
     % Show feedback and allow next input
     if g.showFeedbackScreen

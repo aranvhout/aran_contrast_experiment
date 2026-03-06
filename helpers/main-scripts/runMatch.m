@@ -1,12 +1,11 @@
-function runMatch(configs, stim, eyetracker, fileHandler, runType, pointsPerTrial, quest, seed)
+function runMatch(configs, stim, eyetracker, fileHandler, currThresh, behVarianceEstimate, seed)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
-    runType string;                                         % Contains run type ID
-    pointsPerTrial double;                                  % Number of points per correct answer
-    quest RunQuest;                                         % RunQuest object, which we will update after every trial...
+    currThresh;                                             % Object containing information about current threshold
+    behVarianceEstimate;
     seed double;                                            % Random seed for this run
 end
 
@@ -28,8 +27,9 @@ if g.saveData
     end
 end
 
-% Get the performance threshold by getting the initial estimate from the RunQuest object
-performanceThreshold = quest.currentEstimate;
+% Get the performance threshold
+% Take beh variance from ppJson
+performanceThreshold = calcPerformanceThreshold(currThresh.threshold, behVarianceEstimate);
 fprintf('Performance threshold: %f\n', performanceThreshold)
 
 % Get other variables
@@ -67,7 +67,7 @@ tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
 tInfo.subID = repmat(fileHandler.subID, nT, 1);       % Subject number
 
 tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
-tInfo.runType = repmat(runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
+tInfo.runType = repmat(currThresh.runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
@@ -110,7 +110,7 @@ if g.showIntroScreen
     % Show points text above stimulus if using points as feedback 
     if g.usePointsAsFeedback
         textY = hgBb(2);
-        msg = sprintf('You will earn\n%d points\nper correct answer', pointsPerTrial);
+        msg = sprintf('You will earn\n%d points\nper correct answer', currThresh.nPoints);
         DrawFormattedText(windowID, msg, 'center', textY, 0);
     end
 
@@ -260,13 +260,7 @@ for tIdx = 1 : nT
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
     tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold);  % point awarded if error is less than performance threshold
-    tInfo.nPoints(tIdx) = tInfo.pointAwarded(tIdx) * pointsPerTrial;
-    
-    % We treat the point awarded as the response (correct or incorrect), and we use this to update our quest object
-    quest.updatePosterior(performanceThreshold, tInfo.pointAwarded(tIdx));
-
-    % Print current estimate
-    fprintf('%d Current estimate: %f\n', tInfo.pointAwarded(tIdx), quest.currentEstimate)
+    tInfo.nPoints(tIdx) = tInfo.pointAwarded(tIdx) * currThresh.nPoints;
 end
 
 
@@ -276,6 +270,12 @@ errors.stimOnsetMisses = sum(tInfo.stimOnsetError(:) > 1/d.framerate);
 errors.stimOffsetMisses = sum(tInfo.stimOffsetError(:) > 1/d.framerate); 
 errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;
 disp(errors);
+
+
+%% Update ppJson with the new weighted behavioral variance measure for this threshold
+% Alpha should be a parameter of the experiment
+bv_current = std(tInfo.behavioralError, 'omitnan');
+bv_weighted = (1-alpha)*bv_weighted + (alpha*bv_current);
 
 
 %% Save data
