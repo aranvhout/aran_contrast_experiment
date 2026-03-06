@@ -86,7 +86,7 @@ c.thresh.sigmaMod = 6;  % what to multiply the sigma of the pilot participants b
 c.thresh.x = linspace(0, 30, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
 
 % General parameters for thethresholding
-c.thresh.alpha = 0.2;  % alpha value determining the 'forgetting' rate / learning rate
+c.thresh.alpha = 0.3;  % alpha value determining the 'forgetting' rate / learning rate
 c.thresh.narrow.runType = "narrowThreshold";
 c.thresh.narrow.nPoints = 30;               % points earned per correct answer
 c.thresh.narrow.threshold = 0.70;        % performance, (0-1)

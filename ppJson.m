@@ -153,6 +153,10 @@ function pp = setupBehPp(subID)
     pp.parentSeed = s.Seed;
     pp.subID = subID;
 
+	% Define the initial bv as 10 for both
+	pp.behVariance.narrowThreshold = 10;
+	pp.behVariance.wideThreshold = 10;
+
     % Now we define the parameters for each session
     % Initialise protocol for all 3 behavioral sessions with placeholders for main (threshold) runs (16 in total)
     behProtocol = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];

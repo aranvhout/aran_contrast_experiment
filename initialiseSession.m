@@ -95,13 +95,18 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runType, ["narrowThreshold", "wideThreshold"])    
     % Run match task
-    if runType == "narrowThreshold"; currThresh = thresh.narrow; else; currThresh = thresh.wide; end
-    currBehVariance = runMatch(configs, stimuli, eyetracker, fileHandler, currThresh, pp.behVariance.(runType), seed);  % pass in behVariance from the ppJson file...
-
+    if runType == "narrowThreshold"; currThresh = thresh.narrow;
+    else; currThresh = thresh.wide; end
+	
+	currThresh.bound = calcPerformanceThreshold(currThresh.threshold, pp.behVariance.(runType));
+	fprintf('Performance threshold: %f\n', currThresh.bound);
+	
+    currBehVariance = runMatch(configs, stimuli, eyetracker, fileHandler, currThresh, seed);  % pass in behVariance from the ppJson file...
+     
     % Immediately increment the run count and new behavioral variance to file
     if ~g.skipRunIncrement
         % Update the beh variance
-        pp.behVariance.(runType) = updateBehVariance(pp.behVariance, currBehVariance, thresh.alpha);
+        pp.behVariance.(runType) = updateBehVariance(pp.behVariance.(runType), currBehVariance, thresh.alpha);
         pp.sessions.(sesID).runN = runN + 1;
         ppJson.write(participantPath, pp);
     end

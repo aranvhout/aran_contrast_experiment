@@ -1,11 +1,10 @@
-function bv_current = runMatch(configs, stim, eyetracker, fileHandler, currThresh, behVarianceEstimate, seed)
+function currBehVariance = runMatch(configs, stim, eyetracker, fileHandler, currThresh, seed)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
     currThresh;                                             % Object containing information about current threshold
-    behVarianceEstimate;
     seed double;                                            % Random seed for this run
 end
 
@@ -29,8 +28,7 @@ end
 
 % Get the performance threshold
 % Take beh variance from ppJson
-performanceThreshold = calcPerformanceThreshold(currThresh.threshold, behVarianceEstimate);
-fprintf('Performance threshold: %f\n', performanceThreshold)
+performanceThreshold = currThresh.bound
 
 % Get other variables
 windowID = d.windowID;  % Get the window ID from the parameters
@@ -166,6 +164,7 @@ tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
 
 %% Start trial
 for tIdx = 1 : nT
+	disp("Starting trial...")
     % Get reference to current trial info, for easy accessing during this loop iteration
     tr = tInfo(tIdx, :);
     
@@ -274,7 +273,7 @@ disp(errors);
 
 %% Update ppJson with the new weighted behavioral variance measure for this threshold
 % Alpha should be a parameter of the experiment
-bv_current = std(tInfo.behavioralError, 'omitnan');
+currBehVariance = std(tInfo.behavioralError, 'omitnan');
 
 
 %% Save data
