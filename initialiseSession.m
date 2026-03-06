@@ -96,7 +96,7 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 if ismember(runType, ["narrowThreshold", "wideThreshold"])    
     % Run match task
     if runType == "narrowThreshold"; currThresh = thresh.narrow; else; currThresh = thresh.wide; end
-    currBehVariance = runMatch(configs, stimuli, eyetracker, fileHandler, currThresh, pp.behVariance, seed);  % pass in behVariance from the ppJson file...
+    currBehVariance = runMatch(configs, stimuli, eyetracker, fileHandler, currThresh, pp.behVariance.(runType), seed);  % pass in behVariance from the ppJson file...
 
     % Immediately increment the run count and new behavioral variance to file
     if ~g.skipRunIncrement

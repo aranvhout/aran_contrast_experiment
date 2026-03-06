@@ -1,4 +1,4 @@
-function runMatch(configs, stim, eyetracker, fileHandler, currThresh, behVarianceEstimate, seed)
+function bv_current = runMatch(configs, stim, eyetracker, fileHandler, currThresh, behVarianceEstimate, seed)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
@@ -275,7 +275,6 @@ disp(errors);
 %% Update ppJson with the new weighted behavioral variance measure for this threshold
 % Alpha should be a parameter of the experiment
 bv_current = std(tInfo.behavioralError, 'omitnan');
-bv_weighted = (1-alpha)*bv_weighted + (alpha*bv_current);
 
 
 %% Save data
