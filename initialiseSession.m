@@ -101,7 +101,7 @@ if ismember(runType, ["narrowThreshold", "wideThreshold"])
     % Immediately increment the run count and new behavioral variance to file
     if ~g.skipRunIncrement
         % Update the beh variance
-        pp.(runType).behVariance = updateBehVariance(pp.behVariance, currBehVariance, thresh.alpha);
+        pp.behVariance.(runType) = updateBehVariance(pp.behVariance, currBehVariance, thresh.alpha);
         pp.sessions.(sesID).runN = runN + 1;
         ppJson.write(participantPath, pp);
     end
