@@ -61,7 +61,8 @@ lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 
 
 %% Iterate through remaining runs in the session and begin
-configs = {g, d, t, s, pix, k};  % repack for passing to other functions (needs to be done AFTER creating window)
+configs = {g, d, t, s, pix, k, thresh};  % repack for passing to other functions (needs to be done AFTER creating window)
+% TODO check this works for everything that isn't run match!
 
 
 %% Handle practice trials

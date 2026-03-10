@@ -10,7 +10,7 @@ end
 
 %% Set up parameters
 if ~isnan(seed); rng(seed); end  % set the random seed for this run
-[g, d, t, s, pix, k] = configs{:}; % Unpack parameters
+[g, d, t, s, pix, k, thresh] = configs{:}; % Unpack parameters
 
 % Generate the filenames for each structure that will be saved and ensure none exist
 if g.saveData
@@ -279,9 +279,9 @@ currBehVariance = std(tInfo.behavioralError, 'omitnan');
 %% Save data
 % We save everything relevant in the .mat file but then also directly save to .csv files for human readability and non-MATLAB access
 if g.saveData    
-    saveInFolder(filenames.mat, {'g', 's', 't', 'd', 'k', 'pix', 'tInfo', 'errors'})  % also checks folder exists, which is good (why we do this first)
+    saveInFolder(filenames.mat, {'g', 's', 't', 'd', 'k', 'pix', 'tInfo', 'errors', 'thresh'})  % also checks folder exists, which is good (why we do this first)
 
-    writelines(jsonencode(struct('g',g, 's',s, 't',t, 'd',d, 'k',k, 'pix',pix), 'PrettyPrint',true), filenames.parameters);
+    writelines(jsonencode(struct('g',g, 's',s, 't',t, 'd',d, 'k',k, 'pix',pix, 'thresh',thresh), 'PrettyPrint',true), filenames.parameters);
     writetable(tInfo, filenames.trialInfo);
     writetable(rmmissing(rHandler.responseTable), filenames.responseTable);
     writetable(errors, filenames.errors);
