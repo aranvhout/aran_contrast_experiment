@@ -1,4 +1,4 @@
-function [windowID, windowRect, hardwareCLUT] = loadScreen(screenNumber, CLUT, bgColor, displayFont, textSize, verbosity)
+function [windowID, windowRect, hardwareCLUT] = loadScreen(screenNumber, CLUT, bgColor, displayFont, textSize, verbosity, rect)
 arguments
     screenNumber (1, 1) {mustBeNonnegative, mustBeInteger}
     CLUT (:, :)
@@ -6,6 +6,7 @@ arguments
     displayFont (1, :) char
     textSize (1, 1) {mustBePositive, mustBeInteger}
     verbosity (1, 1) {mustBeNonnegative, mustBeInteger}
+    rect (1, 4) double = []
 end
 
 %% Assign screen settings and load the screen
@@ -17,7 +18,7 @@ Screen('Preference', 'DefaultFontStyle', 1);  % Bold font
 Screen('Preference', 'Verbosity', verbosity);  % 0 = no info, 1 = errors only, 2 = warnings, 3 = info
 
 % Open screen
-[windowID, windowRect] = Screen('OpenWindow', screenNumber, bgColor);
+[windowID, windowRect] = Screen('OpenWindow', screenNumber, bgColor, rect);
 
 % Specify alpha blending functions (third and fourth args) allowing for transparent objects to be superimposed
 Screen('BlendFunction', windowID, 'GL_SRC_ALPHA', 'GL_ONE_MINUS_SRC_ALPHA');

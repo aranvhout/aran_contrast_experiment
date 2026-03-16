@@ -15,7 +15,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 defaultMonitor = "bhvLab2";
 
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
-if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
+if (PCName == "DCCNLPT185") || (PCName == "riotab"); monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
 elseif sesID == "beh01"; monitor = "bhvLab2";    % If override provided, use that
 else; monitor = defaultMonitor;                     % else use default
 end
@@ -77,7 +77,7 @@ else; c.d.CLUT = readmatrix(m.CLUTFilepath); end
 % Initialise any display variables which are assigned in initialiseSession.m
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
-c.d.windowRect = nan;                   % window rectangle of the experimental display (from Screen.m)
+c.d.windowRect = [];                   % window rectangle of the experimental display (from Screen.m)
 
 
 % --- THRESHOLD VARIABLES ---
@@ -169,7 +169,7 @@ end
 
 % Handle overrides for Rio DCCN laptop (officeRight) - used when testing
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
-if PCName == "DCCNLPT185"
+if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
     c.t.durStim = 0.5;                  % shorten stim duration for faster testing
     c.t.durPreFix = 1;                  % see above
@@ -183,6 +183,14 @@ if PCName == "DCCNLPT185"
     c.k.calibrate = 82;                 % 'R'   key on this machine
     c.k.left = 37;
     c.k.right = 39;
+end
+
+% Handle issues caused by running PTB on Wayland in riotab
+if PCName == "riotab";
+    setenv('WAYLAND_DISPLAY');
+    Screen('Preference', 'ConserveVRAM', 2^19);
+    c.d.screenNumber = 0;
+    c.d.windowRect = [2560 0 5120 1440];
 end
 
 
