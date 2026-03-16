@@ -12,6 +12,19 @@
       "instrImgFilepath": "files/instructions/instructions-button-boxes.png"
     },
 
+  "officeRightLinux":{
+      "name": "DCCN office, right monitor",
+      "screenNumber": 0,
+      "framerate": 60,
+      "dimensionsCM": [59.6841, 33.5723],
+      "dimensionsPIX": [2560, 1440],
+      "distanceCM": 60,
+      "acKeyCode": 114,
+      "cwKeyCode": 115,
+      "CLUTFilepath": "",
+      "instrImgFilepath": "files/instructions/instructions-button-boxes.png"
+    },
+
   "bhvLab2": {
       "name": "Behavioral lab 2 CRT",
       "screenNumber": 1,

@@ -15,7 +15,8 @@ addpath(genpath('helpers'))  % necessary when called on its own
 defaultMonitor = "bhvLab2";
 
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
-if (PCName == "DCCNLPT185") || (PCName == "riotab"); monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
+if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
+elseif PCName == "riotab"; monitor = "officeRightLinux";  % If on riotab, use the linux monitor config
 elseif sesID == "beh01"; monitor = "bhvLab2";    % If override provided, use that
 else; monitor = defaultMonitor;                     % else use default
 end
@@ -167,7 +168,7 @@ if ~c.g.inScanner
     c.t.durPreFix = 1.5;                % shorten the run prefix time to 1.5s
 end
 
-% Handle overrides for Rio DCCN laptop (officeRight) - used when testing
+% Handle timing overrides for bugfixing in my office Rio DCCN laptop (officeRight) - used when testing
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
@@ -177,6 +178,10 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.t.durResp = 2;                    % see above
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
+end
+
+% Handle specific key overrides for DCCN laptop
+if (PCName == "DCCNLPT185")
     c.k.trigger = 32;                   % trigger is 'Spacebar' on this machine when testing scanner version of exp
     c.k.quit = 27;                      % 'Esc' key on this machine
     c.k.continue = 32;                  % 'Spacebar'   key on this machine 
@@ -186,7 +191,7 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
 end
 
 % Handle issues caused by running PTB on Wayland in riotab
-if PCName == "riotab";
+if PCName == "riotab"
     setenv('WAYLAND_DISPLAY');
     Screen('Preference', 'ConserveVRAM', 2^19);
     c.d.screenNumber = 0;
