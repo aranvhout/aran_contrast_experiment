@@ -1,14 +1,12 @@
-function analyseMatchTask()
+function addAuxFiles(rootFolder)
 %  Plot psychometric curve for a given participant in the 2AFC task
 %  using maximum likelihood estimation (MLE) for the cumulative distribution function (CDF).
+%  rootFolder is NOT relative, so use fullfile(pwd, rootFolder) if the files are stored locally.
 
 % INITIALISE VARIABLES 
 addpath(genpath('helpers'))
 beep off
 close all
-
-% Folder to analyse within
-rootFolder = "P:\3019009.02\pilot-raw\sub-p06\ses-beh03\beh";
 
 % Get filenames
 files = dir(fullfile(rootFolder,'*.mat'));
