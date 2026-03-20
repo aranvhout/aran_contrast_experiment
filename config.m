@@ -55,6 +55,9 @@ c.g.bgColor = 127;                      % screen background color, middle grey a
 c.g.displayFont = 'Verdana';            % font used for displaying text
 c.g.consoleVerbosity = 1;               % 'verbosity' for PsychToolbox console entries (0=nothing, 1=errors, 2+=warnings, 3+=info)
 
+c.g.ppJsonSuffix = "participant.json";
+c.g.ppTableSuffix = "runs.csv";
+
 % --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---
 m = jsondecode(fileread("monitors.json")).(monitor);
 c.d.monitorName = string(m.name);                       % long name of the monitor
