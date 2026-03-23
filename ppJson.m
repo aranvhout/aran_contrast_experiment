@@ -6,18 +6,6 @@
 classdef ppJson
 methods (Static)
 
-function path = jsonPath(subID)
-    % Get the filepath to the current participant file
-    g = config(true).g;
-
-    % Generate the BIDS-compliant filepath using the BIDSFilehandler class
-    addpath(genpath('helpers'))
-    path = BIDSFilehandler( ...
-        projectName = g.projectName, ...
-        subID = subID ...
-    ).genPath(depth=2, suffix=g.ppJsonSuffix);
-end
-
 function path = tablePath(subID)
     % Get the filepath to the current participant table
     g = config(true).g;
@@ -29,6 +17,8 @@ function path = tablePath(subID)
         subID = subID ...
     ).genPath(depth=2, suffix=g.ppTableSuffix);
 end
+
+function write(table, subID); writetable(table, ppJson.tablePath(subID)); end
 
 % Helper function called by createMRI and createBeh to create the participant file
 function create(subID, func)
@@ -59,20 +49,6 @@ end
 function createMRI(subID); ppJson.create(subID, @setupMriPp); end
 function createBeh(subID); ppJson.create(subID, @setupBehPp); end
 
-function data = read(filename)
-    arguments
-        filename (1,1) string
-    end
-
-    % Ensure file exists
-    if ~isfile(filename); error('File %s does not exist.', filename); end
-
-    % Read it and return
-    fid = fopen(filename,'r');
-    raw = fread(fid, inf, '*char')';
-    fclose(fid);
-    data = jsondecode(raw);
-end
 end
 end
 
@@ -92,55 +68,55 @@ end
 
 
 % SETUP A PARTICIPANT FOR THE MRI STUDY
-function pp = setupMriPp(subID)
+% function pp = setupMriPp(subID)
 
-    % First we define a new random stream for rng
-    % We will use this to generate all the numbers for the session setup
-    s = RandStream('twister', Seed=floor(posixtime(datetime('now'))));
-    pp.parentSeed = s.Seed;
-    pp.subID = subID;
+%     % First we define a new random stream for rng
+%     % We will use this to generate all the numbers for the session setup
+%     s = RandStream('twister', Seed=floor(posixtime(datetime('now'))));
+%     pp.parentSeed = s.Seed;
+%     pp.subID = subID;
 
-    % Now we define the parameters for each session
-    % Starting with the initial behavioral session of 12 practice runs with the task (no thresholds)
-    sessions.beh01.name = "ses-beh01";
-    sessions.beh01.runN = 1;
-    sessions.beh01.protocol = repmat("practice", 1, 12);
-    sessions.beh01.seeds = randi(s, 1e6, 1, length(sessions.beh01.protocol));
+%     % Now we define the parameters for each session
+%     % Starting with the initial behavioral session of 12 practice runs with the task (no thresholds)
+%     sessions.beh01.name = "ses-beh01";
+%     sessions.beh01.runN = 1;
+%     sessions.beh01.protocol = repmat("practice", 1, 12);
+%     sessions.beh01.seeds = randi(s, 1e6, 1, length(sessions.beh01.protocol));
 
-    % 6-8 runs in the retinotopy session, but we generate all 8 runs to be safe
-    sessions.ret01.name = "ses-ret01";
-    sessions.ret01.runN = 1;
-    sessions.ret01.protocol = ["retPolar+", "retPolar-", "retEccentric+", "retPolar+", "retPolar-", "retEccentric-", "retPolar+", "retPolar-"];
-    sessions.ret01.seeds = randi(s, 1e6, 1, length(sessions.ret01.protocol));
+%     % 6-8 runs in the retinotopy session, but we generate all 8 runs to be safe
+%     sessions.ret01.name = "ses-ret01";
+%     sessions.ret01.runN = 1;
+%     sessions.ret01.protocol = ["retPolar+", "retPolar-", "retEccentric+", "retPolar+", "retPolar-", "retEccentric-", "retPolar+", "retPolar-"];
+%     sessions.ret01.seeds = randi(s, 1e6, 1, length(sessions.ret01.protocol));
 
-    % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
-    mriProtocol = ["practice", "functionalLocaliser", "", "", "", "", "", "", "", "", "functionalLocaliser", "", "", "", ""];
+%     % Initialise protocol for MRI sessions with placeholders for main (threshold) runs (12 in total)
+%     mriProtocol = ["practice", "functionalLocaliser", "", "", "", "", "", "", "", "", "functionalLocaliser", "", "", "", ""];
 
-    % Define all mri runs
-    sessions.mri01.name = "ses-mri01";
-    sessions.mri01.runN = 1;
-    sessions.mri01.protocol = mriProtocol;
-    sessions.mri01.seeds = randi(s, 1e6, 1, length(mriProtocol));
+%     % Define all mri runs
+%     sessions.mri01.name = "ses-mri01";
+%     sessions.mri01.runN = 1;
+%     sessions.mri01.protocol = mriProtocol;
+%     sessions.mri01.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
-    sessions.mri02.name = "ses-mri02";
-    sessions.mri02.runN = 1;
-    sessions.mri02.protocol = mriProtocol;
-    sessions.mri02.seeds = randi(s, 1e6, 1, length(mriProtocol));
+%     sessions.mri02.name = "ses-mri02";
+%     sessions.mri02.runN = 1;
+%     sessions.mri02.protocol = mriProtocol;
+%     sessions.mri02.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
-    sessions.mri03.name = "ses-mri03";
-    sessions.mri03.runN = 1;
-    sessions.mri03.protocol = mriProtocol;
-    sessions.mri03.seeds = randi(s, 1e6, 1, length(mriProtocol));
+%     sessions.mri03.name = "ses-mri03";
+%     sessions.mri03.runN = 1;
+%     sessions.mri03.protocol = mriProtocol;
+%     sessions.mri03.seeds = randi(s, 1e6, 1, length(mriProtocol));
 
-    % Generate all 36 runs randomly and populate with them
-    runTypes = genPTConds(36, subID);
-    sessions.mri01.protocol(sessions.mri01.protocol == "") = runTypes(1:12);
-    sessions.mri02.protocol(sessions.mri02.protocol == "") = runTypes(13:24);
-    sessions.mri03.protocol(sessions.mri03.protocol == "") = runTypes(25:36);
+%     % Generate all 36 runs randomly and populate with them
+%     runTypes = genPTConds(36, subID);
+%     sessions.mri01.protocol(sessions.mri01.protocol == "") = runTypes(1:12);
+%     sessions.mri02.protocol(sessions.mri02.protocol == "") = runTypes(13:24);
+%     sessions.mri03.protocol(sessions.mri03.protocol == "") = runTypes(25:36);
 
-    % Add to main pp struct
-    pp.sessions = sessions;
-end
+%     % Add to main pp struct
+%     pp.sessions = sessions;
+% end
 
 function PTConds = genPTConds(nRuns, subID)
     if (nRuns/4) ~= round(nRuns/4); error('Number of main runs in protocol must be divisible by four!'); end
