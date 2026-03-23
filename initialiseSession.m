@@ -38,13 +38,9 @@ try
 %% Setup the session filepath and the participant data struct
 % Read run table
 runTable = participants.read(subID);
-runTable = runTable(runTable.sesID == sesID, :);  % get only the current session
-if height(runTable) == 0; error("No runs found for session " + sesID); end
 
-% The current run number is given by the first row without a bvEstimate (since this is populated at the end of each run)
-runN = find(~runTable.runCompleted, 1);
-
-find(~isnan(runTable(ismember(runTable.runType, ["practice", "narrowThreshold"]), :).bvEstimate), 1, 'last')
+sesIdxs = (runTable.sesID == sesID); nRunsInSession = sum(sesIdxs);
+if nRunsInSession == 0; error("No runs found for session " + sesID); end
 
 
 %% Initialise stimuli that only need to be generated once
@@ -77,50 +73,46 @@ end
 
 
 %% Main while loop
-while runN <= height(runTable)
-runInfo = runTable(runN, :);
+rowIdx = find(sesIdxs & ~runTable.runCompleted, 1);
+while runTable.runCompleted(rowIdx) <= nRunsInSession
+runInfo = runTable(rowIdx, :);
 
 % Update filehandler with current run info
-fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runN, acq=runInfo.runType);
+fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runInfo.runN, acq=runInfo.runType);
 behPath = fileHandler.genPath();  % get the behavioural data filepath for this run
 
 % Print type of run before it begins and eyetracking message if needed
-fprintf("\nStarting run %d (%s)\n", runN, runInfo.runType);
+fprintf("\nStarting run %d (%s)\n", runInfo.runN, runInfo.runType);
 if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
 
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
-    if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold"])
-        % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
-        % Note that this setup means we have to already have a bvEstimate for each run type
-        % This is why we include an initial practice run
-        prevRunNOfThisType = find( ...
-            (ismember(runTable.runType, ["practice", runInfo.runType]) ...
-            & ~isnan(runTable.bvEstimate) ...
-            ), ...
-        1, 'last');
-        currBvEstimate = runTable.bvEstimate(prevRunNOfThisType);
-        
-        % Compute the performance threshold in degrees
-        runInfo.threshDeg = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate);
-    end
+    % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
+    % Note that this setup means we have to already have a bvEstimate for each run type
+    % This is why we include an initial practice run
+    vals = runTable.bvEstimate(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate));
+    if ~isempty(vals); currBvEstimate = vals(end); else; currBvEstimate = NaN; end
+    
+    % Compute the performance threshold in degrees
+    runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate);
     
     % Run the match task. Will output the beh variance of the participants
-    newBvEstimate = runMatch(configs, stimuli, eyetracker, fileHandler, runInfo);
+    newBvEstimate = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
      
     % Immediately increment the run count and new behavioral variance to file
-    runTable.bvEstimate(runN) = updateBehVariance(currBvEstimate, newBvEstimate, thresh.bvAlpha);
-    runTable.runCompleted(runN) = true;
+    % Update the behavioral variance estimate
+    if isnan(currBvEstimate); runTable.bvEstimate(rowIdx) = newBvEstimate;
+    else; runTable.bvEstimate(rowIdx) = updateBehVariance(currBvEstimate, newBvEstimate, thresh.bvAlpha); end
+    runTable.runCompleted(rowIdx) = true;
     participants.write(runTable, subID);  % immediately write the table in case of crashes
-    runN = runN + 1;  % increment run number manually
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
         % Call the feedback function with appropriate paths for this session
         paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), ["threshold", "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
-        offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runN, d.windowID, g.usePointsAsFeedback);
+        offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runInfo.runN, d.windowID, g.usePointsAsFeedback);
 
         Screen('DrawTexture', d.windowID, offscreenWin);
         Screen('Flip', d.windowID);
@@ -178,7 +170,7 @@ else
     end
 
     % Increment run counts to file each time a run is completed (for NON match runs)
-    runTable.runCompleted(runN) = true; runN = runN + 1;
+    runTable.runCompleted(rowIdx) = true;
     participants.write(runTable, subID);
 
 end % end of run type handling
@@ -187,7 +179,7 @@ end % end of run type handling
 %% Get YES/NO response screen if in scanner
 if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
 
-
+rowIdx = rowIdx + 1;
 end  % end while
 
 %% Catch errors and gracefully quit

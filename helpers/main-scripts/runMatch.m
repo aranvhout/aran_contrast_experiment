@@ -85,10 +85,9 @@ tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and 
 tInfo.pointAwarded = zeros(nT, 1);                  % whether a point was awarded for each trial
 tInfo.nPoints = zeros(nT, 1);                       % points awarded based on performance
 
-% Define the response bar hourglass
-if (g.showResponseWedge) && ~isPractice
-    [stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold*2, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
-end
+% Define the hourglass and response bar hourglass stimuli
+[hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+[stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold*2, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
 
 
 %% Display initial experiment screen
@@ -100,7 +99,6 @@ if g.showIntroScreen
     if ~isPractice
         % If in main trials, prepare hourglass screen textures and initial wait
         % Prepare hourglass screen textures and flip
-        [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
         Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
     end
@@ -157,7 +155,6 @@ tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
 
 %% Start trial
 for tIdx = 1 : nT
-	disp("Starting trial...")
     % Get reference to current trial info, for easy accessing during this loop iteration
     tr = tInfo(tIdx, :);
     
@@ -200,7 +197,6 @@ for tIdx = 1 : nT
             Screen('Flip', windowID, absStimFrametimes(frameIdx) - (0.5/d.framerate)); % Flip half way into the frame to prevent errors
         end
     end
-    Screen('Close', stimTextures); % Close stimulus texture to clear up RAM
     
     
     %% Fixation
@@ -210,6 +206,9 @@ for tIdx = 1 : nT
     % We use our final absolute stim frametime as offset because this includes the predicted OFFSET time        
     stimOffsetTime = Screen('Flip', windowID, absStimFrametimes(end));
     eyetracker.sendMessage('STIMULUS-END', tIdx);
+
+    % Close stimulus textures to clear up RAM
+    Screen('Close', stimTextures);
 
     % Compute actual stimulus length and stimulus errors
     tInfo.stimOnsetError(tIdx) = stimOnsetTime - tr.trialOnset;

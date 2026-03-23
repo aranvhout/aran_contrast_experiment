@@ -172,6 +172,8 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.t.durResp = 2;                    % see above
     c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
+    c.t.introStimWaitTime = 0.5;        % see above
+    c.g.nTrialsInRunMatch = 3; 
 end
 
 % Handle specific key overrides for DCCN laptop
