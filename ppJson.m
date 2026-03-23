@@ -32,11 +32,11 @@ end
 
 % Helper function called by createMRI and createBeh to create the participant file
 function create(subID, func)
-    jsonPath = ppJson.jsonPath(subID); tablePath = ppJson.tablePath(subID);
+    tablePath = ppJson.tablePath(subID);
 
     % If files already exist, give prompt to either update or overwrite
-    if (isfile(jsonPath) || isfile(tablePath))
-        fprintf("Participant files already exist. Overwrite? Y/N [N]:\n");
+    if isfile(tablePath)
+        fprintf("Participant table already exists. Overwrite? Y/N [N]:\n");
         str = input('', 's');
         if isempty(str) || ~ismember(upper(str), 'Y')
             disp('Aborting participant file creation.');
@@ -45,8 +45,12 @@ function create(subID, func)
     end
 
     % Set up the file and write it
-    [ppStruct, ppTable] = func(subID);
-    ppJson.write(jsonPath, ppStruct); %ppStruct = ppJson.read(path); ppJson.write(path, ppStruct);
+    ppTable = func(subID);
+
+    % Create folder if it exists
+    [folder, ~, ~] = fileparts(tablePath);
+    if ~isempty(folder) && ~exist(folder, 'dir'); mkdir(folder); end
+
     writetable(ppTable, tablePath);
     disp("Participant file created successfully.");
 end
@@ -69,39 +73,16 @@ function data = read(filename)
     fclose(fid);
     data = jsondecode(raw);
 end
-
-function write(filename, ppStruct)
-    arguments
-        filename (1,1) string
-        ppStruct (1,1) struct
-    end
-
-    % Create folder if not exist
-    [folder, ~, ~] = fileparts(filename);
-    if ~isempty(folder) && ~exist(folder, 'dir'); mkdir(folder); end
-
-    % Write to file
-    jsonText = jsonencode(ppStruct);
-    jsonText = regexprep(jsonText, '"([^"]+)":', sprintf('\r"%s":\t', '$1'));
-    jsonText = [jsonText(1:end-1) sprintf('\r') jsonText(end)];
-
-    fid = fopen(filename, 'w');
-    fwrite(fid, jsonText, 'char');
-    fclose(fid);
-end
-
 end
 end
 
 
-%%% --- HELPER FUNCTIONS --- %%%
+%%% --- HELPER FUNCTIONS ---
 % SETUP A PARTICIPANT FOR THE BEHAVIORAL STUDY
-function [pp, T] = setupBehPp(subID)
+function T = setupBehPp(subID)
     % First we define a new random stream for rng
     % We will use this to generate all the numbers for the session setup
     s = RandStream('twister', Seed=floor(posixtime(datetime('now'))));
-    pp.parentSeed = s.Seed;
-    pp.subID = subID;
 
     % We're now going to populate a sessions table from the template
     T = readtable('files/templates/runTableTemplate.csv', TextType='string');
