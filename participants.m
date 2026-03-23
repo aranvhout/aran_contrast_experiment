@@ -1,9 +1,9 @@
 % CLASS CONTAINING FUNCTIONS RELATED TO THE PARTICIPANT .JSON FILE. 
-% USE ppJson.createMRI(subID) or ppJson.createBeh(SubN) TO CREATE A NEW FILE FOR A PARTICIPANT.
+% USE participants.createMRI(subID) or participants.createBeh(SubN) TO CREATE A NEW FILE FOR A PARTICIPANT.
 % Relies on config file and BIDSFilehandler class.
-% USE ppJson.genThresholds(subID, sesID) to generate the points thresholds from a session of behavioral data.
+% USE participants.genThresholds(subID, sesID) to generate the points thresholds from a session of behavioral data.
 
-classdef ppJson
+classdef participants
 methods (Static)
 
 function path = tablePath(subID)
@@ -18,11 +18,11 @@ function path = tablePath(subID)
     ).genPath(depth=2, suffix=g.ppTableSuffix);
 end
 
-function write(table, subID); writetable(table, ppJson.tablePath(subID)); end
+function write(table, subID); writetable(table, participants.tablePath(subID)); end
 
 % Helper function called by createMRI and createBeh to create the participant file
 function create(subID, func)
-    tablePath = ppJson.tablePath(subID);
+    tablePath = participants.tablePath(subID);
 
     % If files already exist, give prompt to either update or overwrite
     if isfile(tablePath)
@@ -46,8 +46,8 @@ function create(subID, func)
 end
 
 % Wrappers to create MRI and behavioral participant files
-function createMRI(subID); ppJson.create(subID, @setupMriPp); end
-function createBeh(subID); ppJson.create(subID, @setupBehPp); end
+function createMRI(subID); participants.create(subID, @setupMriPp); end
+function createBeh(subID); participants.create(subID, @setupBehPp); end
 
 end
 end

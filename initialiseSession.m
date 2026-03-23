@@ -43,6 +43,8 @@ fileHandler = BIDSFilehandler( ...
 );
 
 % Read pp data into memory, or else define as struct
+
+
 participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
 if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.createBeh(subID) or ppJson.createMRI(subID) before initialising session.'); end
 pp = ppJson.read(participantPath);  % ensure it can be read
