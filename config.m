@@ -85,19 +85,10 @@ c.d.windowRect = [];                   % window rectangle of the experimental di
 
 
 % --- THRESHOLD VARIABLES ---
-% We define a narrow threshold and a wide threshold struct, containing the threshold performance probabilities and the prior parameters
-c.thresh.sigmaMod = 6;  % what to multiply the sigma of the pilot participants by (should be very liberal with this)
-c.thresh.x = linspace(0, 30, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
-
 % General parameters for thethresholding
-c.thresh.alpha = 0.3;  % alpha value determining the 'forgetting' rate / learning rate
-c.thresh.narrow.runType = "narrowThreshold";
-c.thresh.narrow.nPoints = 30;               % points earned per correct answer
-c.thresh.narrow.threshold = 0.70;        % performance, (0-1)
-
-c.thresh.wide.runType = "wideThreshold";
-c.thresh.wide.nPoints = 15;                 % points earned per correct answer
-c.thresh.wide.threshold = 0.90;          % performance, (0-1)
+c.thresh.bvAlpha = 0.15;  % alpha value determining the 'forgetting' rate / learning rate of the behavioral variance on each trial
+c.thresh.narrowThreshold.targetPerformance = 0.75;        % target performance, (0-1)
+c.thresh.wideThreshold.targetPerformance = 0.95;          % target performance, (0-1)
 
 
 % --- TIMING VARIABLES ---

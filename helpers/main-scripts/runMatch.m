@@ -1,15 +1,14 @@
-function currBehVariance = runMatch(configs, stim, eyetracker, fileHandler, currThresh, seed)
+function currBehVariance = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
-    currThresh;                                             % Object containing information about current threshold
-    seed double;                                            % Random seed for this run
+    runInfo table;                                         % Struct of run information
 end
 
 %% Set up parameters
-if ~isnan(seed); rng(seed); end  % set the random seed for this run
+if ~isnan(runInfo.seed); rng(runInfo.seed); end  % set the random seed for this run
 [g, d, t, s, pix, k, thresh] = configs{:}; % Unpack parameters
 
 % Generate the filenames for each structure that will be saved and ensure none exist
@@ -28,7 +27,8 @@ end
 
 % Get the performance threshold
 % Take beh variance from ppJson
-performanceThreshold = currThresh.bound
+performanceThreshold = runInfo.threshDeg;
+isPractice = isnan(performanceThreshold);
 
 % Get other variables
 windowID = d.windowID;  % Get the window ID from the parameters
@@ -65,7 +65,7 @@ tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
 tInfo.subID = repmat(fileHandler.subID, nT, 1);       % Subject number
 
 tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
-tInfo.runType = repmat(currThresh.runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
+tInfo.runType = repmat(runInfo.runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
@@ -86,7 +86,7 @@ tInfo.pointAwarded = zeros(nT, 1);                  % whether a point was awarde
 tInfo.nPoints = zeros(nT, 1);                       % points awarded based on performance
 
 % Define the response bar hourglass
-if g.showResponseWedge
+if (g.showResponseWedge) && ~isPractice
     [stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold*2, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
 end
 
@@ -97,21 +97,15 @@ if g.showIntroScreen
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
 
-    % If in main trials, prepare hourglass screen textures and initial wait
-    % Prepare hourglass screen textures and flip
-    [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
-    Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-    Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
-
-    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
-
-    % Show points text above stimulus if using points as feedback 
-    if g.usePointsAsFeedback
-        textY = hgBb(2);
-        msg = sprintf('You will earn\n%d points\nper correct answer', currThresh.nPoints);
-        DrawFormattedText(windowID, msg, 'center', textY, 0);
+    if ~isPractice
+        % If in main trials, prepare hourglass screen textures and initial wait
+        % Prepare hourglass screen textures and flip
+        [hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
+        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
     end
 
+    Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
 
     % Wait for initial introStimWaitTIme 
@@ -132,7 +126,6 @@ if g.showIntroScreen
     DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
 
     Screen('Flip', windowID);
-
     
     % Handle second wait until trigger
     keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
@@ -240,7 +233,7 @@ for tIdx = 1 : nT
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
 
         % Draw hourglass
-        if g.showResponseWedge; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast*1.5); end
+        if (g.showResponseWedge) && ~isPractice; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast*1.5); end
 
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
@@ -259,7 +252,6 @@ for tIdx = 1 : nT
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
     tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold);  % point awarded if error is less than performance threshold
-    tInfo.nPoints(tIdx) = tInfo.pointAwarded(tIdx) * currThresh.nPoints;
 end
 
 

@@ -18,6 +18,8 @@ function path = tablePath(subID)
     ).genPath(depth=2, suffix=g.ppTableSuffix);
 end
 
+% Read / write functions
+function table = read(subID); table = readtable(participants.tablePath(subID), TextType='string'); end
 function write(table, subID); writetable(table, participants.tablePath(subID)); end
 
 % Helper function called by createMRI and createBeh to create the participant file
@@ -64,6 +66,9 @@ function T = setupBehPp(subID)
     T = readtable('files/templates/runTableTemplate.csv', TextType='string');
     T.seed = randi(s, 1e6, 1, height(T))';  % Fill in the seeds
     T.runType(2:end) = genPTConds(48, subID);
+
+    % Finally, we get the target performance for each run using the config values for each runtype
+    T.targetPerformance(2:end) = arrayfun(@(x) config(true).thresh.(x).targetPerformance, T.runType(2:end));
 end
 
 
