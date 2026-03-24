@@ -92,21 +92,30 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
     % Note that this setup means we have to already have a bvEstimate for each run type
     % This is why we include an initial practice run
-    vals = runTable.bvEstimate(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate));
-    if ~isempty(vals); currBvEstimate = vals(end); else; currBvEstimate = NaN; end
+    prevLegalRun = find(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate), 1, 'last');
+    if ~isempty(prevLegalRun)
+        prevBvEstimate = runTable.bvEstimate(prevLegalRun);
+        prevBiasEstimate = runTable.biasEstimate(prevLegalRun);
+
+        % Compute performance threshold in degrees
+        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, prevBvEstimate);
+    end
     
-    % Compute the performance threshold in degrees
-    runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate);
-    
-    % Run the match task. Will output the beh variance of the participants
-    newBvEstimate = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
+    % Run the match task. Will output the beh variance and mean of the participants on that run
+    [newBvEstimate, newBiasEstimate] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
      
-    % Immediately increment the run count and new behavioral variance to file
     % Update the behavioral variance estimate
-    if isnan(currBvEstimate); runTable.bvEstimate(rowIdx) = newBvEstimate;
-    else; runTable.bvEstimate(rowIdx) = updateBehVariance(currBvEstimate, newBvEstimate, thresh.bvAlpha); end
+    if ~isempty(prevLegalRun)
+        runTable.bvEstimate(rowIdx) = updateAlpha(prevBvEstimate, newBvEstimate, thresh.bvAlpha);
+        runTable.biasEstimate(rowIdx) = updateAlpha(prevBiasEstimate, newBiasEstimate, thresh.biasAlpha);
+    else % for first run
+        runTable.bvEstimate(rowIdx) = newBvEstimate;
+        runTable.biasEstimate(rowIdx) = updateAlpha(0, newBiasEstimate, thresh.biasAlpha);  % use a prior bias of 0!
+    end
+    
+    % Mark run as completed and update the run table with all the information
     runTable.runCompleted(rowIdx) = true;
-    participants.write(runTable, subID);  % immediately write the table in case of crashes
+    participants.write(runTable, subID);  % immediately write to the table in case of crashes in the feedback stage
 
     % Show feedback and allow next input
     if g.showFeedbackScreen

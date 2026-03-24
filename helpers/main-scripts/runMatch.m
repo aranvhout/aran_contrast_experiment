@@ -1,4 +1,4 @@
-function currBehVariance = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
+function [currBehVariance, currBias] = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
@@ -293,6 +293,7 @@ disp(errors);
 %% Update ppJson with the new weighted behavioral variance measure for this threshold
 % Alpha should be a parameter of the experiment
 currBehVariance = std(tInfo.behavioralError, 'omitnan');
+currBias = mean(tInfo.behavioralError, 'omitnan');
 
 
 %% Save data
