@@ -96,7 +96,6 @@ c.t.durTrial = NaN;                     % duration of the trial (s, automated)
 c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDEN OUT OF SCANNER)
 c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
 
-c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
@@ -104,6 +103,10 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
+c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
+c.t.durTrialFeedback = 1.5;               % duration of trial-by-trial feedback - must be shorter than ITI (s)
+c.t.onsetFeedbackDim = -0.75;              % onset of feedback bar dimming (s wrt response offset)
+
 c.t.introStimWaitTime = 0;              % amount of time before participants can start each run after showing reward level (OVERRIDEN OUT OF SCANNER)
 c.t.feedbackScreenWaitTime = 2;         % amount of time before participants can skip the feedback screen
 
@@ -170,10 +173,11 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.t.durPreFix = 1;                  % see above
     c.t.durDelay = 0.5;                 % see above
     c.t.durResp = 2;                    % see above
-    c.t.durITI = 0.5;                   % see above
+    % c.t.durITI = 0.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
     c.t.introStimWaitTime = 0.5;        % see above
-    c.g.nTrialsInRunMatch = 3; 
+
+    c.g.nTrialsInRunMatch = 5; 
 end
 
 % Handle specific key overrides for DCCN laptop

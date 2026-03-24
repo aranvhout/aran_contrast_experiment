@@ -52,7 +52,7 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 % Response bar
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, lineContrast);
-[~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [0, 1, 0]);
+[~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [1, 1, 1]);  % fully white so we can modulate with modulatecolor when drawing
 
 
 %% Iterate through remaining runs in the session and begin

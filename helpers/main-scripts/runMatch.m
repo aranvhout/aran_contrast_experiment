@@ -86,8 +86,8 @@ tInfo.pointAwarded = zeros(nT, 1);                  % whether a point was awarde
 tInfo.nPoints = zeros(nT, 1);                       % points awarded based on performance
 
 % Define the hourglass and response bar hourglass stimuli
-[hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold*2, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
-[stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold*2, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
+[hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
+[stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
 
 
 %% Display initial experiment screen
@@ -150,7 +150,9 @@ tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:nT) - 1)*t.durTrial)';
 
 tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
-tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;
+tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;  % onsetRespDim is negative, we subtract from the end
+tInfo.trialFeedbackOffset = tInfo.responseOffset + t.durTrialFeedback;
+tInfo.trialFeedbackDimOnset = tInfo.trialFeedbackOffset + t.onsetFeedbackDim;
 
 
 %% Start trial
@@ -251,6 +253,31 @@ for tIdx = 1 : nT
     % Also calculate the behavioural error to use for feedback
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
     tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold);  % point awarded if error is less than performance threshold
+
+
+    %% Handle trial-by-trial feedback
+    % We show another response bar at the true angle of the stimulus
+    if runInfo.giveTrialFeedback
+        % Feedback is red if a point wasn't awarded, otherwise green (always green on practice trials)
+        if ~isPractice && ~tInfo.pointAwarded(tIdx); feedbackCol = [250 50 50]; else; feedbackCol = [50 250 50]; end
+
+        
+        while Screen('Flip', windowID) < tr.trialFeedbackOffset
+            % Calculate contrast
+            contrast = max(0, 1 - max(0, (GetSecs - tr.trialFeedbackDimOnset)) / (tr.trialFeedbackOffset - tr.trialFeedbackDimOnset));
+
+            Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+            if (g.showResponseWedge) && ~isPractice; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast); end
+            Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast*1.5);
+            Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tInfo.stimOrientation(tIdx), [], [], [feedbackCol contrast*255]);
+        end
+
+
+        % Wait for feedback offset, then just show fixation
+        while GetSecs < tr.trialFeedbackOffset; end
+        Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+        Screen('Flip', windowID);
+    end
 end
 
 
