@@ -111,7 +111,7 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     % Show feedback and allow next input
     if g.showFeedbackScreen
         % Call the feedback function with appropriate paths for this session
-        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), ["threshold", "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
+        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [runInfo.runType, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
         offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runInfo.runN, d.windowID, g.usePointsAsFeedback);
 
         Screen('DrawTexture', d.windowID, offscreenWin);

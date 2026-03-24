@@ -262,7 +262,7 @@ for tIdx = 1 : nT
         if ~isPractice && ~tInfo.pointAwarded(tIdx); feedbackCol = [250 50 50]; else; feedbackCol = [50 250 50]; end
 
         
-        while Screen('Flip', windowID) < tr.trialFeedbackOffset
+        while tPreviousFlip < tr.trialFeedbackOffset
             % Calculate contrast
             contrast = max(0, 1 - max(0, (GetSecs - tr.trialFeedbackDimOnset)) / (tr.trialFeedbackOffset - tr.trialFeedbackDimOnset));
 
@@ -270,6 +270,7 @@ for tIdx = 1 : nT
             if (g.showResponseWedge) && ~isPractice; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast); end
             Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast*1.5);
             Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tInfo.stimOrientation(tIdx), [], [], [feedbackCol contrast*255]);
+            tPreviousFlip = Screen('Flip', windowID);
         end
 
 
