@@ -131,7 +131,7 @@ tr.behavioralError = circOriDistance(tr.stimOrientation, tr.respOrientation);
 %% Show feedback immediately using green overlay
 
 Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, tr.respOrientation);
-Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation);
+Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation, [], [], [s.corrFeedbackColor]);
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 Screen('Flip', windowID);
 
@@ -141,7 +141,7 @@ continuePractice = true;
 % Small wait in case they were still trying to respond
 WaitSecs(0.5);
 Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, tr.respOrientation);
-Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation);
+Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.stimOrientation, [], [], [s.corrFeedbackColor]);
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 DrawFormattedText(windowID, 'Press "c" to begin the main task\nResponse key to keep practicing', 'center', feedbackY, 0);
 Screen('Flip', windowID);

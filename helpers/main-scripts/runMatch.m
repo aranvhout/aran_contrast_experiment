@@ -259,7 +259,7 @@ for tIdx = 1 : nT
     % We show another response bar at the true angle of the stimulus
     if runInfo.giveTrialFeedback
         % Feedback is red if a point wasn't awarded, otherwise green (always green on practice trials)
-        if ~isPractice && ~tInfo.pointAwarded(tIdx); feedbackCol = [250 50 50]; else; feedbackCol = [50 250 50]; end
+        if ~isPractice && ~tInfo.pointAwarded(tIdx); feedbackCol = s.incorrFeedbackColor; else; feedbackCol = s.corrFeedbackColor; end
 
         
         while tPreviousFlip < tr.trialFeedbackOffset

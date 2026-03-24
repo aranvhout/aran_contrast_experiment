@@ -140,6 +140,10 @@ c.s.respLineRadius = 1.4;               % radius (not length) of response line (
 c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
 
+% Feedback line colors
+c.s.corrFeedbackColor = [75 225 75];      % color of the feedback line for correct responses
+c.s.incorrFeedbackColor = [225 75 75];    % color of the feedback line for incorrect responses
+
 % --- KEYCODE VARIABLES ---
 c.k.left = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
 c.k.right = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
