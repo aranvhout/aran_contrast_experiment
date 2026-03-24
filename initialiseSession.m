@@ -36,16 +36,11 @@ keyhandler = KeyHandler(k.quit);
 % Once the screen has been made, keep everything within a try loop and graceful quit on error
 try
 %% Setup the session filepath and the participant data struct
-fileHandler = BIDSFilehandler( ...
-    projectName = g.projectName, ...
-    subID = subID, ...
-    sesID = sesID ...
-);
+% Read run table
+runTable = participants.read(subID);
 
-% Read pp data into memory, or else define as struct
-participantPath = fileHandler.genPath(depth=2, suffix="participant.json");
-if ~isfile(participantPath); error('Participant file does not exist. Create with ppJson.createBeh(subID) or ppJson.createMRI(subID) before initialising session.'); end
-pp = ppJson.read(participantPath);  % ensure it can be read
+sesIdxs = (runTable.sesID == sesID); nRunsInSession = sum(sesIdxs);
+if nRunsInSession == 0; error("No runs found for session " + sesID); end
 
 
 %% Initialise stimuli that only need to be generated once
@@ -57,15 +52,17 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 % Response bar
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, lineContrast);
-[~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [0, 1, 0]);
+[~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [1, 1, 1]);  % fully white so we can modulate with modulatecolor when drawing
 
 
 %% Iterate through remaining runs in the session and begin
-configs = {g, d, t, s, pix, k, thresh};  % repack for passing to other functions (needs to be done AFTER creating window)
 % TODO check this works for everything that isn't run match!
+configs = {g, d, t, s, pix, k, thresh};  % repack for passing to other functions (needs to be done AFTER creating window)
 
 
 %% Handle practice trials
+% TODO update the format of these to match the main task better
+% Should be easier once you have a main task variant with trial-by-trial feedback
 if showPractice
     showIntro = true;
     while true
@@ -76,47 +73,58 @@ end
 
 
 %% Main while loop
-while pp.sessions.(sesID).runN <= length(pp.sessions.(sesID).protocol)
-
-% Extract info for this run
-runN = pp.sessions.(sesID).runN; 
-seed = pp.sessions.(sesID).seeds(runN);  % get the seed for this run
-runType = string(pp.sessions.(sesID).protocol(runN));  % get the type of run to be performed
+rowIdx = find(sesIdxs & ~runTable.runCompleted, 1);
+while runTable.runCompleted(rowIdx) <= nRunsInSession
+runInfo = runTable(rowIdx, :);
 
 % Update filehandler with current run info
-fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runN, acq=runType);
+fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runInfo.runN, acq=runInfo.runType);
 behPath = fileHandler.genPath();  % get the behavioural data filepath for this run
 
 % Print type of run before it begins and eyetracking message if needed
-fprintf("\nStarting run %d (%s)\n", runN, runType);
+fprintf("\nStarting run %d (%s)\n", runInfo.runN, runInfo.runType);
 if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
 
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
-if ismember(runType, ["narrowThreshold", "wideThreshold"])    
-    % Run match task
-    if runType == "narrowThreshold"; currThresh = thresh.narrow;
-    else; currThresh = thresh.wide; end
-	
-	currThresh.bound = calcPerformanceThreshold(currThresh.threshold, pp.behVariance.(runType));
-	fprintf('Performance threshold: %f\n', currThresh.bound);
-	
-    currBehVariance = runMatch(configs, stimuli, eyetracker, fileHandler, currThresh, seed);  % pass in behVariance from the ppJson file...
-     
-    % Immediately increment the run count and new behavioral variance to file
-    if ~g.skipRunIncrement
-        % Update the beh variance
-        pp.behVariance.(runType) = updateBehVariance(pp.behVariance.(runType), currBehVariance, thresh.alpha);
-        pp.sessions.(sesID).runN = runN + 1;
-        ppJson.write(participantPath, pp);
+if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
+    % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
+    % Note that this setup means we have to already have a bvEstimate for each run type
+    % This is why we include an initial practice run
+    prevLegalRun = find(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate), 1, 'last');
+    if ~isempty(prevLegalRun)
+        prevBvEstimate = runTable.bvEstimate(prevLegalRun);
+        prevBiasEstimate = runTable.biasEstimate(prevLegalRun);
+
+        % Compute performance threshold in degrees
+        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, prevBvEstimate, prevBiasEstimate);
+        fprintf("Performance threshold: %.2f deg\n", runTable.threshDeg(rowIdx));
     end
+    
+    % Run the match task. Will output the beh variance and mean of the participants on that run
+    [newBvEstimate, newBiasEstimate] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
+    fprintf("BV estimate: %.2f\n", newBvEstimate);
+    fprintf("Bias estimate: %.2f\n", newBiasEstimate);
+     
+    % Update the behavioral variance estimate
+    if ~isempty(prevLegalRun)
+        runTable.bvEstimate(rowIdx) = updateAlpha(prevBvEstimate, newBvEstimate, thresh.bvAlpha);
+        runTable.biasEstimate(rowIdx) = updateAlpha(prevBiasEstimate, newBiasEstimate, thresh.biasAlpha);
+    else % for first run
+        runTable.bvEstimate(rowIdx) = newBvEstimate;
+        runTable.biasEstimate(rowIdx) = updateAlpha(0, newBiasEstimate, thresh.biasAlpha);  % use a prior bias of 0!
+    end
+    
+    % Mark run as completed and update the run table with all the information
+    runTable.runCompleted(rowIdx) = true;
+    participants.write(runTable, subID);  % immediately write to the table in case of crashes in the feedback stage
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
         % Call the feedback function with appropriate paths for this session
-        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), ["threshold", "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
-        offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runN, d.windowID, g.usePointsAsFeedback);
+        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [runInfo.runType, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
+        offscreenWin = generateFeedbackPTB(d.screenDimPx, paths, runInfo.runN, d.windowID, g.usePointsAsFeedback);
 
         Screen('DrawTexture', d.windowID, offscreenWin);
         Screen('Flip', d.windowID);
@@ -140,48 +148,50 @@ if ismember(runType, ["narrowThreshold", "wideThreshold"])
 
 % Now handle all other types of run, which don't have the feedback
 else
-% Handle Functional_localiser runs
-if runType == "functionalLocaliser"
-    runFunctionalLocaliser( ...
-        stimuli = stimuli, ...
-        windowID = d.windowID, ...
-        pixelsPerDegree = d.pixPerDeg, ...
-        responseKey = k.right, ...
-        quit = k.quit, ...
-        trigger = k.trigger, ...
-        blockLength = g.funcLocBlockLength, ...
-        nOnBlocks = g.funcLocNOnBlocks, ...
-        savePath = behPath, ...
-        seed = seed ...
-    );
+    % Handle Functional_localiser runs
+    if runInfo.runType == "functionalLocaliser"
+        runFunctionalLocaliser( ...
+            stimuli = stimuli, ...
+            windowID = d.windowID, ...
+            pixelsPerDegree = d.pixPerDeg, ...
+            responseKey = k.right, ...
+            quit = k.quit, ...
+            trigger = k.trigger, ...
+            blockLength = g.funcLocBlockLength, ...
+            nOnBlocks = g.funcLocNOnBlocks, ...
+            savePath = behPath, ...
+            seed = runInfo.seed ...
+        );
 
-% Handle retinotopy runs
-elseif ismember(runType, ["retPolar+", "retPolar-", "retEccentric+", "retEccentric-"])
-    % Extract stimulus and direction from runType string
-    t = regexp(runType,'ret(Polar|Eccentric)([+-])','tokens','once'); retStim = t{1}; retDir  = t{2};
+    % Handle retinotopy runs
+    elseif ismember(runInfo.runType, ["retPolar+", "retPolar-", "retEccentric+", "retEccentric-"])
+        % Extract stimulus and direction from runType string
+        t = regexp(runInfo.runType,'ret(Polar|Eccentric)([+-])','tokens','once'); retStim = t{1}; retDir  = t{2};
 
-    runRetinotopy( ...
-        stim = retStim, ...
-        dir = retDir, ...
-        d = d, ...
-        k = k, ...
-        fixStim = stimuli.fix, ...
-        ret = ret, ...
-        filepath = behPath, ...
-        bgColor = g.bgColor, ...
-        seed = seed ...
-    );
-end
+        runRetinotopy( ...
+            stim = retStim, ...
+            dir = retDir, ...
+            d = d, ...
+            k = k, ...
+            fixStim = stimuli.fix, ...
+            ret = ret, ...
+            filepath = behPath, ...
+            bgColor = g.bgColor, ...
+            seed = runInfo.seed ...
+        );
+    end
 
-% Increment run counts to file each time a run is completed
-if ~g.skipRunIncrement; pp.sessions.(sesID).runN = runN + 1; ppJson.write(participantPath, pp); end
+    % Increment run counts to file each time a run is completed (for NON match runs)
+    runTable.runCompleted(rowIdx) = true;
+    participants.write(runTable, subID);
+
 end % end of run type handling
 
 
 %% Get YES/NO response screen if in scanner
 if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
 
-
+rowIdx = rowIdx + 1;
 end  % end while
 
 %% Catch errors and gracefully quit

@@ -55,6 +55,9 @@ c.g.bgColor = 127;                      % screen background color, middle grey a
 c.g.displayFont = 'Verdana';            % font used for displaying text
 c.g.consoleVerbosity = 1;               % 'verbosity' for PsychToolbox console entries (0=nothing, 1=errors, 2+=warnings, 3+=info)
 
+c.g.ppJsonSuffix = "participant.json";
+c.g.ppTableSuffix = "runs.csv";
+
 % --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---
 m = jsondecode(fileread("monitors.json")).(monitor);
 c.d.monitorName = string(m.name);                       % long name of the monitor
@@ -82,19 +85,11 @@ c.d.windowRect = [];                   % window rectangle of the experimental di
 
 
 % --- THRESHOLD VARIABLES ---
-% We define a narrow threshold and a wide threshold struct, containing the threshold performance probabilities and the prior parameters
-c.thresh.sigmaMod = 6;  % what to multiply the sigma of the pilot participants by (should be very liberal with this)
-c.thresh.x = linspace(0, 30, 100);  % define our range as from 0 to 20 degrees with 100 points, for now
-
 % General parameters for thethresholding
-c.thresh.alpha = 0.3;  % alpha value determining the 'forgetting' rate / learning rate
-c.thresh.narrow.runType = "narrowThreshold";
-c.thresh.narrow.nPoints = 30;               % points earned per correct answer
-c.thresh.narrow.threshold = 0.70;        % performance, (0-1)
-
-c.thresh.wide.runType = "wideThreshold";
-c.thresh.wide.nPoints = 15;                 % points earned per correct answer
-c.thresh.wide.threshold = 0.90;          % performance, (0-1)
+c.thresh.bvAlpha = 0.15;  % alpha value determining the 'forgetting' rate / learning rate of the behavioral variance on each trial
+c.thresh.biasAlpha = 0.05;  % alpha value determining the 'forgetting' rate / learning rate of the bias on each trial
+c.thresh.narrowThreshold.targetPerformance = 0.75;        % target performance, (0-1)
+c.thresh.wideThreshold.targetPerformance = 0.95;          % target performance, (0-1)
 
 
 % --- TIMING VARIABLES ---
@@ -102,7 +97,6 @@ c.t.durTrial = NaN;                     % duration of the trial (s, automated)
 c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDEN OUT OF SCANNER)
 c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
 
-c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
 c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
@@ -110,6 +104,10 @@ c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentatio
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
+c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
+c.t.durTrialFeedback = 1.5;               % duration of trial-by-trial feedback - must be shorter than ITI (s)
+c.t.onsetFeedbackDim = -0.75;              % onset of feedback bar dimming (s wrt response offset)
+
 c.t.introStimWaitTime = 0;              % amount of time before participants can start each run after showing reward level (OVERRIDEN OUT OF SCANNER)
 c.t.feedbackScreenWaitTime = 2;         % amount of time before participants can skip the feedback screen
 
@@ -142,6 +140,10 @@ c.s.respContrast = 0.4;                 % contrast (0-1) *LG
 c.s.respLineRadius = 1.4;               % radius (not length) of response line (dva) *LG
 c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
 c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
+
+% Feedback line colors
+c.s.corrFeedbackColor = [75 225 75];      % color of the feedback line for correct responses
+c.s.incorrFeedbackColor = [225 75 75];    % color of the feedback line for incorrect responses
 
 % --- KEYCODE VARIABLES ---
 c.k.left = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
@@ -176,8 +178,11 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.t.durPreFix = 1;                  % see above
     c.t.durDelay = 0.5;                 % see above
     c.t.durResp = 2;                    % see above
-    c.t.durITI = 0.5;                   % see above
+    c.t.durITI = 1.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
+    c.t.introStimWaitTime = 0.5;        % see above
+
+    c.g.nTrialsInRunMatch = 5; 
 end
 
 % Handle specific key overrides for DCCN laptop
