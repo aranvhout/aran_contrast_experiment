@@ -98,11 +98,14 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
         prevBiasEstimate = runTable.biasEstimate(prevLegalRun);
 
         % Compute performance threshold in degrees
-        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, prevBvEstimate);
+        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, prevBvEstimate, prevBiasEstimate);
+        fprintf("Performance threshold: %.2f deg\n", runTable.threshDeg(rowIdx));
     end
     
     % Run the match task. Will output the beh variance and mean of the participants on that run
     [newBvEstimate, newBiasEstimate] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
+    fprintf("BV estimate: %.2f\n", newBvEstimate);
+    fprintf("Bias estimate: %.2f\n", newBiasEstimate);
      
     % Update the behavioral variance estimate
     if ~isempty(prevLegalRun)
