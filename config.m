@@ -59,12 +59,15 @@ c.g.ppJsonSuffix = "participant.json";
 c.g.ppTableSuffix = "runs.csv";
 
 % --- LOAD DISPLAY VARIABLES FROM MONITORS.JSON ---
-m = jsondecode(fileread("monitors.json")).(monitor);
-c.d.monitorName = string(m.name);                       % long name of the monitor
+setups = readtable("files/setups/setups.csv", TextType="string");
+m = setups(setups.name == monitor, :);
+
+c.d.monitorDesc = string(m.name);                       % long name of the monitor
 c.d.screenNumber = m.screenNumber;                      % screen number of experimental display used by PsychToolbox
+c.d.windowRect = jsondecode(m.windowRect);              % screen dimensions (px)
 c.d.framerate = m.framerate;                            % screen refresh rate (Hz)
-c.d.screenDimCm = m.dimensionsCM;                       % screen dimensions (cm)
-c.d.screenDimPx = m.dimensionsPIX;                      % screen dimensions (px)
+c.d.screenDimCm = jsondecode(m.dimensionsCM);           % screen dimensions (cm)
+c.d.screenDimPx = jsondecode(m.dimensionsPIX);          % screen dimensions (px)
 c.d.screenDistCm = m.distanceCM;                        % distance to screen (cm)
 c.d.acKeyCode = m.acKeyCode;                            % keycode to be used for anticlockwise rotation
 c.d.cwKeyCode = m.cwKeyCode;                            % keycode to be used for clockwise rotation
@@ -81,7 +84,6 @@ else; c.d.CLUT = readmatrix(m.CLUTFilepath); end
 % Initialise any display variables which are assigned in initialiseSession.m
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
 c.d.windowID = nan;                     % window ID of the experimental display (from Screen.m)
-c.d.windowRect = [];                   % window rectangle of the experimental display (from Screen.m)
 
 
 % --- THRESHOLD VARIABLES ---
@@ -199,8 +201,6 @@ end
 if PCName == "riotab"
     setenv('WAYLAND_DISPLAY');
     Screen('Preference', 'ConserveVRAM', 2^19);
-    c.d.screenNumber = 0;
-    c.d.windowRect = [2560 0 5120 1440];
 end
 
 
@@ -249,7 +249,7 @@ warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
-warn('monitorName', 'Behavioural lab 2', c.d.monitorName)
+warn('monitorDesc', 'Behavioural lab 2 CRT', c.d.monitorDesc)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
