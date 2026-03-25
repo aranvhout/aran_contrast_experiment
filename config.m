@@ -75,11 +75,11 @@ c.d.CLUTFilepath = fullfile(m.CLUTFilepath);            % filepath for the CLUT
 c.d.instrImgFilepath = fullfile(m.instrImgFilepath);    % filepath for the initial instructions image
 
 % Calculate pixels per degree
-c.d.pixPerDeg = getDva(m.dimensionsCM, m.dimensionsPIX, m.distanceCM);
+c.d.pixPerDeg = getDva(c.d.screenDimCm, c.d.screenDimPx, c.d.screenDistCm);
 
 % Read in CLUT according to calibration filepath provided for each monitor (0-255)
-if strtrim(m.CLUTFilepath) == ""; c.d.CLUT = nan;
-else; c.d.CLUT = readmatrix(m.CLUTFilepath); end
+if strtrim(c.d.CLUTFilepath) == ""; c.d.CLUT = nan;
+else; c.d.CLUT = readmatrix(c.d.CLUTFilepath); end
 
 % Initialise any display variables which are assigned in initialiseSession.m
 c.d.hardwareCLUT = nan;                 % original lookup table of the monitor (0-255)
