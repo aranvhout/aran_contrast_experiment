@@ -24,7 +24,7 @@ c = config(false, sesID);
 
 
 %% Assign screen settings and load the screen
-[d.windowID, d.windowRect, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize, g.consoleVerbosity, d.windowRect);
+[d.windowID, d.hardwareCLUT] = loadScreen(d.screenNumber, d.CLUT, g.bgColor, g.displayFont, pix.textSize, g.consoleVerbosity, d.windowRect);
 
 % Initialise eyetracker if enabled (needs screen to be made)
 eyetracker = Eyetracker(g.isEyetracking, g.bgColor, d.windowID, d.screenDimPx, pix.ETCalibTargetOffset);

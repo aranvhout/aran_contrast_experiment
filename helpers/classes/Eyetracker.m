@@ -167,13 +167,13 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     % Check initialization of the connection with the Eyelink Gazetracker.
     if ~EyelinkInit(0); error('Eyelink failed to initialize.'); end
 
-    % Set eyelink settings
+    % Set eyelink settings now that we have initialised
     Eyelink('command', 'screen_pixel_coords = %ld %ld %ld %ld', 0, 0, screenDimensions(1)-1, screenDimensions(2)-1);
     Eyelink('command', 'calibration_type = HV5');  % 'horizontal/vertical' 5 point calibration
     Eyelink('command', 'use_ellipse_fitter = yes');  %  ellipse and centroid are filters used to calculate the pupil center
     Eyelink('command', 'recording_parse_type = GAZE');
     Eyelink('command', 'sample_rate = 1000');  % max sample rate, 1000 times a second
-    Eyelink('command', 'generate_default_targets = NO');  % use custom targets which are closer to the center
+    %Eyelink('command', 'generate_default_targets = NO');  % use custom targets which are closer to the center
     Eyelink('command', 'select_parser_configuration = 0');  % the way that it writes the files I think, but hard to get info on this online
     
     % Set EDF file contents and link data (used for gaze cursor)
@@ -181,6 +181,7 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     Eyelink('command', 'file_sample_data  = LEFT,RIGHT,GAZE,HREF,AREA,GAZERES,STATUS');
     Eyelink('command', 'link_event_filter = LEFT,RIGHT,FIXATION,SACCADE,BLINK,MESSAGE,BUTTON');
     Eyelink('command', 'link_sample_data  = LEFT,RIGHT,GAZE,GAZERES,AREA,STATUS');
+    
     
     % Modify calibration target locations using 3 degree offset
     [cx, cy] = matsplit(round(screenDimensions/2));
@@ -194,7 +195,7 @@ function obj = initialize(obj, screenDimensions, calibrationTargetsOffset)
     cx-offset, cy,          ...
     cx+offset, cy           ...
     );
-    
+
     Eyelink('command','calibration_samples = %d', nSamples);
     Eyelink('command','calibration_sequence = %s', sequence);
     Eyelink('command','calibration_targets = %s', targets);
