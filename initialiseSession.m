@@ -92,29 +92,21 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
     % Note that this setup means we have to already have a bvEstimate for each run type
     % This is why we include an initial practice run
-    prevLegalRun = find(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate), 1, 'last');
-    if ~isempty(prevLegalRun)
-        prevBvEstimate = runTable.bvEstimate(prevLegalRun);
-        prevBiasEstimate = runTable.biasEstimate(prevLegalRun);
+    prevLegalRunIdxs = find(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate));
+    if ~isempty(prevLegalRunIdxs)
+        % We take the closed form exponential moving average (EMA) of all previous legal runs with the given alpha parameter
+        currBvEstimate = EMA(runTable.bvEstimate(prevLegalRunIdxs), thresh.bvAlpha);
+        currBiasEstimate = EMA(runTable.biasEstimate(prevLegalRunIdxs), thresh.biasAlpha);
 
-        % Compute performance threshold in degrees
-        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, prevBvEstimate, prevBiasEstimate);
+        % Compute the performance threshold for this run in degrees
+        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate);
         fprintf("Performance threshold: %.2f deg\n", runTable.threshDeg(rowIdx));
     end
     
     % Run the match task. Will output the beh variance and mean of the participants on that run
-    [newBvEstimate, newBiasEstimate] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
-    fprintf("BV estimate: %.2f\n", newBvEstimate);
-    fprintf("Bias estimate: %.2f\n", newBiasEstimate);
-     
-    % Update the behavioral variance estimate
-    if ~isempty(prevLegalRun)
-        runTable.bvEstimate(rowIdx) = updateAlpha(prevBvEstimate, newBvEstimate, thresh.bvAlpha);
-        runTable.biasEstimate(rowIdx) = updateAlpha(prevBiasEstimate, newBiasEstimate, thresh.biasAlpha);
-    else % for first run
-        runTable.bvEstimate(rowIdx) = newBvEstimate;
-        runTable.biasEstimate(rowIdx) = updateAlpha(0, newBiasEstimate, thresh.biasAlpha);  % use a prior bias of 0!
-    end
+    [runTable.bvEstimate(rowIdx), runTable.biasEstimate(rowIdx)] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
+    fprintf("Beh. variance for this run: %.2f\n", newBvEstimate);
+    fprintf("Bias for this run: %.2f\n", newBiasEstimate);
     
     % Mark run as completed and update the run table with all the information
     runTable.runCompleted(rowIdx) = true;
