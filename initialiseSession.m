@@ -98,7 +98,7 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
         currBvEstimate = EMA(runTable.bvEstimate(prevLegalRunIdxs), thresh.bvAlpha);
         currBiasEstimate = EMA(runTable.biasEstimate(prevLegalRunIdxs), thresh.biasAlpha);
 
-        % Compute the performance threshold for this run in degrees
+        % Compute the performance threshold used for this run in degrees
         runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate);
         fprintf("Performance threshold: %.2f deg\n", runTable.threshDeg(rowIdx));
     end

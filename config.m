@@ -62,19 +62,20 @@ c.g.ppTableSuffix = "runs.csv";
 setups = readtable("files/setups/setups.csv", TextType="string");
 m = setups(setups.name == monitor, :);
 
-c.d.monitorDesc = string(m.name);                       % long name of the monitor
+c.d.monitorDesc = string(m.description);                       % long name of the monitor
 c.d.screenNumber = m.screenNumber;                      % screen number of experimental display used by PsychToolbox
-c.d.windowRect = jsondecode(m.windowRect);              % screen dimensions (px)
+c.d.screenDimPx = jsondecode(m.dimensionsPx)';              % screen dimensions (px)
+c.d.offsetPx = jsondecode(m.offsetPx)';
 c.d.framerate = m.framerate;                            % screen refresh rate (Hz)
-c.d.screenDimCm = jsondecode(m.dimensionsCM);           % screen dimensions (cm)
-c.d.screenDistCm = m.distanceCM;                        % distance to screen (cm)
+c.d.screenDimCm = jsondecode(m.dimensionsCm)';           % screen dimensions (cm)
+c.d.screenDistCm = m.distanceCm;                        % distance to screen (cm)
 c.d.acKeyCode = m.acKeyCode;                            % keycode to be used for anticlockwise rotation
 c.d.cwKeyCode = m.cwKeyCode;                            % keycode to be used for clockwise rotation
 c.d.CLUTFilepath = fullfile(m.CLUTFilepath);            % filepath for the CLUT
 c.d.instrImgFilepath = fullfile(m.instrImgFilepath);    % filepath for the initial instructions image
 
 % Calculate pixels per degree
-c.d.screenDimPx = [c.d.windowRect(3)-c.d.windowRect(1), c.d.windowRect(4)-c.d.windowRect(2)];
+c.d.windowRect = [c.d.offsetPx (c.d.offsetPx + c.d.screenDimPx)];
 c.d.pixPerDeg = getDva(c.d.screenDimCm, c.d.screenDimPx, c.d.screenDistCm);
 
 % Read in CLUT according to calibration filepath provided for each monitor (0-255)
