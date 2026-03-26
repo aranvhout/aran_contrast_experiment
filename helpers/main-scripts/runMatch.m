@@ -66,6 +66,8 @@ tInfo.subID = repmat(fileHandler.subID, nT, 1);       % Subject number
 
 tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
 tInfo.runType = repmat(runInfo.runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
+tInfo.targetPerformance = repmat(repmat.runInfo.targetPerformance, NT, 1);  % target performance for the run
+tInfo.trialFeedback = repmat(repmat.runInfo.giveTrialFeedback, NT, 1);  %  whether trial-by-trial feedback was given for the run
 
 % Stimulus variables
 tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
