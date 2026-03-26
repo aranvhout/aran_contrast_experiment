@@ -1,7 +1,7 @@
 name,description,screenNumber,windowRect,framerate,dimensionsCM,distanceCM,acKeyCode,cwKeyCode,CLUTFilepath,instrImgFilepath
 officeRight,"DCCN laptop, Rio office right monitor",1,"[0, 0, 2560, 1440]",60,"[59.6841, 33.5723]",60,37,39,,files/instructions/instructions-arrow-keys.png
 officeRightLinux,"Linux laptop, Rio office right monitor",0,"[2560, 0, 5120, 1440]",60,"[59.6841, 33.5723]",60,114,115,,files/instructions/instructions-arrow-keys.png
-bhvLab2,"Rembrandt, behavioral lab 2 CRT",1,"[0, 0, 1280, 1024]",60,"[41, 30.5]",57,114,115,files/CLUT/25.04.14-bhvlab2.csv,files/instructions/instructions-arrow-keys.png
+bhvLab2,"Rembrandt, behavioral lab 2 CRT",1,"[320, 0, 1920, 1024]",60,"[41, 30.5]",57,114,115,files/CLUT/25.04.14-bhvlab2.csv,files/instructions/instructions-arrow-keys.png
 dummyScanner,"Rembrandt, dummy scanner screen",1,"[0, 0, 1920, 1080]",60,"[69.7344, 39.2256]",134,16,11,,files/instructions/instructions-button-boxes.png
 prisma,"Rembrandt, PRISMA BOLDscreen",1,"[0, 0, 1920, 1080]",120,"[69.84, 39.29]",144,16,11,,files/instructions/instructions-button-boxes.png
 rioHome,"Rio personal PC, right monitor",2,"[0, 0, 1920, 1200]",60,"[60, 40]",60,37,39,,files/instructions/instructions-arrow-keys.png
