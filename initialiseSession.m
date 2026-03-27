@@ -105,12 +105,13 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     
     % Run the match task. Will output the beh variance and mean of the participants on that run
     [runTable.bvEstimate(rowIdx), runTable.biasEstimate(rowIdx)] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
-    fprintf("Beh. variance for this run: %.2f\n", newBvEstimate);
-    fprintf("Bias for this run: %.2f\n", newBiasEstimate);
     
     % Mark run as completed and update the run table with all the information
     runTable.runCompleted(rowIdx) = true;
     participants.write(runTable, subID);  % immediately write to the table in case of crashes in the feedback stage
+    
+    fprintf("Beh. variance for this run: %.2f\n", runTable.bvEstimate(rowIdx));
+    fprintf("Bias for this run: %.2f\n", runTable.biasEstimate(rowIdx));
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
