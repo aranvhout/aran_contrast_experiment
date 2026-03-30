@@ -95,16 +95,17 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     prevLegalRunIdxs = find(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate));
     if ~isempty(prevLegalRunIdxs)
         % We take the closed form exponential moving average (EMA) of all previous legal runs with the given alpha parameter
-        currBvEstimate = EMA(runTable.bvEstimate(prevLegalRunIdxs), thresh.bvAlpha);
-        currBiasEstimate = EMA(runTable.biasEstimate(prevLegalRunIdxs), thresh.biasAlpha);
+        currBvEstimate = EMA(runTable.bvEstimate(prevLegalRunIdxs), thresh.bvBeta);
+        currBiasEstimate = EMA(runTable.biasEstimate(~isnan(runTable.biasEstimate)), thresh.biasBeta);  % calculate a SINGLE bias estimate with all previous values
+        currGuessRateEstimate = EMA(runTable.guessRateEstimate(~isnan(runTable.guessRateEstimate)), thresh.guessRateBeta);  % calculate a SINGLE guess rate estimate with all previous values
 
         % Compute the performance threshold used for this run in degrees
-        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate);
-        fprintf("Performance threshold: %.2f deg\n", runTable.threshDeg(rowIdx));
+        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate, currGuessRateEstimate);  %TODO fill this in
+        fprintf("BV = %.2f, bias = %.2f, guess rate = %.2f\nPerformance threshold: %.2f deg\n", currBvEstimate, currBiasEstimate, currGuessRateEstimate, runTable.threshDeg(rowIdx));
     end
     
     % Run the match task. Will output the beh variance and mean of the participants on that run
-    [runTable.bvEstimate(rowIdx), runTable.biasEstimate(rowIdx)] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
+    [runTable.bvEstimate(rowIdx), runTable.biasEstimate(rowIdx), runTable.guessRateEstimate(rowIdx)] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
     
     % Mark run as completed and update the run table with all the information
     runTable.runCompleted(rowIdx) = true;
