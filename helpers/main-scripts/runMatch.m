@@ -1,4 +1,4 @@
-function [behVariance, bias] = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
+function [behVariance, bias, guessRate] = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
@@ -296,13 +296,15 @@ disp(errors);
 % First we remove outliers greater than 3std from the data
 % We should also ignore timeouts for good measure
 timeouts = tInfo.respTimeout;
-
 rawBehVariance = std(tInfo.behavioralError(~timeouts), 'omitnan');
 rawBias = mean(tInfo.behavioralError(~timeouts), 'omitnan');
 
-outliers = abs(tInfo.behavioralError - rawBias) > 3*rawBehVariance;
+% Compute outliers (will be ignored for properties of the Gaussian)
+outliers = (abs(tInfo.behavioralError - rawBias) > 3*rawBehVariance) & (~timeouts);
+
 behVariance = std(tInfo.behavioralError(~timeouts & ~outliers), 'omitnan');
 bias = mean(tInfo.behavioralError(~timeouts & ~outliers), 'omitnan');
+guessRate = sum(outliers) / sum(~timeouts);
 
 
 %% Save data

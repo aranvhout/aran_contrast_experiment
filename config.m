@@ -89,11 +89,11 @@ c.d.windowID = nan;                     % window ID of the experimental display 
 
 % --- THRESHOLD VARIABLES ---
 % General parameters for thethresholding
-c.thresh.bvAlpha = 0.15;  % alpha value determining the 'forgetting' rate / learning rate of the behavioral variance on each trial
-c.thresh.biasAlpha = 0.05;  % alpha value determining the 'forgetting' rate / learning rate of the bias on each trial
-c.thresh.guessRateAlpha = 0.05;  % learning rate for the guessRate (should be very low, changes over ~20 runs)
-c.thresh.narrowThreshold.targetPerformance = 0.75;        % target performance, (0-1)
-c.thresh.wideThreshold.targetPerformance = 0.95;          % target performance, (0-1)
+c.thresh.bvBeta = 0.85;                             % alpha value determining the 'forgetting' rate / learning rate of the behavioral variance on each trial
+c.thresh.biasBeta = 0.95;                           % alpha value determining the 'forgetting' rate / learning rate of the bias on each trial
+c.thresh.guessRateBeta = 0.95;                      % learning rate for the guessRate (should be very low, changes over ~20 runs)
+c.thresh.narrowThreshold.targetPerformance = 0.75;  % target performance, (0-1)
+c.thresh.wideThreshold.targetPerformance = 0.95;    % target performance, (0-1)
 
 
 % --- TIMING VARIABLES ---
