@@ -178,15 +178,18 @@ end
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
-    c.t.durStim = 0.5;                  % shorten stim duration for faster testing
-    c.t.durPreFix = 1;                  % see above
-    c.t.durDelay = 0.5;                 % see above
-    c.t.durResp = 2;                    % see above
-    c.t.durITI = 1.5;                   % see above
     c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
-    c.t.introStimWaitTime = 0.5;        % see above
-
+    
     c.g.nTrialsInRunMatch = 5; 
+
+    % Shorten the timing of each trial
+    c.t.durStim = 0.5;          
+    c.t.durPreFix = 1;          
+    c.t.durDelay = 0.5;         
+    c.t.durResp = 2;            
+    c.t.durITI = 1.5;           
+    c.t.introStimWaitTime = 0.5;
+
 end
 
 % Handle specific key overrides for DCCN laptop

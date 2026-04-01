@@ -196,7 +196,8 @@ catch expError
 end  % end try
 
 
-%% End the experiment 
+%% End the experiment
+fprintf("\nAll runs in this session have been completed. Exiting...\n")
 gracefulQuit(d, eyetracker);
 return;
 
