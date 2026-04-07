@@ -63,7 +63,7 @@ function T = setupBehPp(subID)
     s = RandStream('twister', Seed=floor(posixtime(datetime('now'))));
 
     % We're now going to populate a sessions table from the template
-    T = readtable('files/templates/runTableTemplate.csv', TextType='string');
+    T = readtable('files/templates/behTemplate.csv', TextType='string');
     T.seed = randi(s, 1e6, 1, height(T))';  % Fill in the seeds
     T.runType(2:end) = genPTConds(48, subID);
 
