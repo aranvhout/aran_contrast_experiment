@@ -206,6 +206,9 @@ end
 if PCName == "riotab"
     setenv('WAYLAND_DISPLAY');
     Screen('Preference', 'ConserveVRAM', 2^19);
+
+    c.k.trigger = 38;                   % 'Ctrl'
+    c.k.continue = 51;                  % 'Shift'
 end
 
 

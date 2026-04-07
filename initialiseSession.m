@@ -158,9 +158,10 @@ else
         );
 
     % Handle retinotopy runs
-    elseif ismember(runInfo.runType, ["retPolar+", "retPolar-", "retEccentric+", "retEccentric-"])
+    elseif ismember(runInfo.runType, ["retinotopyPolar+", "retinotopyPolar-", "retinotopyEccentric+", "retinotopyEccentric-"])
         % Extract stimulus and direction from runType string
-        t = regexp(runInfo.runType,'ret(Polar|Eccentric)([+-])','tokens','once'); retStim = t{1}; retDir  = t{2};
+        t = regexp(runInfo.runType,'retinotopy(Polar|Eccentric)([+-])','tokens','once');
+        retStim = t{1}; retDir  = t{2};
 
         runRetinotopy( ...
             stim = retStim, ...
