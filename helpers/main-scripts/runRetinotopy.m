@@ -236,8 +236,9 @@ while nextFlipT < SessEnd
         % Draw the wedge cutout INTO the background stimulus, so we can see the checkerboard stimulus
         Screen('FillArc', apertureTexture, fillColor, [], currAngle, ret.wedgeWidth); %Wedge
 
-        % Draw grey cutout around the fixation
-        Screen('FillArc', apertureTexture, bgColor, CenterRect([0 0 cutoutDiam cutoutDiam], stimRect), 0, 360);
+        % Finally, we draw a grey cutout immediately around the fixation
+        cutoutRect = CenterRect([0 0 cutoutDiam cutoutDiam], stimRect);
+        Screen('FillOval', apertureTexture, bgColor, cutoutRect);
 
     elseif ret.stim == "Eccentric"
         % Calculate the current distance from inside or outside of the screen (depends on ret.isPos) and use to calc bounding boxes
