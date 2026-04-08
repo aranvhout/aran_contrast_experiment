@@ -105,10 +105,10 @@ L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
 
 % Create winH x winH checkerboard textures (normal and inverse)
 % cbTextures = zeros(winH, winH, 2);
-cb = cc2(winH/2, ret.checkEccen, ret.checkAngle);
+cb = createCheckerboard(winH/2, ret.checkEccen, ret.checkAngle);
 cbTextures(1) = Screen('MakeTexture', windowID, cb);
 
-cbInv = cc2(winH/2, ret.checkEccen, ret.checkAngle, true);  % create inverse checkerboard
+cbInv = createCheckerboard(winH/2, ret.checkEccen, ret.checkAngle, true);  % create inverse checkerboard
 cbTextures(2) = Screen('MakeTexture', windowID, cbInv);
       
 % Initialise background texture of all grey

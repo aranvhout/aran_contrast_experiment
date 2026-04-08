@@ -1,8 +1,9 @@
-function img = createCheckerboard(radius, checkSizePolarCoords, sector)
+function img = createCheckerboard(radius, checkEccentricity, checkAngle, invert)
 arguments
     radius
-    checkSizePolarCoords
-    sector = [-180, 180]
+    checkEccentricity
+    checkAngle
+    invert (1,1) logical = false
 end
 %img = createCheckerboard(radius, sector, checkSizePolarCoords)
 % Returns a bitmap image of a radial checkerboard pattern.
@@ -13,25 +14,31 @@ end
 %   sector :    polar angles in degrees = [start, end] from -180 to 180
 %   checkSizePolarCoords :      size of checks in log factors & degrees respectively = [eccentricity, angle]
 %
+img = ones(2*radius, 2*radius) * 127;
 
-radius = [radius 0];  % not sure why it's like this? 
-checkerboard = [0 255; 255 0];
-img = ones(2*radius(1), 2*radius(1)) * 127;
+% Define coordinates for distance from the centre
+coords = -radius+0.5 : radius-0.5;    % centered around 0 - this is what it SHOULD be
 
-% Loop through grid and generate pixels
-for x = -radius : radius 
-    for y = -radius : radius 
-        [th r] = cart2pol(x,y);
-        th = th * 180/pi;     
-        if th >= sector(1) && th < sector(2) && r < radius(1) && r > radius(2)
-            img(y+radius(1)+1, x+radius(1)+1) = ...
-            checkerboard(mod(floor(log(r)*checkSizePolarCoords(1)),2) + 1, mod(floor((th + sector(1))/checkSizePolarCoords(2)),2) + 1); 
-        end
-    end
-end
+% Generate meshgrid and convert to polar
+[xg, yg] = meshgrid(coords, coords);
+[theta, magnitude] = cart2pol(xg, yg); 
+theta = theta * 180/pi;  % convert to degrees
 
+% Create mask of all points where distance from centre is less than radius
+mask = (magnitude < radius) & (radius > 0);  % need second part if using old (bad!) coords
+
+% Indices for checkerboard
+% Each 'idx' matrix has values of only 0 or 1, corresponding to whether it's an even or odd row/column
+% Then we XOR ('exclusive' or) them together to get instances where they're not the same
+% This is how we define our checkerboard along these dimensions
+eccIdx = mod(floor(log(magnitude + 1e-6) * checkEccentricity), 2);  % add small val to stop log(0)
+angIdx = mod(floor((theta) / checkAngle), 2);
+checks = xor(eccIdx(mask), angIdx(mask));
+if invert; checks = ~checks; end
+img(mask) = checks*255;
+
+% Flip image (not sure why) and convert to int8
 img = flipud(img);
-
 img = uint8(img);
 
 end
