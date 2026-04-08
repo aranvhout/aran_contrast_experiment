@@ -32,7 +32,7 @@ function runRetinotopy(v)
 %       seed     - numeric (1x1), random seed for this run (default NaN)
 
 arguments
-    v.stim (1, 1) string {mustBeMember(v.stim, ["Polar", "Polar", "Eccentric", "Eccentric"])}
+    v.stim (1, 1) string {mustBeMember(v.stim, ["Polar", "Eccentric"])}
     v.dir (1, 1) string {mustBeMember(v.dir, ["+", "-"])}
     v.d (1, 1) struct
     v.k (1, 1) struct
@@ -55,7 +55,7 @@ if ret.stim ~= "Polar" && ret.stim ~= "Eccentric"; error('Invalid stimulus type.
 
 % Shorten names of frequently used variables
 windowID = d.windowID;
-winH = d.windowRect(4);  % window height
+winH = d.screenDimPx(2);  % window height
 TR = ret.scanTR;
 
 % Get refresh rate
@@ -65,12 +65,10 @@ frameSlack = frameDur/2;  % By which point we should have called the next frame
 % Fixation and cutout settings
 fixDiamPix = fixStim.BB(3) - fixStim.BB(1);  % just read the diameter from the bounding box
 fixBufferPix = floor(fixDiamPix/3);          % buffer around fixation where no stimulus is shown
-cutoutDiam = fixDiamPix + fixBufferPix; %Diameter in pixels
-cutoutBB = [0 0 cutoutDiam cutoutDiam];
+cutoutDiam = fixDiamPix + fixBufferPix; %Diameter in pixels;
 
-% StimRect of checkerboard
-StimRect = [0 0 winH winH];
-
+% stimRect of checkerboard
+stimRect = [0 0 winH winH];
 
 % Initialise keyhandler to record responses
 keyhandler = KeyHandler(k.quit);  % initialise keyhandler
@@ -88,7 +86,7 @@ if ret.stim == "Polar"
     ret.rotationPerFrame = 0;     % rotation of the background (?) on each frame
 elseif ret.stim == "Eccentric"
     ret.ringRadius = winH/8; % radius of ring in pixels
-    ret.rotationPerFrame = 0;
+    ret.rotationPerFrame = 2;
 end
 
 % Letter task parameters:
@@ -105,17 +103,17 @@ L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
 %% Initialise stimulus textures
 % Fix texture is already created
 
-% Initialise aperture texture
-apertureTexture = Screen('MakeTexture', windowID, 127 * ones(d.windowRect([4 3])));
-
 % Create winH x winH checkerboard textures (normal and inverse)
-cbTextures = zeros(winH, winH, 2);
+% cbTextures = zeros(winH, winH, 2);
 cb = cc2(winH/2, ret.checkEccen, ret.checkAngle);
 cbTextures(1) = Screen('MakeTexture', windowID, cb);
 
 cbInv = cc2(winH/2, ret.checkEccen, ret.checkAngle, true);  % create inverse checkerboard
 cbTextures(2) = Screen('MakeTexture', windowID, cbInv);
       
+% Initialise background texture of all grey
+bgTexture = Screen('MakeTexture', windowID, 127 * ones(size(cb)));
+
 % Create letter textures
 letterTextures = zeros(1, length(L.all));
 for i = 1 : length(L.all)
@@ -213,7 +211,7 @@ flipIdx = 1;
 cycleIdx = 1;
 letterIdx = 1;
 hasResponded = false;
-
+fillColor = [0 0 0 0]; 
 
 while nextFlipT < SessEnd
     cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
@@ -226,7 +224,7 @@ while nextFlipT < SessEnd
     cycleFraction = nextFlipTime/(ret.cycleTime*TR); %Keeps accumulating during mean luminance periods
 
     % Reset background (needed between cycles or you get weird artefacts)
-    Screen('Fillrect', apertureTexture, bgColor);
+    Screen('Fillrect', bgTexture, bgColor);
 
     % Update the current mask for each stimulus type
     if ret.stim == "Polar"
@@ -235,30 +233,32 @@ while nextFlipT < SessEnd
         else; currAngle = 90 - ret.wedgeWidth/2 - cycleFraction * 360; end
         cf.currAngle = mod(currAngle, 360);
 
-        % Draw the wedge cutout for the checkerboard stimulus
-        Screen('FillArc', apertureTexture, [0 0 0 0], CenterRect([0 0 repmat(StimRect(4),1,2)], d.windowRect), currAngle, ret.wedgeWidth); %Wedge
+        % Draw the wedge cutout INTO the background stimulus, so we can see the checkerboard stimulus
+        Screen('FillArc', bgTexture, fillColor, [], currAngle, ret.wedgeWidth); %Wedge
 
         % Draw grey cutout around the fixation
-        Screen('FillArc', apertureTexture, bgColor, CenterRect(cutoutBB, d.windowRect), 0, 360);
+        Screen('FillArc', bgTexture, bgColor, CenterRect([0 0 cutoutDiam cutoutDiam], stimRect), 0, 360);
 
     elseif ret.stim == "Eccentric"
         % Current scale is in pixels for Eccen
-        if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4);
-        else; CurrScale = StimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * StimRect(4); end            
+        if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * stimRect(4);
+        else; CurrScale = stimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * stimRect(4); end            
         currScaleDeg = CurrScale / d.pixPerDeg;
         cf.currRadius = currScaleDeg/2; %The current (mean) radius of the ring
 
         % Draw 'outer' circle
-        Screen('FillOval', apertureTexture, [0 0 0 0], CenterRect([0 0 repmat(CurrScale + ret.ringRadius,1,2)], d.windowRect));
+        Screen('FillOval', bgTexture, fillColor, CenterRect([0 0 repmat(CurrScale + ret.ringRadius,1,2)], stimRect));
 
         % Draw the 'inner' circle which wraps around at the end of the cycle
-        Screen('FillOval', apertureTexture, bgColor, CenterRect([0 0 repmat(CurrScale,1,2)], d.windowRect));
+        Screen('FillOval', bgTexture, bgColor, CenterRect([0 0 repmat(CurrScale,1,2)], stimRect));
     end
     
     % Draw checkerboard, rotated by angle
     sinRotate = cos(nextFlipTime) * ret.rotationPerFrame;  % rotationPerFrame determined per shape (0 for Eccen)
-    Screen('DrawTexture', windowID, cbTextures(checkerInversionState), StimRect, CenterRect(StimRect, d.windowRect), currAngle+sinRotate); %Draw checkerboard            
-    Screen('DrawTexture', windowID, apertureTexture); %Draw aperture    
+
+    % TODO change back to cbTextures(checkerInversionState)
+    Screen('DrawTexture', windowID, cbTextures(1), [], [], currAngle+sinRotate); %Draw checkerboard            
+    Screen('DrawTexture', windowID, bgTexture); %Draw aperture    
     Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB); %Draw fixation    
 
     % Draw the current letter if during a presentation period
