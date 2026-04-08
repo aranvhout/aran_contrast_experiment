@@ -57,8 +57,10 @@ function create(subID, filename)
 
         % Fill in the run types
         T.runType(idxs) = r;
-    end
 
+        % Finally, we fill in the target performances for each threshold run in that session
+        T.targetPerformance(idxs) = arrayfun(@(x) config(true).thresh.(x).targetPerformance, T.runType(idxs));
+    end
 
     % Create folder if it exists
     [folder, ~, ~] = fileparts(tablePath);

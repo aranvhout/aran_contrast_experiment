@@ -92,7 +92,7 @@ c.d.windowID = nan;                     % window ID of the experimental display 
 c.thresh.bvBeta = 0.85;                             % alpha value determining the 'forgetting' rate / learning rate of the behavioral variance on each trial
 c.thresh.biasBeta = 0.95;                           % alpha value determining the 'forgetting' rate / learning rate of the bias on each trial
 c.thresh.guessRateBeta = 0.95;                      % learning rate for the guessRate (should be very low, changes over ~20 runs)
-c.thresh.narrowThreshold.targetPerformance = 0.75;  % target performance, (0-1)
+c.thresh.narrowThreshold.targetPerformance = 0.8;   % target performance, (0-1)
 c.thresh.wideThreshold.targetPerformance = 0.95;    % target performance, (0-1)
 
 
