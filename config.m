@@ -158,11 +158,11 @@ c.k.trigger = 15;                       % Keycode that the scanner sends as a tr
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
 % --- RETINOTOPY VARIABLES ---
-c.ret.cycleTime = 24;
-c.ret.nCycles = 8;
-c.ret.checkEccen = 7;
-c.ret.checkAngle = 5;                 
-c.ret.checkUpdateFrequency = 2;       % Hz, not s
+c.ret.cycleTime = 24;                   % duration of each cycle (s)
+c.ret.nCycles = 8;                      % number of cycles to run     
+c.ret.checkEccen = 7;                   % eccentricity of the check bars (dva)
+c.ret.checkAngle = 5;                   % angle of the check bars (degrees)
+c.ret.checkUpdateFrequency = 2;         % Hz, not s
 c.ret.scanTR = c.g.scanTR;
 
 

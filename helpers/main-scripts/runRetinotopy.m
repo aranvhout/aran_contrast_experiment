@@ -151,23 +151,24 @@ Screen('Flip', windowID);
 
 
 %% Calculate onset times relative to SessStart
-SessDur = ret.cycleTime * ret.nCycles * TR; %Session Duration in Seconds
-SessEnd = SessStart + SessDur;
+sessDuration = ret.cycleTime * ret.nCycles * TR; %Session Duration in Seconds
+sessEnd = SessStart + sessDuration;
 
 % Stimulus script (we have ON and OFF periods)
-cycleOnsetTimes = SessStart + (0:ret.cycleTime*TR:SessDur);
+cycleOnsetTimes = SessStart + (0:ret.cycleTime*TR:sessDuration);
 
 % RSVP script & timing stuff:
-LetterOnsetTimes = SessStart + (L.initialDelay:L.duration+L.interval:...
-    SessDur - L.duration - L.interval);
+LetterOnsetTimes = SessStart + (L.initialDelay:L.duration+L.interval:sessDuration - L.duration - L.interval);
 LetterOffsetTimes = LetterOnsetTimes + L.duration;
 
 % Initialise current state as table with rows containing information about each frame
-totalNFrames = SessDur * d.framerate;
+totalNFrames = sessDuration * d.framerate;
+
 frameInfo = table();
 frameInfo.flipTime = nan(totalNFrames, 1);
-if ret.stim == "Polar"; frameInfo.currAngle = nan(totalNFrames, 1); end
-if ret.stim == "Eccentric"; frameInfo.currRadius = nan(totalNFrames, 1); end
+frameInfo.stimType = repmat(ret.stim, totalNFrames, 1);
+frameInfo.currAngle = nan(totalNFrames, 1);
+frameInfo.currRadius = nan(totalNFrames, 1);
 frameInfo.isInverse = nan(totalNFrames, 1);
 
 
@@ -213,7 +214,7 @@ letterIdx = 1;
 hasResponded = false;
 fillColor = [0 0 0 0]; 
 
-while nextFlipT < SessEnd
+while nextFlipT < sessEnd
     cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
 
     % Calculate time of next flip relative to start of the first cycle onset, and the current inversion state
@@ -314,16 +315,27 @@ while nextFlipT < SessEnd
 end
 
 %% Display behavioral feedback
-Behaviour.Hit = (Behaviour.Response==1) & (Behaviour.isTarget==1);
-Behaviour.Miss = (Behaviour.Response==0) & (Behaviour.isTarget==1);
-Behaviour.FalseAlarm = (Behaviour.Response==1) & (Behaviour.isTarget==0);
-Behaviour.CorrectRejection = (Behaviour.Response==0) & (Behaviour.isTarget==0);
-disp(Behaviour)
+nTargets = sum(Behaviour.isTarget);
+hits = sum((Behaviour.Response==1) & (Behaviour.isTarget==1));
+nDistractors = sum(~Behaviour.isTarget);
+falseAlarms = sum((Behaviour.Response==1) & (Behaviour.isTarget==0));
 
+fprintf("\nResponded to %d/%d targets, and %d/%d distractors\n", hits, nTargets, falseAlarms, nDistractors);
 
 %% Save the data
+% First we crop any unused frames from frameInfo
+frameInfo = frameInfo(1:flipIdx-1, :);
+
 % We save [ret, L, frameInfo, Behaviour] into a single .mat file
-save(filepath, 'ret', 'L', 'frameInfo', 'Behaviour', 'd');
+% We do this first because we can call saveInFolder, which also creates the folder for us
+saveInFolder(filepath, {'ret', 'L', 'frameInfo', 'Behaviour', 'd'});
+
+% Now we save each data structure into its own file
+baseFilepath = filepath(1:find(str=='_', 1, 'last'));
+writetable(frameInfo, [baseFilepath '_frameInfo.csv']);
+writetable(Behaviour, [baseFilepath '_responses.csv']);
+writelines(jsonencode(struct('ret',ret, 'letters',L), 'PrettyPrint',true), [baseFilepath '_params.json']);
+
 
 end
 
