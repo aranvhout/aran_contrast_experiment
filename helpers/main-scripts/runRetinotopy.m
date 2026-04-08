@@ -112,7 +112,7 @@ cbInv = cc2(winH/2, ret.checkEccen, ret.checkAngle, true);  % create inverse che
 cbTextures(2) = Screen('MakeTexture', windowID, cbInv);
       
 % Initialise background texture of all grey
-bgTexture = Screen('MakeTexture', windowID, 127 * ones(size(cb)));
+apertureTexture = Screen('MakeTexture', windowID, 127 * ones(size(cb)));
 
 % Create letter textures
 letterTextures = zeros(1, length(L.all));
@@ -224,7 +224,7 @@ while nextFlipT < SessEnd
     cycleFraction = nextFlipTime/(ret.cycleTime*TR); %Keeps accumulating during mean luminance periods
 
     % Reset background (needed between cycles or you get weird artefacts)
-    Screen('Fillrect', bgTexture, bgColor);
+    Screen('Fillrect', apertureTexture, bgColor);
 
     % Update the current mask for each stimulus type
     if ret.stim == "Polar"
@@ -234,32 +234,44 @@ while nextFlipT < SessEnd
         cf.currAngle = mod(currAngle, 360);
 
         % Draw the wedge cutout INTO the background stimulus, so we can see the checkerboard stimulus
-        Screen('FillArc', bgTexture, fillColor, [], currAngle, ret.wedgeWidth); %Wedge
+        Screen('FillArc', apertureTexture, fillColor, [], currAngle, ret.wedgeWidth); %Wedge
 
         % Draw grey cutout around the fixation
-        Screen('FillArc', bgTexture, bgColor, CenterRect([0 0 cutoutDiam cutoutDiam], stimRect), 0, 360);
+        Screen('FillArc', apertureTexture, bgColor, CenterRect([0 0 cutoutDiam cutoutDiam], stimRect), 0, 360);
 
     elseif ret.stim == "Eccentric"
-        % Current scale is in pixels for Eccen
-        if ret.isPos; CurrScale = 0 + mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * stimRect(4);
-        else; CurrScale = stimRect(4) - mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * stimRect(4); end            
-        currScaleDeg = CurrScale / d.pixPerDeg;
-        cf.currRadius = currScaleDeg/2; %The current (mean) radius of the ring
+        % Calculate the current distance from inside or outside of the screen (depends on ret.isPos) and use to calc bounding boxes
+        currDist = (mod(nextFlipTime, ret.cycleTime*TR)/(ret.cycleTime*TR) * stimRect(4));
+        if ret.isPos; currInnerSize = currDist; else; currInnerSize = stimRect(4) - currDist; end
+        currOuterSize = currInnerSize + ret.ringRadius;
+        
+        % Store information about the current radius of the ring
+        cf.currRadius = (currInnerSize / d.pixPerDeg) / 2; %The current (inner) radius of the ring
 
-        % Draw 'outer' circle
-        Screen('FillOval', bgTexture, fillColor, CenterRect([0 0 repmat(CurrScale + ret.ringRadius,1,2)], stimRect));
+        % Draw transparent cutout circle which grows over time
+        outerRect = CenterRect([0 0 currOuterSize, currOuterSize], stimRect);
+        Screen('FillOval', apertureTexture, fillColor, outerRect);
 
-        % Draw the 'inner' circle which wraps around at the end of the cycle
-        Screen('FillOval', bgTexture, bgColor, CenterRect([0 0 repmat(CurrScale,1,2)], stimRect));
+        % Draw smaller bgColor circle (the outer border of this circle forms the inner border of the ring)
+        innerRect = CenterRect([0 0 currInnerSize, currInnerSize], stimRect);
+        Screen('FillOval', apertureTexture, bgColor, innerRect);
+
+        % Finally, draw the 'wraparound' for the next ring once the first ring reaches the edge
+        wrapAround = max(0, currOuterSize - stimRect(4));
+        wrapRect = CenterRect([0 0 wrapAround, wrapAround], stimRect);
+        Screen('FillOval', apertureTexture, fillColor, wrapRect);
     end
     
-    % Draw checkerboard, rotated by angle
+    % Now we draw all of our textures to the screen
+    % Our 'lowest' layer is the (full) checkerboard, rotated by angle
     sinRotate = cos(nextFlipTime) * ret.rotationPerFrame;  % rotationPerFrame determined per shape (0 for Eccen)
+    Screen('DrawTexture', windowID, cbTextures(checkerInversionState), [], [], currAngle+sinRotate); %Draw checkerboard            
 
-    % TODO change back to cbTextures(checkerInversionState)
-    Screen('DrawTexture', windowID, cbTextures(1), [], [], currAngle+sinRotate); %Draw checkerboard            
-    Screen('DrawTexture', windowID, bgTexture); %Draw aperture    
-    Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB); %Draw fixation    
+    % Next up is our modified aperture, giving us a 'window' into the checkerboard
+    Screen('DrawTexture', windowID, apertureTexture);
+
+    % Finally we draw the fixation
+    Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
 
     % Draw the current letter if during a presentation period
     if (letterIdx > 0) && (nextFlipT > LetterOnsetTimes(letterIdx)) && (nextFlipT < LetterOffsetTimes(letterIdx))
