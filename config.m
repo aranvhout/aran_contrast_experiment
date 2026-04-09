@@ -150,18 +150,18 @@ c.s.corrFeedbackColor = [75 225 75];      % color of the feedback line for corre
 c.s.incorrFeedbackColor = [225 75 75];    % color of the feedback line for incorrect responses
 
 % --- KEYCODE VARIABLES ---
-c.k.left = c.d.acKeyCode;      % keycode for anticlockwise rotation (taken from monitors.json)
-c.k.right = c.d.cwKeyCode;          % keycode for clockwise rotation (taken from monitors.json)
+c.k.left = c.d.acKeyCode;               % keycode for anticlockwise rotation (taken from monitors.json)
+c.k.right = c.d.cwKeyCode;              % keycode for clockwise rotation (taken from monitors.json)
 c.k.quit = 10;                          % Keycode to quit the experiment (usually ='esc')
 c.k.calibrate = 28;                     % Keycode to calibrate the eyescanner (usually ='R')
 c.k.trigger = 15;                       % Keycode that the scanner sends as a trigger (usually ='5')
 c.k.continue = 55;                      % Keycode to continue past the instructions window (usually ='c')
 
 % --- RETINOTOPY VARIABLES ---
-c.ret.cycleTime = 24;                   % duration of each cycle (s)
-c.ret.nCycles = 8;                      % number of cycles to run     
-c.ret.checkEccen = 7;                   % eccentricity of the check bars (dva)
-c.ret.checkAngle = 5;                   % angle of the check bars (degrees)
+c.ret.cycleTime = 24;                   % 24 % duration of each cycle (s)
+c.ret.nCycles = 8;                      % 8 %number of cycles to run     
+c.ret.checkEccen = 7;                   % 7 %eccentricity of the check bars (dva)
+c.ret.checkAngle = 5;                   % 5 %angle of the check bars (degrees)
 c.ret.checkUpdateFrequency = 2;         % Hz, not s
 c.ret.scanTR = c.g.scanTR;
 
