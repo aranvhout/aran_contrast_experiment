@@ -41,6 +41,7 @@ arguments
     v.filepath (1, 1) string
     v.bgColor (1, 1) = 127
     v.seed (1, 1) double = NaN
+    v.runN (1, 1) double {mustBeInteger} = -1
 end
 % Set random seed if provided
 if ~isnan(v.seed); rng(v.seed); end
@@ -49,7 +50,7 @@ if ~isnan(v.seed); rng(v.seed); end
 [d, k, fixStim, ret, filepath, bgColor] = deal(v.d, v.k, v.fixStim, v.ret, v.filepath, v.bgColor);
 
 % Add separate variables into ret structure
-ret.stim = v.stim; ret.isPos = v.dir == "+";
+ret.stim = v.stim; ret.isPos = (v.dir == "+");
 fprintf(['\nNumber of TRs: ', num2str(ret.nCycles*ret.cycleTime), '\n']);
 if ret.stim ~= "Polar" && ret.stim ~= "Eccentric"; error('Invalid stimulus type. Choose either "Polar" or "Eccentric".'); end
 
@@ -165,8 +166,10 @@ LetterOffsetTimes = LetterOnsetTimes + L.duration;
 totalNFrames = sessDuration * d.framerate;
 
 frameInfo = table();
+frameInfo.runNumber = repmat(v.runN, totalNFrames, 1);
 frameInfo.flipTime = nan(totalNFrames, 1);
 frameInfo.stimType = repmat(ret.stim, totalNFrames, 1);
+frameInfo.isPositiveDirection = repmat(ret.isPos, totalNFrames, 1);
 frameInfo.currAngle = nan(totalNFrames, 1);
 frameInfo.currRadius = nan(totalNFrames, 1);
 frameInfo.isInverse = nan(totalNFrames, 1);
@@ -320,21 +323,24 @@ hits = sum((Behaviour.Response==1) & (Behaviour.isTarget==1));
 nDistractors = sum(~Behaviour.isTarget);
 falseAlarms = sum((Behaviour.Response==1) & (Behaviour.isTarget==0));
 
-fprintf("\nResponded to %d/%d targets, and %d/%d distractors\n", hits, nTargets, falseAlarms, nDistractors);
+fprintf("\nResponded to %.0f%% of targets (%d/%d), and %.0f%% of distractors (%d/%d) \n", hits/nTargets*100, hits, nTargets, falseAlarms/nDistractors*100, falseAlarms, nDistractors);
 
 %% Save the data
 % First we crop any unused frames from frameInfo
 frameInfo = frameInfo(1:flipIdx-1, :);
 
-% We save [ret, L, frameInfo, Behaviour] into a single .mat file
-% We do this first because we can call saveInFolder, which also creates the folder for us
-saveInFolder(filepath, {'ret', 'L', 'frameInfo', 'Behaviour', 'd'});
+% Create the folder if it doesn't exist
+folderpath = fileparts(filepath);
+if ~exist(fullfile(pwd, folderpath), 'dir'); mkdir(folderpath); end
 
 % Now we save each data structure into its own file
-baseFilepath = filepath(1:find(str=='_', 1, 'last'));
-writetable(frameInfo, [baseFilepath '_frameInfo.csv']);
-writetable(Behaviour, [baseFilepath '_responses.csv']);
-writelines(jsonencode(struct('ret',ret, 'letters',L), 'PrettyPrint',true), [baseFilepath '_params.json']);
+filepath = char(filepath);
+baseFilepath = filepath(1:find(filepath=='_', 1, 'last'));
+
+save(filepath, 'ret', 'L', 'frameInfo', 'Behaviour', 'd');  % save everything to .mat
+writetable(frameInfo, [baseFilepath 'frameInfo.csv']);      % save frameInfo to .csv
+writetable(Behaviour, [baseFilepath 'responses.csv']);      % save Behaviour to .csv
+writelines(jsonencode(struct('ret',ret, 'letters',L), 'PrettyPrint',true), [baseFilepath 'params.json']);  % save structs to .json
 
 
 end
