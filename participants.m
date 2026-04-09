@@ -52,7 +52,7 @@ function create(subID, filename)
         r = arrayfun(@genRunTypes, blockLengths, UniformOutput=false);
         r = horzcat(r{:})';
 
-        % Always start with an alteranting block on the first beh session
+        % Always start with an alternating block on the first beh session
         if sesID == "beh01"; r(1:4) = genRunTypes(4, true); end
 
         % Fill in the run types
