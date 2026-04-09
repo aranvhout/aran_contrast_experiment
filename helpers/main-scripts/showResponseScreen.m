@@ -37,10 +37,10 @@ function showResponseScreen(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
     %% Handle responses
     response = nan;
     recentPressTime = -inf;
-    keyhandler = keyhandler.update(true);  % reset once to not allow holding down keys
+    keyhandler.update(true);  % reset once to not allow holding down keys
     while true
         % Update key handler
-        keyhandler = keyhandler.update();
+        keyhandler.update();
 
         % Change response if new key down this frame
         if isKey(keyhandler.keys, noKey) && keyhandler.keys(noKey).thisFrame; response = 0;

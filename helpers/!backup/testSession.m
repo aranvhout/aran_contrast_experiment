@@ -114,9 +114,9 @@ if g.showFeedbackScreen
 end
 
 % Regardless of if feedback is drawn, wait for a button press to continue
-keyhandler = keyhandler.update(true);  % reset keyhandler to prevent holding down button before feedback
+keyhandler.update(true);  % reset keyhandler to prevent holding down button before feedback
 while true
-    keyhandler = keyhandler.update();
+    keyhandler.update();
     if (keyhandler.downThisFrame(k.left) || keyhandler.downThisFrame(k.right)); break; end  % if response keys pressed, continue
     WaitSecs(0.01);
 end

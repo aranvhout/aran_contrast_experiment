@@ -33,10 +33,6 @@ c.g.isEyetracking = true;               % whether to use eyetracking (true/false
 if ismember(sesID, ["mri01", "mri02", "mri03", "ret01"]); c.g.inScanner = true;
 else; c.g.inScanner = false; end
 
-% Functional_localiser settings
-c.g.funcLocBlockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
-c.g.funcLocNOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
-
 % Experiment 'modes' / options
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showIntroScreen = true;             % whether to show intro screen before run starts (true/false)
@@ -165,6 +161,11 @@ c.ret.checkAngle = 5;                   % 5 %angle of the check bars (degrees)
 c.ret.checkUpdateFrequency = 2;         % Hz, not s
 c.ret.scanTR = c.g.scanTR;
 
+% --- FUNCTIONAL LOCALISER VARIABLES
+% Functional_localiser settings
+c.funcLoc.blockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
+c.funcLoc.nOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
+
 
 % --- APPLY OVERRIDES ---
 % We apply specific overrides to the trial time if we're not scanning
@@ -209,6 +210,14 @@ if PCName == "riotab"
 
     c.k.trigger = 38;                   % 'Ctrl'
     c.k.continue = 51;                  % 'Shift'
+
+    % Override settings for functional localiser
+    c.funcLoc.blockLength = 1;
+    c.funcLoc.nOnBlocks = 1;   
+
+    % Override settings for retinotopy
+    c.ret.cycleTime = 3;
+    c.ret.nCycles = 2;
 end
 
 

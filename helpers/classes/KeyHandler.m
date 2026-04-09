@@ -1,5 +1,5 @@
 % GENERAL CLASS TO HANDLE FILES USING BIDS STANDARD
-classdef KeyHandler
+classdef KeyHandler < handle
 properties
     keys
     quitKey
@@ -38,14 +38,38 @@ methods
         end
     end
 
-    function obj = update(obj, reset)
+    function [keyPressed, timeOfPress] = waitForKeypress(obj, keyCodes, maxWait)
+        arguments
+            obj (1,1) KeyHandler
+            keyCodes (1,:)
+            maxWait (1,1) double = inf
+        end
+        % Assume key not pressed (default return if we time out)
+        keyPressed = false;
+
+        % First we reset the keyhandler to prevent keys held down before we called this function registering as new presses
+        obj.update(true);
+
+        % Now we wait until one of the specified keycodes is pressed down
+        tStart = GetSecs; 
+        while GetSecs - tStart < maxWait
+            timeOfPress = obj.update();
+
+            % Iterate through the keycodes and check which are pressed
+            for i = 1:numel(keyCodes); if obj.downThisFrame(keyCodes(i)); keyPressed = keyCodes(i); return; end; end
+
+            WaitSecs(0.01);
+        end
+    end
+
+    function currTime = update(obj, reset)
         arguments
             obj (1,1) KeyHandler
             reset (1,1) logical = false
         end
 
         % Get current keys and handle quit
-        [~, ~, currKeys] = getKey();
+        [~, currTime, currKeys] = getKey();
         handleQuit(obj.quitKey, currKeys);
 
         % Initialise new map for this frame

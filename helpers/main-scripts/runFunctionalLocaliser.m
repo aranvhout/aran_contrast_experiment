@@ -4,12 +4,12 @@ arguments
     v.windowID (1,1) double
     v.pixelsPerDegree (1,1)
     v.responseKey (1,1) double
-    v.quit (1,1) double
-    v.trigger (1,1) = nan
+    v.quitKey (1,1) double
+    v.triggerKey (1,1) double
     v.blockLength (1,1) double
     v.nOnBlocks (1,1) double
-    v.savePath (1,1) string = ""
-    v.seed (1,1) double = NaN
+    v.savePath (1,1) string
+    v.seed (1,1) double
 end
 % Task:
 %   Checkerboard stimulus will be displayed. Press `responseKey` button whenever it flashes off.
@@ -29,13 +29,13 @@ end
 % Unpack random seed if provided
 if ~isnan(v.seed); rng(v.seed); end
 
-% If trigger not given, use responseKey
-if isnan(v.trigger); v.trigger = v.responseKey; end
-
 % Unpack desired stimuli from struct of stimulus objects
 gaborMask = v.stimuli.gabor.opacityMask;
 fixTexture = v.stimuli.fix.texture;
 fixBb = v.stimuli.fix.BB;
+
+% Initialise keyhandler to record responses
+keyhandler = KeyHandler(v.quitKey);  % initialise keyhandler
 
 
 %% DEFINE PARAMETERS
@@ -44,7 +44,7 @@ fixBb = v.stimuli.fix.BB;
 p.blockDur = v.blockLength;	% duration of each stimulus period (seconds)
 
 % start and end with off block, alternate on and off blocks inbetween
-p.stimSequence = [0 repmat([1 0], 1, v.nOnBlocks)];  % TODO replace initial 0
+p.stimSequence = [0 repmat([1 0], 1, v.nOnBlocks)];
 p.nblocks = length(p.stimSequence);			% number of blocks per expt
 
 % Stimulus Parameters for hemifield Gabor gratings
@@ -142,11 +142,7 @@ Screen('Flip', v.windowID);  % draw text message, reader for exp't
 halfFlipInterval = 0.5*Screen('GetFlipInterval', v.windowID); % Create value in seconds that is half the frame period.
 
 % Wait for the trigger
-while true
-    [~, ~, key] = getKey();
-    handleQuit(v.quit, key);
-    if (isscalar(key) && key == v.trigger); break; end
-end
+keyhandler.waitForKeypress(v.triggerKey);
 
 % Draw initial fixation and flip screen
 Screen('DrawTexture', v.windowID, fixTexture, [], fixBb);
@@ -176,7 +172,7 @@ for blockN = 1:length(p.stimSequence)
             % Only do this for first half of frame for timing reasons
             while GetSecs -p.blockStartTimes(blockN)-T.start_time < s.duration*(n-1) + s.duration - halfFlipInterval
                 [~, ~, keys] = getKey();
-                handleQuit(v.quit, keys);
+                handleQuit(v.quitKey, keys);
                 if isscalar(keys) && keys == v.responseKey; resp.rt(n, blockN) = 1; end
                 WaitSecs(0.001);
             end
@@ -190,7 +186,7 @@ for blockN = 1:length(p.stimSequence)
 
         % Wait until end of block, allowing quits
         while (GetSecs - T.start_time) < (p.blockStartTimes(blockN+1)- halfFlipInterval)
-            handleQuit(v.quit);
+            handleQuit(v.quitKey);
             WaitSecs(0.001);
         end
     end

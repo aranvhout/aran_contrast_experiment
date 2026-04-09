@@ -35,11 +35,7 @@ if showIntro
     Screen('Flip', windowID);
 
     % Handle second wait until trigger
-    keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
-    while true
-        keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if (keyhandler.downThisFrame(k.left) || keyhandler.downThisFrame(k.right)); break; end
-    end
+    keyhandler.waitForKeypress([k.left, k.right]);
 end
 sessionStart = GetSecs();
 
@@ -135,9 +131,6 @@ Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tr.
 Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 Screen('Flip', windowID);
 
-% Get any response key
-continuePractice = true;
-
 % Small wait in case they were still trying to respond
 WaitSecs(0.5);
 Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, tr.respOrientation);
@@ -146,12 +139,10 @@ Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 DrawFormattedText(windowID, 'Press "c" to begin the main task\nResponse key to keep practicing', 'center', feedbackY, 0);
 Screen('Flip', windowID);
 
-keyhandler = keyhandler.update(true);
-while true
-    keyhandler = keyhandler.update(); % Reset so we need a new keypress
-    if keyhandler.downThisFrame(k.continue); continuePractice = false; return; end
-    if (keyhandler.downThisFrame(k.left) || keyhandler.downThisFrame(k.right)); return; end
-end
+% Handle response to next screen
+keyPress = keyhandler.waitForKeypress([k.continue, k.left, k.right]);
+if keyPress == k.continue; continuePractice = false;
+else; continuePractice = true; end
 
 
 end

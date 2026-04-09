@@ -83,10 +83,8 @@ try
     DrawFormattedText(d.windowID, char("Press a response key to continue"), 'center', 0.85*d.windowRect(4), 0);
     Screen('Flip', d.windowID);
 
-    while true
-        keyhandler = keyhandler.update();
-        if ~isempty(keyhandler.keys); break; end
-    end
+    % Regardless of if feedback is drawn, wait for a button press to continue
+    keyhandler.waitForKeypress([k.left, k.right]);
 
     showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit);
     

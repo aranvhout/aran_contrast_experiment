@@ -108,13 +108,8 @@ if g.showIntroScreen
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
 
-    % Wait for initial introStimWaitTIme 
-    tIntroScreen = GetSecs();
-    keyhandler = keyhandler.update(true);
-    while GetSecs < (tIntroScreen + t.introStimWaitTime)
-        keyhandler = keyhandler.update();  % handles quit automatically
-        if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
-    end    
+    % Wait for introStimWaitTime; check if calibration key is pressed 
+    if keyhandler.waitForKeypress(k.calibrate, t.introStimWaitTime); eyetracker.runCalibration(windowID); end   
 
     % After (optional) initial wait, we redraw prev screen and add text
     prevTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));  % Save reference to the hourglass screen to redraw after initial wait period
@@ -127,12 +122,11 @@ if g.showIntroScreen
 
     Screen('Flip', windowID);
     
-    % Handle second wait until trigger
-    keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
+    % Handle second wait until a response (or the trigger if in scanner) is pressed
     while true
-        keyhandler = keyhandler.update(); % Reset so we need a new keypress
-        if keyhandler.downThisFrame(k.calibrate); eyetracker.runCalibration(windowID); end
-        if (g.inScanner && keyhandler.downThisFrame(k.trigger)) || (~g.inScanner && (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left))); break; end
+        keypress = keyhandler.waitForKeypress([k.calibrate, k.trigger, k.left, k.right]);
+        if keypress == k.calibrate; eyetracker.runCalibration(windowID); end
+        if (g.inScanner && keypress == k.trigger) || (~g.inScanner && (keypress == k.left || keypress == k.right)); break; end
     end
 end
 sessionStart = GetSecs;

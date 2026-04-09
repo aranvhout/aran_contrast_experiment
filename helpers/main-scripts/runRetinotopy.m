@@ -139,12 +139,7 @@ Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
 Screen('Flip', windowID);
 
 % Handle second wait until trigger
-keyhandler = keyhandler.update(true);  % update before new waits to reset any held down keys
-while true
-    keyhandler = keyhandler.update(); % Reset so we need a new keypress
-    if keyhandler.downThisFrame(k.trigger); break; end
-end
-SessStart = GetSecs();
+[~, sessStart] = keyhandler.waitForKeypress(k.trigger);
 
 % Flip initial fixation
 Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
@@ -153,14 +148,14 @@ Screen('Flip', windowID);
 
 %% Calculate onset times relative to SessStart
 sessDuration = ret.cycleTime * ret.nCycles * TR; %Session Duration in Seconds
-sessEnd = SessStart + sessDuration;
+sessEnd = sessStart + sessDuration;
 
 % Stimulus script (we have ON and OFF periods)
-cycleOnsetTimes = SessStart + (0:ret.cycleTime*TR:sessDuration);
+cycleOnsetTimes = sessStart + (0:ret.cycleTime*TR:sessDuration);
 
 % RSVP script & timing stuff:
-LetterOnsetTimes = SessStart + (L.initialDelay:L.duration+L.interval:sessDuration - L.duration - L.interval);
-LetterOffsetTimes = LetterOnsetTimes + L.duration;
+letterOnsetTimes = sessStart + (L.initialDelay:L.duration+L.interval:sessDuration - L.duration - L.interval);
+letterOffsetTimes = letterOnsetTimes + L.duration;
 
 % Initialise current state as table with rows containing information about each frame
 totalNFrames = sessDuration * d.framerate;
@@ -181,8 +176,8 @@ frameInfo.isInverse = nan(totalNFrames, 1);
 % This ensures that the proportions stay the same but uneven values are handled nicely
 
 % A set contains all distractors and all targets
-totalNLetters = length(LetterOnsetTimes);
-nSets = ceil(length(LetterOnsetTimes) / length(L.all));
+totalNLetters = length(letterOnsetTimes);
+nSets = ceil(length(letterOnsetTimes) / length(L.all));
 
 % Create nLetters * nSets matrix and shuffle rows (shuffles each set)
 letterIdxs = repmat((1:length(L.all)), nSets, 1);
@@ -221,7 +216,7 @@ while nextFlipT < sessEnd
     cf = frameInfo(flipIdx, :);  % get reference to current frame of frameInfo table
 
     % Calculate time of next flip relative to start of the first cycle onset, and the current inversion state
-    nextFlipTime = nextFlipT - SessStart; %Time of next flip relative to the start of the first cycle
+    nextFlipTime = nextFlipT - sessStart; %Time of next flip relative to the start of the first cycle
     checkerInversionState = square(ret.checkUpdateFrequency * 2 * pi * nextFlipTime)/2 + TR;
 
     % Calculate the current cycle fraction and which part of the screen should be visible
@@ -279,7 +274,7 @@ while nextFlipT < sessEnd
     Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
 
     % Draw the current letter if during a presentation period
-    if (letterIdx > 0) && (nextFlipT > LetterOnsetTimes(letterIdx)) && (nextFlipT < LetterOffsetTimes(letterIdx))
+    if (letterIdx > 0) && (nextFlipT > letterOnsetTimes(letterIdx)) && (nextFlipT < letterOffsetTimes(letterIdx))
         Screen('DrawTexture', windowID, letterTextures(letterIdxs(letterIdx)));           
     end
     
@@ -290,7 +285,7 @@ while nextFlipT < sessEnd
     while GetSecs < (nextFlipT - frameSlack)
         if hasResponded; break; end  % skip if we've already responded for this letter
 
-        keyhandler = keyhandler.update();
+        keyhandler.update();
         if (keyhandler.downThisFrame(k.right) || keyhandler.downThisFrame(k.left)); hasResponded = true; end
     end
     
@@ -302,8 +297,8 @@ while nextFlipT < sessEnd
     if nextFlipT >= cycleOnsetTimes(cycleIdx+1); cycleIdx = cycleIdx + 1; end
 
     % Handle responses to letter 
-    if (letterIdx < totalNLetters) && (nextFlipT > LetterOnsetTimes(letterIdx+1))
-        keyhandler = keyhandler.update(true);  % reset so we need a new keypress for next letter
+    if (letterIdx < totalNLetters) && (nextFlipT > letterOnsetTimes(letterIdx+1))
+        keyhandler.update(true);  % reset so we need a new keypress for next letter
         
         if hasResponded; Behaviour.Response(letterIdx) = 1; end
         hasResponded = false;  % reset response flag for each letter
@@ -312,7 +307,7 @@ while nextFlipT < sessEnd
 
     % Update frameInfo table
     cf.isInverse = checkerInversionState - 1;
-    cf.flipTime = currFlip - SessStart;
+    cf.flipTime = currFlip - sessStart;
     frameInfo(flipIdx, :) = cf;  % assign back to CurrState
     flipIdx = flipIdx + 1;
 end
