@@ -100,8 +100,10 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
         currGuessRateEstimate = EMA(runTable.guessRateEstimate(~isnan(runTable.guessRateEstimate)), thresh.guessRateBeta);  % calculate a SINGLE guess rate estimate with all previous values
 
         % Compute the performance threshold used for this run in degrees
-        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate, currGuessRateEstimate);  %TODO fill this in
-        fprintf("BV = %.2f, bias = %.2f, guess rate = %.2f\nPerformance threshold: %.2f deg\n", currBvEstimate, currBiasEstimate, currGuessRateEstimate, runTable.threshDeg(rowIdx));
+        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate, currGuessRateEstimate);
+
+        % Print out the bvEstimate, biasEstimate, guessRateEstimate, and performance threshold to console
+        disp(table(runInfo.runType, currBvEstimate, currBiasEstimate, currGuessRateEstimate, runTable.threshDeg(rowIdx), VariableNames=["runType", "bvEstimate", "biasEstimate", "guessRateEstimate", "threshDeg"]));
     end
     
     % Run the match task. Will output the beh variance and mean of the participants on that run
@@ -110,9 +112,6 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     % Mark run as completed and update the run table with all the information
     runTable.runCompleted(rowIdx) = true;
     participants.write(runTable, subID);  % immediately write to the table in case of crashes in the feedback stage
-    
-    fprintf("Beh. variance for this run: %.2f\n", runTable.bvEstimate(rowIdx));
-    fprintf("Bias for this run: %.2f\n", runTable.biasEstimate(rowIdx));
 
     % Show feedback and allow next input
     if g.showFeedbackScreen

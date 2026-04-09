@@ -284,14 +284,6 @@ for tIdx = 1 : nT
 end
 
 
-%% Calculate timing errors
-% Calculate errors in the timing of the stimulus onsets and offsets (when gap between frames was longer than frame time)
-errors.stimOnsetMisses = sum(tInfo.stimOnsetError(:) > 1/d.framerate); 
-errors.stimOffsetMisses = sum(tInfo.stimOffsetError(:) > 1/d.framerate); 
-errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;
-disp(errors);
-
-
 %% Update ppJson with the new weighted behavioral variance measure for this threshold
 % First we remove outliers greater than 3std from the data
 % We should also ignore timeouts for good measure
@@ -305,6 +297,17 @@ outliers = (abs(tInfo.behavioralError - rawBias) > 3*rawBehVariance) & (~timeout
 behVariance = std(tInfo.behavioralError(~timeouts & ~outliers), 'omitnan');
 bias = mean(tInfo.behavioralError(~timeouts & ~outliers), 'omitnan');
 guessRate = sum(outliers) / sum(~timeouts);
+
+pCorrect = sum(tInfo.pointAwarded(~timeouts)) / sum(~timeouts);
+disp(table(runInfo.runType, behVariance, bias, guessRate, pCorrect, VariableNames={'runType', 'behVariance', 'bias', 'guessRate', 'pCorrect'}));
+
+
+%% Calculate timing errors
+% Calculate errors in the timing of the stimulus onsets and offsets (when gap between frames was longer than frame time)
+errors.stimOnsetMisses = sum(tInfo.stimOnsetError(:) > 1/d.framerate); 
+errors.stimOffsetMisses = sum(tInfo.stimOffsetError(:) > 1/d.framerate); 
+errors.avgStimLengthError = mean(abs(tInfo.truePresentationT(:)-t.durStim)) * 1000;
+disp(errors);
 
 
 %% Save data
