@@ -1,4 +1,4 @@
-function offscreenWin = generateFeedbackPTB(dimensions, paths, runN, windowID, usePointsAsFeedback)
+function offscreenWin = showFeedbackScreen(dimensions, paths, runN, windowID, usePointsAsFeedback)
 arguments
     dimensions (1,2) double
     paths string  % paths to the trialInfo.csv tables for each run
