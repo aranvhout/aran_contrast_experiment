@@ -74,7 +74,7 @@ end
 
 %% Main while loop
 rowIdx = find(sesIdxs & ~runTable.runCompleted, 1);
-while runTable.runCompleted(rowIdx) <= nRunsInSession
+while (isscalar(rowIdx)) && (sesIdxs(rowIdx))
 runInfo = runTable(rowIdx, :);
 
 % Update filehandler with current run info
