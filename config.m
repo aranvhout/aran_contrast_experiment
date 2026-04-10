@@ -93,19 +93,21 @@ c.thresh.wideThreshold.targetPerformance = 0.95;    % target performance, (0-1)
 
 % --- TIMING VARIABLES ---
 c.t.durTrial = NaN;                     % duration of the trial (s, automated)
-c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDEN OUT OF SCANNER)
-c.t.durPostFix = 0;                     % duration of fixation after run ends (s, once per run)
+c.t.durRun = NaN;                       % duration of the run (s, automated)
+c.t.nTRsInRun = NaN;                    % number of TRs in the run (automated)
 
+c.t.durPreFix = 4.5;                    % duration of fixation before run starts (s, once per run, OVERRIDEN OUT OF SCANNER)
+c.t.durPostFix = 1.5;                   % duration of fixation after run ends (s, once per run, OVERRIDEN OUT OF SCANNER)
 
 c.t.onsetFlash = -0.5;                  % onset of stimulus flash cue (s wrt stimulus onset)
-c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s)
+c.t.durFlash = 0.1;                     % duration of stimulus flash cue (s, within prefix / ITI)
 c.t.durStim = 1.5;                      % 4.5 % duration of stimulus presentation (s)
 c.t.durDelay = 6;                       % 6 % duration of delay period before response (s)
 c.t.durResp = 4.5;                      % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                  % onset of response bar dimming (s wrt response offset)
 c.t.durITI = 4.5;                       % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
-c.t.durTrialFeedback = 1.5;               % duration of trial-by-trial feedback - must be shorter than ITI (s)
-c.t.onsetFeedbackDim = -0.75;              % onset of feedback bar dimming (s wrt response offset)
+c.t.durTrialFeedback = 1.5;             % duration of trial-by-trial feedback - must be shorter than ITI (s)
+c.t.onsetFeedbackDim = -0.75;           % onset of feedback bar dimming (s wrt response offset)
 
 c.t.introStimWaitTime = 0;              % amount of time before participants can start each run after showing reward level (OVERRIDEN OUT OF SCANNER)
 c.t.feedbackScreenWaitTime = 2;         % amount of time before participants can skip the feedback screen
@@ -138,7 +140,8 @@ c.s.fixTexScaling = 2^1;                % graphical scaling factor for the fixat
 c.s.respContrast = 0.4;                 % contrast (0-1) *LG
 c.s.respLineRadius = 1.4;               % radius (not length) of response line (dva) *LG
 c.s.respLineWidth = 0.1;                % width of response line (dva) *LG
-c.s.respInnerRadius = nan;              % inner radius of the response line (dva, automated)
+c.s.respInnerRadius = ...               % inner radius of the response line (dva, automated)
+    hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
 % Feedback line colors
 c.s.corrFeedbackColor = [75 225 75];      % color of the feedback line for correct responses
@@ -162,9 +165,12 @@ c.ret.scanTR = c.g.scanTR;
 
 % --- FUNCTIONAL LOCALISER VARIABLES
 % Functional_localiser settings
-c.funcLoc.blockLength = 12;            % 12 % length of a Functional_localiser block (s, should be 180 TRs)
-c.funcLoc.nOnBlocks = 7;               % 7 % the total n. blocks is 2*nExpBlocks + 1 (starts and ends with 'off' block)
-
+c.funcLoc.blockLength = 12;             % 12 % length of a Functional_localiser block (s)
+c.funcLoc.nOnBlocks = 7;                % 7 % the total n. blocks is (2*nOnBlocks + 1) (starts and ends with 'off' block)
+c.funcLoc.totalTime = ...               % 180 % total duration of the Functional_localiser (s)    
+    (c.funcLoc.nOnBlocks * 2 + 1) * c.funcLoc.blockLength;
+c.funcLoc.totalNTRs = ...
+    c.funcLoc.totalTime / c.g.scanTR;   % total number of TRs in the Functional_localiser (should be 120)
 
 % --- APPLY OVERRIDES ---
 % We apply specific overrides to the trial time if we're not scanning
@@ -172,6 +178,7 @@ if ~c.g.inScanner
     c.t.introStimWaitTime = 3;          % scanner will be loading for at least 3 seconds anyway so we don't need this
     c.t.ITI = 1;                        % shorten the ISI time to 1 second
     c.t.durPreFix = 1.5;                % shorten the run prefix time to 1.5s
+    c.t.durPostFix = 0;                 % remove the run postfix time out of the scanner
 end
 
 % Handle timing overrides for bugfixing in my office Rio DCCN laptop (officeRight) - used when testing
@@ -180,9 +187,8 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.g.isEyetracking = false;          % eyetracking impossible in office
     c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
     
-    c.g.nTrialsInRunMatch = 5;          % reduce the number of trials in a run to 5
-
     % Shorten the timing of each trial
+    c.g.nTrialsInRunMatch = 1;          % reduce the number of trials in a run to 5
     c.t.durStim = 0.5;          
     c.t.durPreFix = 1;          
     c.t.durDelay = 0.5;         
@@ -223,11 +229,10 @@ end
 % This has to be done after machine overrides / settings are finalised in case they change variables
 if c.g.skipSync > 0; Screen('Preference', 'SkipSyncTests', c.g.skipSync); end  % skip sync based on value
 
-% pix.respInnerRadius set to diagonal of fixation bounding box from 0
-c.s.respInnerRadius = hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
-
-% Generate trial duration for 2AFC and match tasks
+% Generate trial duration for match tasks
 c.t.durTrial = c.t.durStim + c.t.durDelay + c.t.durResp + c.t.durITI;
+c.t.durRun = c.t.durPreFix + (c.t.durTrial * c.g.nTrialsInRunMatch) + c.t.durPostFix;
+c.t.nTRsInRun = c.t.durRun / c.g.scanTR;
 
 % Finally we set RNG (and reassign seed if random) using twister algorithm
 % No randomness has happened yet so this is fine
