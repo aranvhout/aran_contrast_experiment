@@ -109,7 +109,8 @@ if g.showIntroScreen
     Screen('Flip', windowID);
 
     % Wait for introStimWaitTime; check if calibration key is pressed 
-    if keyhandler.waitForKeypress(k.calibrate, t.introStimWaitTime); eyetracker.runCalibration(windowID); end   
+    if runInfo.useScanner; waitTime = 0; else; waitTime = t.introStimWaitTime; end
+    if keyhandler.waitForKeypress(k.calibrate, waitTime); eyetracker.runCalibration(windowID); end   
 
     % After (optional) initial wait, we redraw prev screen and add text
     prevTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));  % Save reference to the hourglass screen to redraw after initial wait period

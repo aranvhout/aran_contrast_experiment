@@ -108,7 +108,7 @@ c.t.durITI = 4.5;                       % duration of inter-trial interval (s, O
 c.t.durTrialFeedback = 1.5;             % duration of trial-by-trial feedback - must be shorter than ITI (s)
 c.t.onsetFeedbackDim = -0.75;           % onset of feedback bar dimming (s wrt response offset)
 
-c.t.introStimWaitTime = 0;              % amount of time before participants can start each run after showing reward level (OVERRIDEN OUT OF SCANNER)
+c.t.introStimWaitTime = 3;              % amount of time before participants can start each run after showing reward level (OVERRIDEN *IN* SCANNER)
 c.t.feedbackScreenWaitTime = 2;         % amount of time before participants can skip the feedback screen
 
 
@@ -178,7 +178,6 @@ c.funcLoc.totalNTRs = ...
 % --- APPLY OVERRIDES ---
 % We apply specific overrides to the trial time if we're not scanning
 if ~ismember(sesID, ["mri01", "mri02", "mri03", "ret01"])
-    c.t.introStimWaitTime = 3;          % scanner will be loading for at least 3 seconds anyway so we don't need this in the scanner
     c.t.ITI = 1;                        % shorten the ISI time to 1 second
     c.t.durPreFix = 1.5;                % shorten the run prefix time to 1.5s
     c.t.durPostFix = 0;                 % remove the run postfix time out of the scanner
@@ -272,9 +271,9 @@ warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
-warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
+warn('nTRsInRun', 202, c.t.nTRsInRun)
 fprintf('Current monitor is %s\n', c.d.monitorDesc)
 
 function warn(fieldName, expected, found)
