@@ -274,6 +274,7 @@ warn('saveData', true, c.g.saveData)
 warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
 warn('nTRsInRun', 202, c.t.nTRsInRun)
+warn('totalNTRs', 120, c.funcLoc.totalNTRs)
 fprintf('Current monitor is %s\n', c.d.monitorDesc)
 
 function warn(fieldName, expected, found)
