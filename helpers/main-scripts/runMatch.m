@@ -118,7 +118,7 @@ if g.showIntroScreen
     % Render text to screen
     textY = hgBb(4);
     msg = ["Press a response\nkey to continue", "Waiting for scanner..."];
-    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
+    DrawFormattedText(windowID, char(msg(runInfo.useScanner + 1)), 'center', textY, 0);
 
     Screen('Flip', windowID);
     
@@ -126,7 +126,7 @@ if g.showIntroScreen
     while true
         keypress = keyhandler.waitForKeypress([k.calibrate, k.trigger, k.left, k.right]);
         if keypress == k.calibrate; eyetracker.runCalibration(windowID); end
-        if (g.inScanner && keypress == k.trigger) || (~g.inScanner && (keypress == k.left || keypress == k.right)); break; end
+        if (runInfo.useScanner && keypress == k.trigger) || (~runInfo.useScanner && (keypress == k.left || keypress == k.right)); break; end
     end
 end
 sessionStart = GetSecs;

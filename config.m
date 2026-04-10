@@ -13,10 +13,8 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
 if ismember(sesID, ["mri01", "mri02", "mri03", "ret01"])
-    c.g.inScanner = true;
     monitor = "prisma";
 else
-    c.g.inScanner = false;
     monitor = "bhvLab2";
 end
 
@@ -179,8 +177,8 @@ c.funcLoc.totalNTRs = ...
 
 % --- APPLY OVERRIDES ---
 % We apply specific overrides to the trial time if we're not scanning
-if ~c.g.inScanner
-    c.t.introStimWaitTime = 3;          % scanner will be loading for at least 3 seconds anyway so we don't need this
+if ~ismember(sesID, ["mri01", "mri02", "mri03", "ret01"])
+    c.t.introStimWaitTime = 3;          % scanner will be loading for at least 3 seconds anyway so we don't need this in the scanner
     c.t.ITI = 1;                        % shorten the ISI time to 1 second
     c.t.durPreFix = 1.5;                % shorten the run prefix time to 1.5s
     c.t.durPostFix = 0;                 % remove the run postfix time out of the scanner
