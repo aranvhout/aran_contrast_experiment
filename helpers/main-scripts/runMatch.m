@@ -4,7 +4,7 @@ arguments
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
-    runInfo table;                                         % Struct of run information
+    runInfo table;                                          % Struct of run information
 end
 
 %% Set up parameters

@@ -9,16 +9,21 @@ end
 addpath(genpath('helpers'))  % necessary when called on its own
 
 % --- GENERAL VARIABLES ---
-% Set monitor name (used to calculate display variables)
+% Set variables based on sesID (for now!)
 % Monitors: ["bhvLab2", "officeRight", "dummyScanner", "prisma", "rioHome"]
 % New monitors can be set up in helpers -> classes -> Monitors.m script
-defaultMonitor = "bhvLab2";
+if ismember(sesID, ["mri01", "mri02", "mri03", "ret01"])
+    c.g.inScanner = true;
+    monitor = "prisma";
+else
+    c.g.inScanner = false;
+    monitor = "bhvLab2";
+end
 
+% Overrride monitor values for bug testing
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
 elseif PCName == "riotab"; monitor = "officeRightLinux";  % If on riotab, use the linux monitor config
-elseif sesID == "beh01"; monitor = "bhvLab2";    % If override provided, use that
-else; monitor = defaultMonitor;                     % else use default
 end
 
 % Path variables
@@ -28,10 +33,6 @@ c.g.projectName = "effortPilot1";       % default project name, used in BIDS fil
 % Options which might need to be manually changed
 c.g.nTrialsInRunMatch = 18;             % 18 % number of trials per run in the match task *LG
 c.g.isEyetracking = true;               % whether to use eyetracking (true/false)
-
-% Set inScanner based on sesID
-if ismember(sesID, ["mri01", "mri02", "mri03", "ret01"]); c.g.inScanner = true;
-else; c.g.inScanner = false; end
 
 % Experiment 'modes' / options
 c.g.skipSync = 0;                       % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
@@ -266,17 +267,17 @@ c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % O
 % This can be a nice 'sanity check' in the console as when testing for real, no warnings should activate
 if suppressWarnings; return; end
 fprintf(newline);
-warn('projectName', 'effortExp1', c.g.projectName)
+warn('projectName', 'effortPilot1', c.g.projectName)
 warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
 warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
-warn('monitorDesc', 'Behavioural lab 2 CRT', c.d.monitorDesc)
 warn('introStimWaitTime', 3, c.t.introStimWaitTime)
 warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
+fprintf('Current monitor is %s\n', c.d.monitorDesc)
 
 function warn(fieldName, expected, found)
     if found == expected; return; end

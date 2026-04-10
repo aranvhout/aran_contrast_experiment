@@ -182,7 +182,7 @@ end % end of run type handling
 
 
 %% Get YES/NO response screen if in scanner
-if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
+if (g.inScanner) && (runInfo.runN ~= 1); showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
 
 rowIdx = rowIdx + 1;
 end  % end while
