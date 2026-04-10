@@ -177,10 +177,10 @@ end
 % Handle timing overrides for bugfixing in my office Rio DCCN laptop (officeRight) - used when testing
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if (PCName == "DCCNLPT185") || (PCName == "riotab")
+    c.g.isEyetracking = false;          % eyetracking impossible in office
     c.g.skipSync = 2;                   % always skip sync tests since timing won't work anyway
-    c.g.isEyetracking = false;          % eyetracking impossible on DCCN laptop
     
-    c.g.nTrialsInRunMatch = 5; 
+    c.g.nTrialsInRunMatch = 5;          % reduce the number of trials in a run to 5
 
     % Shorten the timing of each trial
     c.t.durStim = 0.5;          
@@ -190,6 +190,13 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.t.durITI = 1.5;           
     c.t.introStimWaitTime = 0.5;
 
+    % Override timing settings for functional localiser
+    c.funcLoc.blockLength = 1;
+    c.funcLoc.nOnBlocks = 1;   
+
+    % Override timing settings for retinotopy
+    c.ret.cycleTime = 3;
+    c.ret.nCycles = 2;
 end
 
 % Handle specific key overrides for DCCN laptop
@@ -209,14 +216,6 @@ if PCName == "riotab"
 
     c.k.trigger = 38;                   % 'Ctrl'
     c.k.continue = 51;                  % 'Shift'
-
-    % Override settings for functional localiser
-    c.funcLoc.blockLength = 1;
-    c.funcLoc.nOnBlocks = 1;   
-
-    % Override settings for retinotopy
-    c.ret.cycleTime = 3;
-    c.ret.nCycles = 2;
 end
 
 
