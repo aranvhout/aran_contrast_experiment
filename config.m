@@ -162,6 +162,10 @@ c.ret.checkEccen = 7;                   % 7 %eccentricity of the check bars (dva
 c.ret.checkAngle = 5;                   % 5 %angle of the check bars (degrees)
 c.ret.checkUpdateFrequency = 2;         % Hz, not s
 c.ret.scanTR = c.g.scanTR;
+c.ret.totalTime = ...
+    c.ret.cycleTime * c.ret.nCycles;
+c.ret.totalNTRs = ...
+    c.ret.totalTime / c.ret.scanTR;
 
 % --- FUNCTIONAL LOCALISER VARIABLES
 % Functional_localiser settings
