@@ -78,7 +78,7 @@ while (isscalar(rowIdx)) && (sesIdxs(rowIdx))
 runInfo = runTable(rowIdx, :);
 
 % Update filehandler with current run info
-fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runInfo.runN, acq=runInfo.runType);
+fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runInfo.runN, task=runInfo.runType);
 behPath = fileHandler.genPath();  % get the behavioural data filepath for this run
 
 % Print type of run before it begins and eyetracking message if needed
@@ -89,6 +89,9 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
+    % If in narrowThreshold or wideThreshold, we'll just call the task 'threshold'
+    if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold"]); fileHandler.task = "threshold"; end
+
     % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
     % Note that this setup means we have to already have a bvEstimate for each run type
     % This is why we include an initial practice run
