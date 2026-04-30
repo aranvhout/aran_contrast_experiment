@@ -4,7 +4,7 @@ arguments
     stim struct;                                            % Struct of preinitialised stimuli
     eyetracker;                                             % Eyetracker object
     fileHandler BIDSFilehandler;                            % File handler object
-    runInfo table;                                         % Struct of run information
+    runInfo table;                                          % Struct of run information
 end
 
 %% Set up parameters
@@ -109,7 +109,8 @@ if g.showIntroScreen
     Screen('Flip', windowID);
 
     % Wait for introStimWaitTime; check if calibration key is pressed 
-    if keyhandler.waitForKeypress(k.calibrate, t.introStimWaitTime); eyetracker.runCalibration(windowID); end   
+    if runInfo.useScanner; waitTime = 0; else; waitTime = t.introStimWaitTime; end
+    if keyhandler.waitForKeypress(k.calibrate, waitTime); eyetracker.runCalibration(windowID); end   
 
     % After (optional) initial wait, we redraw prev screen and add text
     prevTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));  % Save reference to the hourglass screen to redraw after initial wait period
@@ -118,7 +119,7 @@ if g.showIntroScreen
     % Render text to screen
     textY = hgBb(4);
     msg = ["Press a response\nkey to continue", "Waiting for scanner..."];
-    DrawFormattedText(windowID, char(msg(g.inScanner + 1)), 'center', textY, 0);
+    DrawFormattedText(windowID, char(msg(runInfo.useScanner + 1)), 'center', textY, 0);
 
     Screen('Flip', windowID);
     
@@ -126,7 +127,7 @@ if g.showIntroScreen
     while true
         keypress = keyhandler.waitForKeypress([k.calibrate, k.trigger, k.left, k.right]);
         if keypress == k.calibrate; eyetracker.runCalibration(windowID); end
-        if (g.inScanner && keypress == k.trigger) || (~g.inScanner && (keypress == k.left || keypress == k.right)); break; end
+        if (runInfo.useScanner && keypress == k.trigger) || (~runInfo.useScanner && (keypress == k.left || keypress == k.right)); break; end
     end
 end
 sessionStart = GetSecs;
