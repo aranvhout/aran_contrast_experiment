@@ -6,7 +6,7 @@ properties
     
     rootFolder (1,1) string
     modalityFolder (1,1) string
-    task (1,1) string
+    acq (1,1) string
     
     subID (1,1) string
     sesID (1,1) string
@@ -25,14 +25,14 @@ methods
             v.subID = "test01"
             v.sesID = "test01"
             v.runN = 1
-            v.task (1,1) string = ""
+            v.acq (1,1) string = ""
             v.rootFolder (1,1) string = "raw"
             v.defaultSuffix (1,1) string = "beh.mat"
             v.modalityFolder (1,1) string = "beh"
         end
         obj.rootFolder = v.rootFolder;
         obj.modalityFolder = v.modalityFolder;
-        obj.task = v.task;
+        obj.acq = v.acq;
 
         obj.projectName = v.projectName;
         obj.defaultSuffix = v.defaultSuffix;
@@ -68,22 +68,22 @@ methods
     function path = genFilepath(obj, v)
         arguments
             obj (1,1) BIDSFilehandler
-            v.depth (1,1) double {mustBeInteger, mustBePositive} = 4  % depth of the filepath, default is 4 (exp-sub-ses-run)
+            v.depth (1,1) double {mustBeInteger, mustBePositive} = 4  % depth of the filepath, default is 4 (exp-sub-ses-task/run)
             
             % Overrides for numbers
             v.subID (1,1) string = obj.subID
             v.sesID (1,1) string = obj.sesID
             v.runN (1,1) double {mustBeInteger, mustBePositive} = obj.runN
             v.suffix (1,1) string = obj.defaultSuffix
-            v.task (1,1) string = obj.task
+            v.acq (1,1) string = obj.acq
         end
 
         % Filepath goes sub-ses-task-run, but task/run are really the same level.
         path = "";
         if v.depth >= 2; path = path + sprintf("sub-%s", v.subID); end
         if v.depth >= 3; path = path + sprintf("_ses-%s", v.sesID); end
-        if v.depth >= 4 && v.task ~= ""; path = path + sprintf("_task-%s", v.task); end
         if v.depth >= 4; path = path + sprintf("_run-%02d", v.runN); end
+        if v.depth >= 4 && v.acq ~= ""; path = path + sprintf("_acq-%s", v.acq); end
         path = path + sprintf("_%s", v.suffix);  % We always add the suffix to the end
     end
 
