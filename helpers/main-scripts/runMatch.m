@@ -165,6 +165,9 @@ for tIdx = 1 : nT
     stimImage = stim.gabor.imageFromMask(pix.stimSpatialFrequency, tr.stimOrientation, tr.stimPhase);
     stimTextures = stim.gabor.createTextures(windowID, stimImage, relStimFrametimes(1:end-1), tr.stimContrast, g.bgColor, s.stimContrastModulation);
 
+    % Print stim orientation
+    fprintf("Stimulus orientation = %s", tr.stimOrientation)
+
     % Initialise response handlers
     rHandler = rHandler.startResponse(tIdx, tr.responseOnset, tr.initialResponseVal);
 
@@ -235,6 +238,9 @@ for tIdx = 1 : nT
 
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
+
+        % Print response orientation
+        fprintf("Response orientation = %s", orientation)
 
         % Flip screen and check how far we are from the predicted flip time (tNextFlip)
         tPreviousFlip = Screen('Flip', windowID);
