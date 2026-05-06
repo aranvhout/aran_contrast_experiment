@@ -199,7 +199,7 @@ T.expt_duration = T.end_time - T.start_time;
 
 
 %% Save the data
-if ~isempty(v.savePath)
+if strlength(v.savePath) > 0
     if ~exist(fileparts(v.savePath), 'dir'); mkdir(fileparts(v.savePath)); end 
     save(v.savePath, 'resp', 'p', 'T', 's');
 end
