@@ -70,16 +70,13 @@ DrawFormattedText(offscreenWin, sprintf('Run %d feedback', runN), 'center', scre
 % Populate information about this current run and the previous run if it exists
 pCorrectThisRun = T_filtered.pCorrect(1);
 avgErrorThisRun = round(T_filtered.averageError(1), 1);
-if currentRunType == "practice"
-    leftText = ['Average error was', newline, num2str(avgErrorThisRun), '° this run.'];
-else
-    leftText = ['Correct on', newline, num2str(pCorrectThisRun*100), '% of trials this run.'];
-end
+if currentRunType == "practice"; leftText = sprintf('Average error was \n%.2f° this run', avgErrorThisRun);  % HAS TO BE STRING SCALAR COS MATLAB SUCKS
+else; leftText = sprintf('Correct on \n%.0f%% of trials this run', pCorrectThisRun*100); end
 runTextHeightRatio = 0.58;
 
 if height(T_filtered) > 1
     pCorrectLastRun = T_filtered.pCorrect(2);
-    rightText = ['and ', num2str(pCorrectLastRun*100), '% of trials', newline, 'last run (of this type).'];
+    rightText = sprintf('and %.0f%% of trials\nlast run (of this difficulty)', pCorrectLastRun*100);
 
     % Initialise rectangles for left and right blocks
     spread = 0.12;  % distance between centre and left/right text
