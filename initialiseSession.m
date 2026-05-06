@@ -79,6 +79,7 @@ runInfo = runTable(rowIdx, :);
 
 % Update filehandler with current run info
 fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runInfo.runN, task=runInfo.runType);
+if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold"]); fileHandler.task = "threshold"; end  % task is just 'threshold' regardless of wide or narrow run type
 behPath = fileHandler.genPath();  % get the behavioural data filepath for this run
 
 % Print type of run before it begins and eyetracking message if needed
@@ -89,9 +90,6 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 %% Handle each type of run
 % First we handle the main runs, because these need feedback screens and so the logic is more complex
 if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
-    % If in narrowThreshold or wideThreshold, we'll just call the task 'threshold'
-    if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold"]); fileHandler.task = "threshold"; end
-
     % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
     % Note that this setup means we have to already have a bvEstimate for each run type
     % This is why we include an initial practice run
@@ -118,8 +116,8 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
 
     % Show feedback and allow next input
     if g.showFeedbackScreen
-        % Call the feedback function with appropriate paths for this session
-        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [runInfo.runType, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
+        % Call the feedback function with appropriate paths for this session (use fileHandler.task instead of runType bc that's how files are named)
+        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [fileHandler.task, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
         offscreenWin = showFeedbackScreen(d.screenDimPx(2), paths, runInfo.runN, d.windowID);
 
         Screen('DrawTexture', d.windowID, offscreenWin);
