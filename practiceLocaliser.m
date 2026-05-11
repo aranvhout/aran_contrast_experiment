@@ -6,7 +6,7 @@ beep off  % turn off annoying MATLAB error noise
 close all
 
 % First we unload the settings variables from the config file
-c = config(false, "mri01");  % spoof sesID so that the function knows we're in prisma
+c = config("mri01");  % spoof sesID so that the function knows we're in prisma
 [g, d, s, pix, k, funcLoc] = deal(c.g, c.d, c.s, c.pix, c.k, c.funcLoc);
 
 

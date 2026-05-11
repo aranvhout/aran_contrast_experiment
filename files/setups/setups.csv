@@ -1,4 +1,4 @@
-name,description,screenNumber,dimensionsPx,offsetPx,framerate,dimensionsCm,distanceCm,acKeyCode,cwKeyCode,CLUTFilepath,instrImgFilepath
+﻿name,description,screenNumber,dimensionsPx,offsetPx,framerate,dimensionsCm,distanceCm,acKeyCode,cwKeyCode,CLUTFilepath,instrImgFilepath
 officeRight,"DCCN laptop, Rio office right monitor",1,"[2560, 1440]","[0, 0]",60,"[59.6841, 33.5723]",60,37,39,,files/instructions/instructions-arrow-keys.png
 officeRightLinux,"Linux laptop, Rio office right monitor",0,"[2560, 1440]","[2560, 0]",60,"[59.6841, 33.5723]",60,114,115,,files/instructions/instructions-arrow-keys.png
 bhvLab2,"Rembrandt, behavioral lab 2 CRT",1,"[1280, 1024]","[0, 0]",60,"[41, 30.5]",57,114,115,files/CLUT/25.04.14-bhvlab2.csv,files/instructions/instructions-arrow-keys.png

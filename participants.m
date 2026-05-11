@@ -8,14 +8,12 @@ methods (Static)
 
 function path = tablePath(subID)
     % Get the filepath to the current participant table
-    g = config(true).g;
-
     % Generate the BIDS-compliant filepath using the BIDSFilehandler class
     addpath(genpath('helpers'))
     path = BIDSFilehandler( ...
-        projectName = g.projectName, ...
+        projectName = config().g.projectName, ...
         subID = subID ...
-    ).genPath(depth=2, suffix=g.ppTableSuffix);
+    ).genPath(depth=2, suffix="runs.csv");  % hardcode the suffix because it's only called via this script
 end
 
 % Read / write functions
@@ -59,7 +57,7 @@ function create(subID, filename)
         T.runType(idxs) = r;
 
         % Finally, we fill in the target performances for each threshold run in that session
-        T.targetPerformance(idxs) = arrayfun(@(x) config(true).thresh.(x).targetPerformance, T.runType(idxs));
+        T.targetPerformance(idxs) = arrayfun(@(x) config().thresh.(x).targetPerformance, T.runType(idxs));
     end
 
     % Create folder if it exists

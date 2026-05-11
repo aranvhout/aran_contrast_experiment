@@ -1,0 +1,9 @@
+﻿sesID,monitor,isEyetracking,isScanning
+default,,,
+beh01,bhvLab2,1,0
+beh02,bhvLab2,1,0
+beh03,bhvLab2,1,0
+mri01,prisma,1,1
+mri02,prisma,1,1
+mri03,prisma,1,1
+ret01,prisma,0,1

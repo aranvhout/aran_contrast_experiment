@@ -19,7 +19,7 @@ close all
 % pix = pixel values (derived from degree settings)
 % k = keycode settings
 % conf = confidence settings
-c = config(false, sesID);
+c = config(sesID);
 [g, d, t, s, pix, k, ret, thresh, funcLoc] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret, c.thresh, c.funcLoc);
 
 
@@ -70,6 +70,9 @@ if showPractice
         if showIntro; showIntro = false; end
     end
 end
+
+% Before we begin, show an initial response screen if in the scanner
+if c.g.isScanning; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
 
 
 %% Main while loop
