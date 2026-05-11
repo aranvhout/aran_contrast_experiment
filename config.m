@@ -132,7 +132,7 @@ c.funcLoc.totalNTRs = ...                           % total number of TRs in the
 if strlength(sesID) == 0; return; end
 
 
-%% --- LOAD SESSION-SPECIFIC VARIABLES ---
+%% --- LOAD SESSION-SPECIFIC VARIABLES (gets messy below here) ---
 % First, we extract the session information using the sesID
 sessionInfo = readtable("files/setups/sessionInfo.csv", TextType="string");
 sessionInfo = sessionInfo(sessionInfo.sesID == sesID, :);  % limit to just the row for this session
@@ -148,7 +148,7 @@ c.g.isScanning = ...                                % whether the session is con
 monitor = sessionInfo.monitor;  % default to the monitor specified in sessionInfo
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
 if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
-elseif PCName == "riotab"; monitor = "officeRight";  % If on riotab, use the linux monitor config
+elseif PCName == "riotab"; monitor = "officeRightLinux";  % If on riotab, use the linux monitor config
 end
 
 setups = readtable("files/setups/setups.csv", TextType="string");
