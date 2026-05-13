@@ -121,7 +121,7 @@ if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
     if g.showFeedbackScreen
         % Call the feedback function with appropriate paths for this session (use fileHandler.task instead of runType bc that's how files are named)
         paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [fileHandler.task, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
-        offscreenWin = showFeedbackScreen(d.screenDimPx(2), paths, runInfo.runN, d.windowID);
+        offscreenWin = showFeedbackScreen(d.screenDimPx(2), paths, runInfo.runN, nRunsInSession, d.windowID);
 
         Screen('DrawTexture', d.windowID, offscreenWin);
         Screen('Flip', d.windowID);

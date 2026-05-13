@@ -1,8 +1,9 @@
-function offscreenWin = showFeedbackScreen(screenHeight, paths, runN, windowID)
+function offscreenWin = showFeedbackScreen(screenHeight, paths, runN, nRunsInSession, windowID)
 arguments
     screenHeight double
     paths string  % paths to the trialInfo.csv tables for each run
     runN (1,1) double
+    nRunsInSession (1,1) double
     windowID double
 end
 
@@ -64,7 +65,7 @@ Screen('BlendFunction', offscreenWin, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 % --- RENDER THE TEXT ---
 % Draw the title text
-DrawFormattedText(offscreenWin, sprintf('Run %d feedback', runN), 'center', screenHeight*0.2, [0 0 0]);
+DrawFormattedText(offscreenWin, sprintf('Run %d/%d', runN, nRunsInSession), 'center', screenHeight*0.2, [0 0 0]);
 
 % To draw our text centred (but not in the centre of the screen), we draw it inside of rectangles with size 0 and the coordinates that we want
 % Populate information about this current run and the previous run if it exists
