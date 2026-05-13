@@ -123,7 +123,7 @@ end
 
 
 %% Get YES/NO response screen if in scanner
-if g.inScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
+if g.inScanner; showResponseScreen(d.windowID, k.continue, k.left, k.right, k.quit); end
 
 runN = runN + 1;  % TODO remove
 

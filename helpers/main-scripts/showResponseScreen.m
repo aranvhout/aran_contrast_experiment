@@ -1,4 +1,4 @@
-function showResponseScreen(windowID, pixPerDeg, continueKey, yesKey, noKey, quitKey)
+function showResponseScreen(windowID, continueKey, yesKey, noKey, quitKey)
     %% Initialise keyhandler
     keyhandler = KeyHandler(quitKey);
 
@@ -30,27 +30,23 @@ function showResponseScreen(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
     col = [20, 210, 20];
 
     % Define reverse softmax fade function
-    fadeMidpoint = 1; fadeSteepness = 3;
-    reverseSoftmax = @(t) 1 ./ (1 + exp(fadeSteepness * (t - fadeMidpoint)));
-
+    % fadeMidpoint = 1; fadeSteepness = 3;
+    % reverseSoftmax = @(t) 1 ./ (1 + exp(fadeSteepness * (t - fadeMidpoint)));
 
     %% Handle responses
     response = nan;
-    recentPressTime = -inf;
+    % recentPressTime = -inf;
     keyhandler.update(true);  % reset once to not allow holding down keys
     while true
         % Update key handler
         keyhandler.update();
 
-        % Change response if new key down this frame
-        if isKey(keyhandler.keys, noKey) && keyhandler.keys(noKey).thisFrame; response = 0;
-        elseif isKey(keyhandler.keys, yesKey) && keyhandler.keys(yesKey).thisFrame; response = 1; end
-        
-        % Update time if key held down
-        if (response==0 && isKey(keyhandler.keys, noKey)) || (response==1 && isKey(keyhandler.keys, yesKey)); recentPressTime = GetSecs; end
-        
         % Handle continue
-        if isKey(keyhandler.keys, continueKey) && keyhandler.keys(continueKey).thisFrame; return; end
+        if keyhandler.downThisFrame(continueKey); return; end
+
+        % Change response if new key down this frame
+        currResp = nan; if keyhandler.downThisFrame(noKey); currResp = 0; elseif keyhandler.downThisFrame(yesKey); currResp = 1; end
+        if currResp == response; response = nan; elseif ~isnan(currResp); response = currResp; end
 
         % Redraw text
         DrawFormattedText(windowID, topText, 'center', topY, 0);
@@ -59,10 +55,9 @@ function showResponseScreen(windowID, pixPerDeg, continueKey, yesKey, noKey, qui
         DrawFormattedText(windowID, bottomText, 'center', bottomY, 0);
 
         % Draw YES/NO outline
-        % Get fadetime
-        fadeAmount = reverseSoftmax((GetSecs - recentPressTime));
-        Screen('FrameOval', windowID, col*(fadeAmount*response), lCircRect, 20);
-        Screen('FrameOval', windowID, col*(fadeAmount*(1-response)), rCircRect, 20)
+        % fadeAmount = reverseSoftmax((GetSecs - recentPressTime));
+        Screen('FrameOval', windowID, col*(response), lCircRect, 20);
+        Screen('FrameOval', windowID, col*(1-response), rCircRect, 20)
 
         Screen('Flip', windowID);
     end

@@ -72,7 +72,7 @@ if showPractice
 end
 
 % Before we begin, show an initial response screen if in the scanner
-if c.g.isScanning; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
+if c.g.isScanning; showResponseScreen(d.windowID, k.continue, k.left, k.right, k.quit); end
 
 
 %% Main while loop
@@ -186,7 +186,7 @@ end % end of run type handling
 
 
 %% Get YES/NO response screen if in scanner
-if runInfo.useScanner; showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit); end
+if runInfo.useScanner; showResponseScreen(d.windowID, k.continue, k.left, k.right, k.quit); end
 
 rowIdx = rowIdx + 1;
 end  % end while

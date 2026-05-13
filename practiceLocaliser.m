@@ -38,9 +38,6 @@ runFunctionalLocaliser( ...
     seed = 1 ...  % seed can always be run for the practice
 );
 
-%% Get YES/NO response screen if in scanner
-showResponseScreen(d.windowID, d.pixPerDeg, k.continue, k.left, k.right, k.quit);
-
 %% Catch errors and gracefully quit
 catch expError
     % Handle quit gracefully
