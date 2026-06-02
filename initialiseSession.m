@@ -164,7 +164,7 @@ else
         t = regexp(runInfo.runType,'retinotopy(Polar|Eccentric)([+-])','tokens','once');
         retStim = t{1}; retDir  = t{2};
 
-        runRetinotopy( ...
+        responsePath = runRetinotopy( ...
             stim = retStim, ...
             dir = retDir, ...
             d = d, ...
@@ -176,6 +176,22 @@ else
             seed = runInfo.seed, ...
             runN = runInfo.runN ...
         );
+
+        % Show the retinotopy feedback
+        offscreenWin = showRetinotopyFeedback(responsePath, d.windowID);
+        Screen('DrawTexture', d.windowID, offscreenWin);
+        Screen('Flip', d.windowID);
+
+        % Wait minimum time to be looking at the feedback
+        WaitSecs(1);
+
+        % Draw the texture again but with a press button to continue text
+        Screen('DrawTexture', d.windowID, offscreenWin);
+        DrawFormattedText(d.windowID, char("Press a response key to continue"), 'center', 0.8*d.windowRect(4), 0);
+        Screen('Flip', d.windowID);
+
+        % Wait for input
+        keyhandler.waitForKeypress([k.left, k.right]);
     end
 
     % Increment run counts to file each time a run is completed (for NON match runs)

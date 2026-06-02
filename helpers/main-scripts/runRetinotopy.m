@@ -1,4 +1,4 @@
-function runRetinotopy(v)
+function respFilepath = runRetinotopy(v)
 % RUNRETINOTOPY runs a retinotopic mapping experiment with specified stimulus and settings
 %
 %   runRetinotopy(d, k, fixStim, ret, bgColor) executes a retinotopy protocol
@@ -8,7 +8,7 @@ function runRetinotopy(v)
 %       stim     - string, type of retinotopy stimulus to present. Options are: ["Polar", "Eccentric"]
 %       dir      - string, direction of retinotopy stimulus. Options are: ["+", "-"]
 %       d        - struct defining 'display' parameters:
-%                     windowID       : numeric, identifier for an ACTIVE PsychToolbox display window
+%                     windowID       : numeric,rightRect identifier for an ACTIVE PsychToolbox display window
 %                     windowRect     : numeric array [left top right bottom], size of the window in pixels
 %                     framerate      : numeric, display refresh rate in Hz
 %                     pixPerDeg      : numeric, pixels per degree of visual angle
@@ -331,10 +331,11 @@ if ~exist(fullfile(pwd, folderpath), 'dir'); mkdir(folderpath); end
 % Now we save each data structure into its own file
 filepath = char(filepath);
 baseFilepath = filepath(1:find(filepath=='_', 1, 'last'));
+respFilepath = [baseFilepath 'responses.csv'];
 
 save(filepath, 'ret', 'L', 'frameInfo', 'Behaviour', 'd');  % save everything to .mat
 writetable(frameInfo, [baseFilepath 'frameInfo.csv']);      % save frameInfo to .csv
-writetable(Behaviour, [baseFilepath 'responses.csv']);      % save Behaviour to .csv
+writetable(Behaviour, respFilepath);      % save Behaviour to .csv
 writelines(jsonencode(struct('ret',ret, 'letters',L), 'PrettyPrint',true), [baseFilepath 'params.json']);  % save structs to .json
 
 
