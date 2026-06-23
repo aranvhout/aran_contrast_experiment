@@ -19,7 +19,7 @@ falseAlarms = sum((runT.Response==1) & (runT.isTarget==0));
 % --- INITIALISE THE OFFSCREEN WINDOW ---
 % We initialise an offscreen window to draw everything to
 offscreenWin = Screen('OpenOffscreenWindow', windowID, 127, winRect);
-Screen('TextSize', offscreenWin, round(screenHeight/64));  % Set the text size to be dependent on the window size
+Screen('TextSize', offscreenWin, round(screenHeight/32));  % Set the text size to be dependent on the window size
 Screen('BlendFunction', offscreenWin, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
 % --- RENDER THE TEXT ---
@@ -30,7 +30,7 @@ rightText = sprintf('and \n%.0f%% of distractors (%d/%d)', falseAlarms/nDistract
 
 % Draw the text
 runTextHeightRatio = 0.5;
-spread = 0.12;  % distance between centre and left/right text
+spread = 0.2;  % distance between centre and left/right text
 
 leftRect = repmat([0.5-spread, runTextHeightRatio].*dimensions, 1, 2);  % we repeat it to create one with size 0, so the center = the coordinates we give
 DrawFormattedText(offscreenWin, leftText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], leftRect);
