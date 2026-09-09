@@ -6,8 +6,8 @@ end
 
 % We hard code this as the height of the BOLDscreen (where most sessions occur)
 [~, screenHeight] = Screen('WindowSize', windowID);
-dimensions = [screenHeight screenHeight];
-winRect = [0 0 dimensions];
+screenDimensions = [screenHeight screenHeight];
+winRect = [0 0 screenDimensions];
 
 % Read in the data from the path
 runT = readtable(path);  % read in the trialInfo table for this run
@@ -25,15 +25,32 @@ Screen('BlendFunction', offscreenWin, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 % --- RENDER THE TEXT ---
 % To draw our text centred (but not in the centre of the screen), we draw it inside of rectangles with size 0 and the coordinates that we want
 % Populate information about this current run and the previous run if it exists
-leftText = sprintf('Responded to \n%.0f%% of targets (%d/%d)', hits/nTargets*100, hits, nTargets);
-rightText = sprintf('and \n%.0f%% of distractors (%d/%d)', falseAlarms/nDistractors*100, falseAlarms, nDistractors);
+leftText = sprintf('%.0f%%\n of targets (%d/%d)', hits/nTargets*100, hits, nTargets);
+rightText = sprintf('%.0f%%\n of distractors (%d/%d)', falseAlarms/nDistractors*100, falseAlarms, nDistractors);
 
 % Draw the text
-runTextHeightRatio = 0.5;
+text_height = 0.55;
 spread = 0.2;  % distance between centre and left/right text
+centre_text_in_rect(offscreenWin, "Responded to:",  [0.5, 0.4], screenDimensions)
+centre_text_in_rect(offscreenWin, leftText,  [0.5-spread, text_height], screenDimensions)
+centre_text_in_rect(offscreenWin, rightText, [0.5+spread, text_height], screenDimensions)
+end
 
-leftRect = repmat([0.5-spread, runTextHeightRatio].*dimensions, 1, 2);  % we repeat it to create one with size 0, so the center = the coordinates we give
-DrawFormattedText(offscreenWin, leftText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], leftRect);
+function centre_text_in_rect(win, text, rect_pos, screen_dimensions)
+    % We do this by just drawing a very large rectangle
+    rect = [rect_pos - 0.5, rect_pos + 0.5] .* [screen_dimensions, screen_dimensions];
 
-rightRect = repmat([0.5+spread, runTextHeightRatio].*dimensions, 1, 2);
-DrawFormattedText(offscreenWin, rightText, 'center', 'center', [0 0 0], [], [], [], 1.5, [], rightRect);
+    DrawFormattedText( ...
+        win, ...                 % Window to draw into
+        char(text), ...                % Text to draw
+        'center', ...            % Horizontal position/justification
+        'center', ...            % Vertical position/justification
+        [0 0 0], ...             % Text colour: black
+        [], ...                  % wrapat: no character-based wrapping
+        [], ...                  % flipHorizontal: default (false)
+        [], ...                  % flipVertical: default (false)
+        1.5, ...                 % vSpacing: 1.5× normal line spacing
+        [], ...                  % rightJustify: default
+        rect ...             % Rectangle defining the drawing area
+    );
+end
