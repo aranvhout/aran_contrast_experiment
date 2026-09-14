@@ -97,10 +97,19 @@ L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
 
 
 %% We immediately draw the fixation to the screen so participants can already be looking
+% Define the phrasing of the targets text depending on how many targets there are
+if isscalar(L.targets)
+    resp_text = L.targets(1);
+elseif length(L.targets) == 2
+    resp_text = sprintf("%s or %s", strjoin(L.targets(1:end-1), ", "), L.targets(end));
+else
+    resp_text = sprintf("%s, or %s", strjoin(L.targets(1:end-1), ", "), L.targets(end));
+end
+resp_text = sprintf("Respond only if the letter is %s.", resp_text);  % keep the start always the same
+
 textY = winH/2 + (0.1*winH);
-resp_text = 'Respond only when you see "Z" or "X".';
 DrawFormattedText(windowID, 'Waiting for scanner...', 'center', textY, 0);
-DrawFormattedText(windowID, resp_text, 'center', winH/2-(0.1*winH), 0);
+DrawFormattedText(windowID, char(resp_text), 'center', winH/2-(0.1*winH), 0);
 
 % Draw texture and flip screen
 Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
