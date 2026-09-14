@@ -75,11 +75,6 @@ stimRect = [0 0 winH winH];
 keyhandler = KeyHandler(k.quit);  % initialise keyhandler
 
 
-%% We immediately draw the fixation to the screen so participants can already be looking
-Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
-Screen('Flip', windowID);
-
-
 %% Define hard coded parameters
 % Handle stimulus-specific parameters
 if ret.stim == "Polar"
@@ -99,6 +94,17 @@ L.color = [255 255 0];  % Color of the letters (yellow)
 L.duration = 0.5;       % How much time between letters (s0)     
 L.interval = 0.5;       % How long does each letter stay on screen for (s)
 L.initialDelay = 0.5;   % How soon into the cycling should the task start (s)
+
+
+%% We immediately draw the fixation to the screen so participants can already be looking
+textY = winH/2 + (0.1*winH);
+resp_text = 'Respond only when you see "Z" or "X".';
+DrawFormattedText(windowID, 'Waiting for scanner...', 'center', textY, 0);
+DrawFormattedText(windowID, resp_text, 'center', winH/2-(0.1*winH), 0);
+
+% Draw texture and flip screen
+Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
+Screen('Flip', windowID);
 
 
 %% Initialise stimulus textures
@@ -131,14 +137,6 @@ end
 
 
 %% Wait for initial trigger
-textY = winH/2 + (0.1*winH);
-DrawFormattedText(windowID, char("Waiting for scanner..."), 'center', textY, 0);
-
-% Draw texture and flip screen
-Screen('DrawTexture', windowID, fixStim.texture, [], fixStim.BB);
-Screen('Flip', windowID);
-
-% Handle second wait until trigger
 [~, sessStart] = keyhandler.waitForKeypress(k.trigger);
 
 % Flip initial fixation
