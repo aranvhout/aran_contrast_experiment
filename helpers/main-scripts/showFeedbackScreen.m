@@ -120,11 +120,11 @@ yPoints = yc - radius*cos(theta);
 colors = repmat([25 50 100 150]', 1, length(theta)); % default color
 outIdx = abs(behavioralError) > PT; % indices outside the PT
 colors(:, outIdx) = repmat([100 25 25 150]', 1, sum(outIdx)); % red for outside
-Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], round(screenHeight/50), colors, [], 2);
+Screen('DrawDots', offscreenWin, [xPoints'; yPoints'], min(round(screenHeight/50),20), colors, [], 2);
 
 Screen('DrawTexture', windowID, offscreenWin);
 end
 
 function out = ternary(cond, valTrue, valFalse)
 if cond; out = valTrue; else; out = valFalse; end
-end
+end  

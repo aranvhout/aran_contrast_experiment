@@ -10,16 +10,14 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
 c.g.projectName = "effortPilot1";
-c.g.nTrialsInRunMatch = 18;                         % 18 % number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 20;                         % 18 % number of trials per run in the match task *LG
 
 % Experiment 'modes' / options
 c.g.skipSync = 0;                                   % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
 c.g.showIntroScreen = true;                         % whether to show intro screen before run starts (true/false)
-c.g.showFeedbackScreen = true;                      % whether to show feedback screen at the end of the run (true/false)
 c.g.saveData = true;                                % whether to save data to file (true/false)
 c.g.saveDebug = false;                              % whether to save debug data on force quit (true/false)
 c.g.skipRunIncrement = false;                       % whether to skip incrementing a run, repeating it forever. for debugging (true/false)
-c.g.showResponseWedge = true;                       % whether to show the difficulty wedge around the response bar (true/false)
 
 % Misc settings
 c.g.randSeed = 'shuffle';                           % random seed for the experiment. if 'shuffle', will be randomly generated and assigned
@@ -47,21 +45,22 @@ c.t.durDelay = 6;                                   % 6 % duration of delay peri
 c.t.durResp = 4.5;                                  % 4.5 % duration of response window (s)
 c.t.onsetRespDim = -1;                              % onset of response bar dimming (s wrt response offset)
 c.t.durITI = 4.5;                                   % duration of inter-trial interval (s, OVERRIDEN OUT OF SCANNER)
-c.t.durTrialFeedback = 1.5;                         % duration of trial-by-trial feedback - must be shorter than ITI (s)
-c.t.onsetFeedbackDim = -0.75;                       % onset of feedback bar dimming (s wrt response offset)
 
-c.t.introStimWaitTime = 3;                          % amount of time before participants can start each run after showing reward level (OVERRIDEN *IN* SCANNER)
-c.t.feedbackScreenWaitTime = 2;                     % amount of time before participants can skip the feedback screen
+c.t.introStimWaitTime = 3;                          % amount of time before participants can start each run (OVERRIDEN *IN* SCANNER)
 
 
 % --- STIMULUS VARIABLES ---
 % LG means that variables are kept the same with Laura Geurts' experiment (and have been checked via Geurts et al., 2022)
 % Experimental manipulations
-c.s.stimContrast = 0.1;                             % stimulus contrast values (0-1) *LG
+c.s.stimContrast = 0.1;                             % fixed stimulus contrast (0-1) *LG, only used if a participant has no stimulus table
+
+% Predetermined orientation / contrast design (used by genStimulusTable when creating a participant)
+c.s.nOriBins = 5;                                   % number of orientation bins; must divide nTrialsInRunMatch (20 trials = 5 x 4 cells)
+c.s.stimContrastRange = [0.01 0.15];                 % [min max] range of stimulus contrasts (0-1)
+c.s.stimContrastSpacing = "linear";                 % "linear" or "log" spacing of the contrast bins
 
 % Initial pre-run screen parameters         
-c.s.introStimOrientation = -90;                     % orientation of the intro screen hourglass (degrees)
-c.s.introHourglassBrightness = 200;                 % brightness of the intro screen hourglass (1-255)
+c.s.introStimOrientation = -90;                     % orientation of the intro screen fixation (degrees)
 c.s.introTextYPos = 0.8;                            % relative y position of the text from top of screen (0-1)
 c.s.degTextSize = 0.5;                              % default text size (dva)
 c.s.ETCalibTargetOffset = 3;                        % offset of the eyetracker calibration targets from the center (dva)
@@ -84,10 +83,6 @@ c.s.respLineWidth = 0.1;                            % width of response line (dv
 c.s.respInnerRadius = ...                           % inner radius of the response line (dva, automated)
     hypot(c.s.fixRad*2, c.s.fixRad*2) / 2;
 
-% Feedback line colors
-c.s.corrFeedbackColor = [75 225 75];                % color of the feedback line for correct responses
-c.s.incorrFeedbackColor = [225 75 75];              % color of the feedback line for incorrect responses
-
 
 % --- KEYCODE VARIABLES ---
 c.k.quit = 10;                                      % Keycode to quit the experiment (usually ='esc')
@@ -107,15 +102,6 @@ c.ret.totalTime = ...
     c.ret.cycleTime * c.ret.nCycles;
 c.ret.totalNTRs = ...
     c.ret.totalTime / c.ret.scanTR;
-
-
-% --- THRESHOLD VARIABLES ---
-% General parameters for thethresholding
-c.thresh.bvBeta = 0.85;                             % alpha value determining the 'forgetting' rate / learning rate of the behavioral variance on each trial
-c.thresh.biasBeta = 0.95;                           % alpha value determining the 'forgetting' rate / learning rate of the bias on each trial
-c.thresh.guessRateBeta = 0.95;                      % learning rate for the guessRate (should be very low, changes over ~20 runs)
-c.thresh.narrowThreshold.targetPerformance = 0.8;   % target performance, (0-1)
-c.thresh.wideThreshold.targetPerformance = 0.95;    % target performance, (0-1)
 
 
 % --- FUNCTIONAL LOCALISER VARIABLES
@@ -147,13 +133,12 @@ c.g.isScanning = ...                                % whether the session is con
 % Set the monitor based on session and read in the setup info for that monitor
 monitor = sessionInfo.monitor;  % default to the monitor specified in sessionInfo
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
-if PCName == "DCCNLPT185"; monitor = "officeRight";  % If on Rio DCCN, use officeRight monitor settings
+if PCName == "DCCNLPT209"; monitor = "AranOffice";  % If on Aran DCCN, use officeRight monitor settings
 elseif PCName == "riotab"; monitor = "officeRightLinux";  % If on riotab, use the linux monitor config
 end
 
 setups = readtable("files/setups/setups.csv", TextType="string");
 m = setups(setups.name == monitor, :);
-
 % Assign variable names
 c.d.monitorDesc = string(m.description);            % long name of the monitor
 c.d.screenNumber = m.screenNumber;                  % screen number of experimental display used by PsychToolbox
@@ -193,12 +178,12 @@ end
 
 % Handle timing overrides for bugfixing in my office Rio DCCN laptop (officeRight) - used when testing
 PCName = string(java.net.InetAddress.getLocalHost().getHostName());
-if (PCName == "DCCNLPT185") || (PCName == "riotab")
+if (PCName == "DCCNLPT209") || (PCName == "riotab")
     c.g.isEyetracking = false;                      % eyetracking impossible in office
     c.g.skipSync = 2;                               % always skip sync tests since timing won't work anyway
     
     % Shorten the timing of each trial
-    c.g.nTrialsInRunMatch = 1;                      % reduce the number of trials in a run to 5
+    c.g.nTrialsInRunMatch = 20;                      % reduce the number of trials in a run to 5
     c.t.durStim = 0.5;          
     c.t.durPreFix = 1;          
     c.t.durDelay = 0.5;         
@@ -215,8 +200,9 @@ if (PCName == "DCCNLPT185") || (PCName == "riotab")
     c.ret.nCycles = 2;
 end
 
+
 % Handle specific key overrides for DCCN laptop
-if (PCName == "DCCNLPT185")
+if (PCName == "DCCNLPT209")
     c.k.trigger = 32;                               % trigger is 'Spacebar' on this machine when testing scanner version of exp
     c.k.quit = 27;                                  % 'Esc' key on this machine
     c.k.continue = 32;                              % 'Spacebar'   key on this machine 
@@ -277,7 +263,6 @@ warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)
-warn('showFeedbackScreen', true, c.g.showFeedbackScreen)
 warn('saveData', true, c.g.saveData)
 warn('validscanTR', true, ~mod(c.t.durTrial, c.g.scanTR))
 warn('skipRunIncrement', false, c.g.skipRunIncrement)
@@ -290,4 +275,3 @@ function warn(fieldName, expected, found)
     fprintf('WARNING: `%s` expected `%s` but found `%s`\n', fieldName, mat2str(expected), mat2str(found));
 end
 end
-

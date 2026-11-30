@@ -1,4 +1,4 @@
-function [behVariance, bias, guessRate] = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
+function bias = runMatch(configs, stim, eyetracker, fileHandler, runInfo)
 arguments
     configs cell;                                           % Cell array of configurations
     stim struct;                                            % Struct of preinitialised stimuli
@@ -9,7 +9,7 @@ end
 
 %% Set up parameters
 if ~isnan(runInfo.seed); rng(runInfo.seed); end  % set the random seed for this run
-[g, d, t, s, pix, k, thresh] = configs{:}; % Unpack parameters
+[g, d, t, s, pix, k] = configs{:}; % Unpack parameters
 
 % Generate the filenames for each structure that will be saved and ensure none exist
 if g.saveData
@@ -25,11 +25,6 @@ if g.saveData
     end
 end
 
-% Get the performance threshold
-% Take beh variance from ppJson
-performanceThreshold = runInfo.threshDeg;
-isPractice = isnan(performanceThreshold);
-
 % Get other variables
 windowID = d.windowID;  % Get the window ID from the parameters
 runID = fileHandler.genID(); % Get unique ID for this run (includes participant, session and run)
@@ -44,8 +39,7 @@ keyhandler = KeyHandler(k.quit);
 % Initialise ResponseHandlers and tables to store response information efficiently across trials
 nResponseRows = ceil(t.durResp * d.framerate * g.nTrialsInRunMatch * 1.1);  % calculate number of rows to preallocate for response table, with 10% extra just in case
 rHandler = ResponseHandler(runID, nResponseRows, k, k.left, k.right);
-% responseTable = table();
-    
+
 % Initialise errors struct (ms for all values except flipMissCount)
 errors = table();
 errors.runID = runID;
@@ -62,17 +56,33 @@ tInfo = table(); nT = g.nTrialsInRunMatch;
 tInfo.trialN = (1:nT)';                             % Trial number
 tInfo.runN = repmat(fileHandler.runN, nT, 1);       % Run number
 tInfo.sesID = repmat(fileHandler.sesID, nT, 1);     % Session id
-tInfo.subID = repmat(fileHandler.subID, nT, 1);       % Subject number
-
-tInfo.performanceThreshold = repmat(performanceThreshold, nT, 1);   % Performance threshold (degrees)
-tInfo.runType = repmat(runInfo.runType, nT, 1);                             % Run type (narrowThreshold / wideThreshold)
-tInfo.targetPerformance = repmat(runInfo.targetPerformance, nT, 1);  % target performance for the run
-tInfo.trialFeedback = repmat(runInfo.giveTrialFeedback, nT, 1);  %  whether trial-by-trial feedback was given for the run
+tInfo.subID = repmat(fileHandler.subID, nT, 1);     % Subject number
+tInfo.runType = repmat(runInfo.runType, nT, 1);     % Run type
 
 % Stimulus variables
-tInfo.stimOrientation = calcStimAngles(nT);         % Gabor orientations (0-2pi radians)
+% Orientation and contrast are predetermined for all runs when the participant table is created
+% (genStimulusTable, called from participants.create) and read in here for this run.
+% Participants without a stimulus table fall back to the old per-run generation.
+if isfile(participants.stimPath(fileHandler.subID))
+    allStim = participants.readStim(fileHandler.subID);
+    runStim = allStim(allStim.sesID == fileHandler.sesID & allStim.runN == fileHandler.runN, :);
+    runStim = sortrows(runStim, "trialN");          % presentation order
+    if height(runStim) < nT
+        error('Stimulus table has %d trials for run %d of %s, but the run needs %d.', height(runStim), fileHandler.runN, fileHandler.sesID, nT);
+    elseif height(runStim) > nT
+        % Happens when testing with a shortened run (office laptops): use the first nT trials
+        warning('Stimulus table has %d trials for this run but only %d are used.', height(runStim), nT);
+        runStim = runStim(1:nT, :);
+    end
+    tInfo.stimOrientation = runStim.stimOrientation;    % Gabor orientations (degrees, 0 to <180)
+    tInfo.stimContrast = runStim.stimContrast;          % Gabor contrasts (0-1)
+    tInfo.oriBin = runStim.oriBin;                      % orientation bin of the cell this trial came from
+    tInfo.conBin = runStim.conBin;                      % contrast bin of the cell this trial came from
+else
+    warning('No stimulus table found for this participant: generating orientations for this run only, with fixed contrast.');
+  
+end
 tInfo.stimPhase = 2*pi * rand(nT, 1);               % Gabor phases
-tInfo.stimContrast = repmat(s.stimContrast, nT, 1);
 
 % Timing error variables
 tInfo.stimOnsetError = NaN(nT, 1);
@@ -83,13 +93,7 @@ tInfo.truePresentationT = NaN(nT, 1);               % actual stimulus presentati
 tInfo.initialResponseVal = 180 * rand(nT, 1);       % initial orientation of the response line
 tInfo.respOrientation = NaN(nT, 1);                 % final orientation of response line
 tInfo.respTimeout = false(nT, 1);                   % timeout if key held at end of response time
-tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees)
-tInfo.pointAwarded = zeros(nT, 1);                  % whether a point was awarded for each trial
-tInfo.nPoints = zeros(nT, 1);                       % points awarded based on performance
-
-% Define the hourglass and response bar hourglass stimuli
-[hgBb, hgTexture] = createHourglass(windowID, pix.stimOuterRad*0.75, performanceThreshold, s.introHourglassBrightness, pix.respInnerRadius, 1, pix.stimFadeRange*2);
-[stimHg.BB, stimHg.texture] = createHourglass(windowID, pix.respLineRadius, performanceThreshold, 170, pix.respInnerRadius, 1, pix.stimFadeRange/5);
+tInfo.behavioralError = NaN(nT, 1);                 % diff between stimulus and response (degrees); NOT used for feedback
 
 
 %% Display initial experiment screen
@@ -97,13 +101,6 @@ if g.showIntroScreen
     % Initial flip
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
-
-    if ~isPractice
-        % If in main trials, prepare hourglass screen textures and initial wait
-        % Prepare hourglass screen textures and flip
-        Screen('DrawTexture', windowID, hgTexture, [], hgBb, s.introStimOrientation);
-        Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, s.introStimOrientation);
-    end
 
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB, s.introStimOrientation);
     Screen('Flip', windowID);
@@ -113,11 +110,11 @@ if g.showIntroScreen
     if keyhandler.waitForKeypress(k.calibrate, waitTime); eyetracker.runCalibration(windowID); end   
 
     % After (optional) initial wait, we redraw prev screen and add text
-    prevTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));  % Save reference to the hourglass screen to redraw after initial wait period
+    prevTexture = Screen('MakeTexture', windowID, Screen('GetImage', windowID));  % Save reference to the screen to redraw after initial wait period
     Screen('DrawTexture', windowID, prevTexture);
 
-    % Render text to screen
-    textY = hgBb(4);
+    % Render text to screen (previously positioned below the hourglass, now below the response bar area)
+    textY = stim.resp.BB(4) + 70;
     msg = ["Press a response\nkey to continue", "Waiting for scanner..."];
     DrawFormattedText(windowID, char(msg(runInfo.useScanner + 1)), 'center', textY, 0);
 
@@ -148,8 +145,6 @@ tInfo.trialOnset = (sessionStart + t.durPreFix + ((1:nT) - 1)*t.durTrial)';
 tInfo.responseOnset = tInfo.trialOnset + t.durStim + t.durDelay;
 tInfo.responseOffset = tInfo.responseOnset + t.durResp;
 tInfo.responseDimOnset = tInfo.responseOffset + t.onsetRespDim;  % onsetRespDim is negative, we subtract from the end
-tInfo.trialFeedbackOffset = tInfo.responseOffset + t.durTrialFeedback;
-tInfo.trialFeedbackDimOnset = tInfo.trialFeedbackOffset + t.onsetFeedbackDim;
 
 
 %% Start trial
@@ -230,9 +225,6 @@ for tIdx = 1 : nT
         % Calculate contrast and draw texture
         contrast = max(0, 1 - max(0,(tNextFlip - tr.responseDimOnset)) / (tr.responseOffset - tr.responseDimOnset));
 
-        % Draw hourglass
-        if (g.showResponseWedge) && ~isPractice; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast*1.5); end
-
         Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast);
         Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
 
@@ -247,54 +239,20 @@ for tIdx = 1 : nT
     tInfo.respOrientation(tIdx) = orientation;
     if rHandler.currentState == States.currentlyPressed; tInfo.respTimeout(tIdx) = true; end
 
-    % Also calculate the behavioural error to use for feedback
+    % Behavioural error (response vs stimulus). Stored for analysis only: no correct/incorrect
+    % classification, no feedback shown.
     tInfo.behavioralError(tIdx) = circOriDistance(tInfo.stimOrientation(tIdx), tInfo.respOrientation(tIdx));
-    tInfo.pointAwarded(tIdx) = (abs(tInfo.behavioralError(tIdx)) < performanceThreshold);  % point awarded if error is less than performance threshold
-
-
-    %% Handle trial-by-trial feedback
-    % We show another response bar at the true angle of the stimulus
-    if runInfo.giveTrialFeedback
-        % Feedback is red if a point wasn't awarded, otherwise green (always green on practice trials)
-        if ~isPractice && ~tInfo.pointAwarded(tIdx); feedbackCol = s.incorrFeedbackColor; else; feedbackCol = s.corrFeedbackColor; end
-
-        
-        while tPreviousFlip < tr.trialFeedbackOffset
-            % Calculate contrast
-            contrast = max(0, 1 - max(0, (GetSecs - tr.trialFeedbackDimOnset)) / (tr.trialFeedbackOffset - tr.trialFeedbackDimOnset));
-
-            Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-            if (g.showResponseWedge) && ~isPractice; Screen('DrawTexture', windowID, stimHg.texture, [], stimHg.BB, orientation, [], contrast); end
-            Screen('DrawTexture', windowID, stim.resp.texture, [], stim.resp.BB, orientation, [], contrast*1.5);
-            Screen('DrawTexture', windowID, stim.resp.feedbackTexture, [], stim.resp.BB, tInfo.stimOrientation(tIdx), [], [], [feedbackCol contrast*255]);
-            tPreviousFlip = Screen('Flip', windowID);
-        end
-
-
-        % Wait for feedback offset, then just show fixation
-        while GetSecs < tr.trialFeedbackOffset; end
-        Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
-        Screen('Flip', windowID);
-    end
 end
 
 
-%% Update ppJson with the new weighted behavioral variance measure for this threshold
-% First we remove outliers greater than 3std from the data
-% We should also ignore timeouts for good measure
+%% Calculate bias
+% Mean signed behavioural error (degrees), ignoring timeouts and outliers (>3 std from the mean), as before
 timeouts = tInfo.respTimeout;
-rawBehVariance = std(tInfo.behavioralError(~timeouts), 'omitnan');
 rawBias = mean(tInfo.behavioralError(~timeouts), 'omitnan');
-
-% Compute outliers (will be ignored for properties of the Gaussian)
-outliers = (abs(tInfo.behavioralError - rawBias) > 3*rawBehVariance) & (~timeouts);
-
-behVariance = std(tInfo.behavioralError(~timeouts & ~outliers), 'omitnan');
+rawStd = std(tInfo.behavioralError(~timeouts), 'omitnan');
+outliers = (abs(tInfo.behavioralError - rawBias) > 3*rawStd) & ~timeouts;
 bias = mean(tInfo.behavioralError(~timeouts & ~outliers), 'omitnan');
-guessRate = sum(outliers) / sum(~timeouts);
-
-pCorrect = sum(tInfo.pointAwarded(~timeouts)) / sum(~timeouts);
-disp(table(runInfo.runType, behVariance, bias, guessRate, pCorrect, VariableNames={'runType', 'behVariance', 'bias', 'guessRate', 'pCorrect'}));
+disp(table(runInfo.runType, bias, VariableNames={'runType', 'bias'}));
 
 
 %% Calculate timing errors
@@ -308,9 +266,9 @@ disp(errors);
 %% Save data
 % We save everything relevant in the .mat file but then also directly save to .csv files for human readability and non-MATLAB access
 if g.saveData    
-    saveInFolder(filenames.mat, {'g', 's', 't', 'd', 'k', 'pix', 'tInfo', 'errors', 'thresh'})  % also checks folder exists, which is good (why we do this first)
+    saveInFolder(filenames.mat, {'g', 's', 't', 'd', 'k', 'pix', 'tInfo', 'errors'})  % also checks folder exists, which is good (why we do this first)
 
-    writelines(jsonencode(struct('g',g, 's',s, 't',t, 'd',d, 'k',k, 'pix',pix, 'thresh',thresh), 'PrettyPrint',true), filenames.parameters);
+    writelines(jsonencode(struct('g',g, 's',s, 't',t, 'd',d, 'k',k, 'pix',pix), 'PrettyPrint',true), filenames.parameters);
     writetable(tInfo, filenames.trialInfo);
     writetable(rmmissing(rHandler.responseTable), filenames.responseTable);
     writetable(errors, filenames.errors);
@@ -322,7 +280,7 @@ end
 LastTrialEnd = tInfo.trialOnset(end) + t.durTrial + t.durPostFix;
 while GetSecs < LastTrialEnd; WaitSecs(0.001); end
 
-% We immediately display a blank screen to give a cue to the participant in case feedback isn't ready to load yet
+% We immediately display a blank screen to signal the end of the run
 Screen('Flip', windowID);
 
 % Save eyetracker response
@@ -331,5 +289,3 @@ eyetracker.endRun(etFilepath);
 
 
 end
-
-

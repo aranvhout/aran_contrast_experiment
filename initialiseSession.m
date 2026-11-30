@@ -20,7 +20,7 @@ close all
 % k = keycode settings
 % conf = confidence settings
 c = config(sesID);
-[g, d, t, s, pix, k, ret, thresh, funcLoc] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret, c.thresh, c.funcLoc);
+[g, d, t, s, pix, k, ret, funcLoc] = deal(c.g, c.d, c.t, c.s, c.pix, c.k, c.ret, c.funcLoc);
 
 
 %% Assign screen settings and load the screen
@@ -52,17 +52,16 @@ stimuli.gabor = GaborHandler(pix.stimOuterRad, pix.stimInnerRad, pix.stimFadeRan
 % Response bar
 lineContrast = calcContrastValue(s.respContrast, g.bgColor);
 [stimuli.resp.BB, stimuli.resp.texture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, lineContrast);
-[~, stimuli.resp.feedbackTexture] = createResponseLine(d.windowID, pix.respLineRadius, pix.respLineWidth, pix.respInnerRadius, 200, [1, 1, 1]);  % fully white so we can modulate with modulatecolor when drawing
+% (feedback texture removed: no trial-by-trial feedback any more)
 
 
 %% Iterate through remaining runs in the session and begin
 % TODO check this works for everything that isn't run match!
-configs = {g, d, t, s, pix, k, thresh};  % repack for passing to other functions (needs to be done AFTER creating window)
+configs = {g, d, t, s, pix, k};  % repack for passing to other functions (needs to be done AFTER creating window)
 
 
 %% Handle practice trials
 % TODO update the format of these to match the main task better
-% Should be easier once you have a main task variant with trial-by-trial feedback
 if showPractice
     showIntro = true;
     while true
@@ -77,12 +76,11 @@ if c.g.isScanning; showResponseScreen(d.windowID, k.continue, k.left, k.right, k
 
 %% Main while loop
 rowIdx = find(sesIdxs & ~runTable.runCompleted, 1);
-while (isscalar(rowIdx)) && (sesIdxs(rowIdx))
+while (isscalar(rowIdx)) && (rowIdx <= numel(sesIdxs)) && (sesIdxs(rowIdx))
 runInfo = runTable(rowIdx, :);
 
 % Update filehandler with current run info
 fileHandler = BIDSFilehandler(projectName=g.projectName, subID=subID, sesID=sesID, runN=runInfo.runN, task=runInfo.runType);
-if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold"]); fileHandler.task = "threshold"; end  % task is just 'threshold' regardless of wide or narrow run type
 behPath = fileHandler.genPath();  % get the behavioural data filepath for this run
 
 % Print type of run before it begins and eyetracking message if needed
@@ -91,54 +89,18 @@ if g.isEyetracking; fprintf("Press 'R' to calibrate eyetracker.\n"); end
 
 
 %% Handle each type of run
-% First we handle the main runs, because these need feedback screens and so the logic is more complex
-if ismember(runInfo.runType, ["narrowThreshold", "wideThreshold", "practice"])
-    % Find the bvEstimate of the previous run of this type OR of practice type (for the first run)
-    % Note that this setup means we have to already have a bvEstimate for each run type
-    % This is why we include an initial practice run
-    prevLegalRunIdxs = find(ismember(runTable.runType, ["practice", runInfo.runType]) & ~isnan(runTable.bvEstimate));
-    if ~isempty(prevLegalRunIdxs)
-        % We take the closed form exponential moving average (EMA) of all previous legal runs with the given alpha parameter
-        currBvEstimate = EMA(runTable.bvEstimate(prevLegalRunIdxs), thresh.bvBeta);
-        currBiasEstimate = EMA(runTable.biasEstimate(~isnan(runTable.biasEstimate)), thresh.biasBeta);  % calculate a SINGLE bias estimate with all previous values
-        currGuessRateEstimate = EMA(runTable.guessRateEstimate(~isnan(runTable.guessRateEstimate)), thresh.guessRateBeta);  % calculate a SINGLE guess rate estimate with all previous values
+% Main (match) runs: any run type that isn't the functional localiser or retinotopy.
+% No threshold run types, no difficulty adjustment and no feedback screens any more.
+nonMatchTypes = ["functionalLocaliser", "retinotopyPolar+", "retinotopyPolar-", "retinotopyEccentric+", "retinotopyEccentric-"];
+if ~ismember(runInfo.runType, nonMatchTypes)
+    % Run the match task. Outputs the participant's bias (mean signed error, degrees) for this run
+    runTable.biasEstimate(rowIdx) = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
 
-        % Compute the performance threshold used for this run in degrees
-        runTable.threshDeg(rowIdx) = calcPerformanceThreshold(runInfo.targetPerformance, currBvEstimate, currBiasEstimate, currGuessRateEstimate);
-
-        % Print out the bvEstimate, biasEstimate, guessRateEstimate, and performance threshold to console
-        disp(table(runInfo.runType, currBvEstimate, currBiasEstimate, currGuessRateEstimate, runTable.threshDeg(rowIdx), VariableNames=["runType", "bvEstimate", "biasEstimate", "guessRateEstimate", "threshDeg"]));
-    end
-    
-    % Run the match task. Will output the beh variance and mean of the participants on that run
-    [runTable.bvEstimate(rowIdx), runTable.biasEstimate(rowIdx), runTable.guessRateEstimate(rowIdx)] = runMatch(configs, stimuli, eyetracker, fileHandler, runTable(rowIdx, :));
-    
-    % Mark run as completed and update the run table with all the information
+    % Mark run as completed and update the run table
     runTable.runCompleted(rowIdx) = true;
-    participants.write(runTable, subID);  % immediately write to the table in case of crashes in the feedback stage
+    participants.write(runTable, subID);
 
-    % Show feedback and allow next input
-    if g.showFeedbackScreen
-        % Call the feedback function with appropriate paths for this session (use fileHandler.task instead of runType bc that's how files are named)
-        paths = fileHandler.findPathsInFolder(fileHandler.genFolderpath(depth=4), [fileHandler.task, "trialInfo.csv"]);  % only use the trialInfo CSV files as keywords
-        offscreenWin = showFeedbackScreen(d.screenDimPx(2), paths, runInfo.runN, nRunsInSession, d.windowID);
-
-        Screen('DrawTexture', d.windowID, offscreenWin);
-        Screen('Flip', d.windowID);
-
-        % Wait minimum time to be looking at the feedback
-        WaitSecs(t.feedbackScreenWaitTime);
-
-        % Draw the texture again but with a press button to continue text
-        Screen('DrawTexture', d.windowID, offscreenWin);
-        DrawFormattedText(d.windowID, char("Press a response key to continue"), 'center', 0.8*d.windowRect(4), 0);
-        Screen('Flip', d.windowID);
-    end
-
-    % Regardless of if feedback is drawn, wait for a button press to continue
-    keyhandler.waitForKeypress([k.left, k.right]);
-
-% Now handle all other types of run, which don't have the feedback
+% Now handle all other types of run
 else
     % Handle Functional_localiser runs
     if runInfo.runType == "functionalLocaliser"
@@ -161,8 +123,9 @@ else
     % Handle retinotopy runs
     elseif ismember(runInfo.runType, ["retinotopyPolar+", "retinotopyPolar-", "retinotopyEccentric+", "retinotopyEccentric-"])
         % Extract stimulus and direction from runType string
-        t = regexp(runInfo.runType,'retinotopy(Polar|Eccentric)([+-])','tokens','once');
-        retStim = t{1}; retDir  = t{2};
+        % (named tok, not t, so we don't overwrite the timing struct t)
+        tok = regexp(runInfo.runType,'retinotopy(Polar|Eccentric)([+-])','tokens','once');
+        retStim = tok{1}; retDir  = tok{2};
 
         responsePath = runRetinotopy( ...
             stim = retStim, ...
