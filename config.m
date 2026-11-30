@@ -56,7 +56,7 @@ c.s.stimContrast = 0.1;                             % fixed stimulus contrast (0
 
 % Predetermined orientation / contrast design (used by genStimulusTable when creating a participant)
 c.s.nOriBins = 5;                                   % number of orientation bins; must divide nTrialsInRunMatch (20 trials = 5 x 4 cells)
-c.s.stimContrastRange = [0.01 0.15];                 % [min max] range of stimulus contrasts (0-1)
+c.s.stimContrastRange = [0.01 0.25];                 % [min max] range of stimulus contrasts (0-1)
 c.s.stimContrastSpacing = "linear";                 % "linear" or "log" spacing of the contrast bins
 
 % Initial pre-run screen parameters         
@@ -211,15 +211,6 @@ if (PCName == "DCCNLPT209")
     c.k.right = 39;
 end
 
-% Handle issues caused by running PTB on Wayland in riotab
-if PCName == "riotab"
-    % These settings are needed for running on wayland
-    setenv('WAYLAND_DISPLAY');
-    Screen('Preference', 'ConserveVRAM', 2^19);
-
-    c.k.trigger = 38;                               % 'Ctrl'
-    c.k.continue = 51;                              % 'Shift'
-end
 
 
 % --- APPLY AUTOMATICALLY GENERATED VARIABLES ---
@@ -259,7 +250,7 @@ c.pix.ETCalibTargetOffset = round(c.s.ETCalibTargetOffset * c.d.pixPerDeg);  % O
 % This can be a nice 'sanity check' in the console as when testing for real, no warnings should activate
 fprintf(newline);
 warn('projectName', 'effortPilot1', c.g.projectName)
-warn('nTrialsInRunMatch', 18, c.g.nTrialsInRunMatch)
+warn('nTrialsInRunMatch', 20, c.g.nTrialsInRunMatch)
 warn('skipSync', 0, c.g.skipSync)
 warn('eyetracking', true, c.g.isEyetracking)
 warn('showIntroScreen', true, c.g.showIntroScreen)

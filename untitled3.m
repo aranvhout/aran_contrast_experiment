@@ -2,7 +2,7 @@
 % Put this next to genStimulusTable.m and run it. It errors if a check fails.
 
 %% Settings (change these to test other designs)
-nRuns = 20;
+nRuns = 15;
 nTrials = 20;                 % trials per run
 nOri = 5;                     % orientation bins (contrast bins = nTrials / nOri)
 cRange = [0.05 0.5];
