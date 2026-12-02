@@ -10,7 +10,7 @@ addpath(genpath('helpers'))  % necessary when called on its own
 % Path variables
 % Projects: ["effortExp1", "dev", "effortPilot1",]
 c.g.projectName = "effortPilot1";
-c.g.nTrialsInRunMatch = 20;                         % 18 % number of trials per run in the match task *LG
+c.g.nTrialsInRunMatch = 16;                         % 18 % number of trials per run in the match task *LG
 
 % Experiment 'modes' / options
 c.g.skipSync = 0;                                   % whether to skip sync tests (0 = no skip, 1 = skip, 2 = skip and show warning)
@@ -55,9 +55,9 @@ c.t.introStimWaitTime = 3;                          % amount of time before part
 c.s.stimContrast = 0.1;                             % fixed stimulus contrast (0-1) *LG, only used if a participant has no stimulus table
 
 % Predetermined orientation / contrast design (used by genStimulusTable when creating a participant)
-c.s.nOriBins = 5;                                   % number of orientation bins; must divide nTrialsInRunMatch (20 trials = 5 x 4 cells)
-c.s.stimContrastRange = [0.01 0.25];                 % [min max] range of stimulus contrasts (0-1)
-c.s.stimContrastSpacing = "linear";                 % "linear" or "log" spacing of the contrast bins
+c.s.nOriBins = 4;                                   % number of orientation bins; must divide nTrialsInRunMatch (20 trials = 5 x 4 cells)
+c.s.stimContrastRange = [0.01 1];                 % [min max] range of stimulus contrasts (0-1)
+c.s.stimContrastSpacing = "log";                 % "linear" or "log" spacing of the contrast bins
 
 % Initial pre-run screen parameters         
 c.s.introStimOrientation = -90;                     % orientation of the intro screen fixation (degrees)
@@ -183,7 +183,7 @@ if (PCName == "DCCNLPT209") || (PCName == "riotab")
     c.g.skipSync = 2;                               % always skip sync tests since timing won't work anyway
     
     % Shorten the timing of each trial
-    c.g.nTrialsInRunMatch = 20;                      % reduce the number of trials in a run to 5
+    c.g.nTrialsInRunMatch = 16;                      % reduce the number of trials in a run to 5
     c.t.durStim = 0.5;          
     c.t.durPreFix = 1;          
     c.t.durDelay = 0.5;         

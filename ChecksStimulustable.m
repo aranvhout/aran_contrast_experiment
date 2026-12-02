@@ -2,17 +2,22 @@
 % Put this next to genStimulusTable.m and run it. It errors if a check fails.
 
 %% Settings (change these to test other designs)
-nRuns = 20;
-nTrials = 20;                 % trials per run
-nOri = 5;                     % orientation bins (contrast bins = nTrials / nOri)
-cRange = [0.05 0.5];
+nRuns = 17;
+nTrials = 16;                 % trials per run
+nOri =4;                     % orientation bins (contrast bins = nTrials / nOri)
+cRange = [0.05 1];
 nCon = nTrials / nOri;
 
-stim = genStimulusTable(nRuns, nTrials, nOri, Seed=4, ContrastRange=cRange);
+spacing = "log";
+stim = genStimulusTable(nRuns, nTrials, nOri, Seed=8, ContrastRange=cRange, Spacing=spacing)
+
+% Edges for n equal-width bins between lims(1) and lims(2), in linear or log units
+scale = @(x) x;  unscale = @(x) x;
+if spacing == "log"; scale = @log; unscale = @exp; end
+edgesFor = @(lims, n) unscale(linspace(scale(lims(1)), scale(lims(2)), n + 1));
 
 oriEdges = linspace(0, 180, nOri + 1);
-conEdges = linspace(cRange(1), cRange(2), nCon + 1);
-
+conEdges = edgesFor(cRange, nCon);
 
 %% 1. Structure checks
 assert(height(stim) == nRuns * nTrials, 'wrong number of rows');
@@ -41,14 +46,14 @@ for c = 1:nTrials
     oB = oriEdges(x.oriBin(1) + [0 1]);
     cB = conEdges(x.conBin(1) + [0 1]);
     assert(all(histcounts(x.stimOrientation, linspace(oB(1), oB(2), nRuns + 1)) == 1), 'orientation strata not filled in cell %d', c);
-    assert(all(histcounts(x.stimContrast, linspace(cB(1), cB(2), nRuns + 1)) == 1), 'contrast strata not filled in cell %d', c);
+    assert(all(histcounts(x.stimContrast, edgesFor(cB, nRuns)) == 1), 'contrast strata not filled in cell %d', c);
 end
 
 
 %% 3. Reproducibility: same seed gives the same table
-stim2 = genStimulusTable(nRuns, nTrials, nOri, Seed=4, ContrastRange=cRange);
+stim2 = genStimulusTable(nRuns, nTrials, nOri, Seed=8, ContrastRange=cRange, Spacing=spacing);
 assert(isequal(stim, stim2), 'same seed gave different tables');
-stim3 = genStimulusTable(nRuns, nTrials, nOri, Seed=3, ContrastRange=cRange);
+stim3 = genStimulusTable(nRuns, nTrials, nOri, Seed=3, ContrastRange=cRange, Spacing=spacing);
 assert(~isequal(stim.stimOrientation, stim3.stimOrientation), 'different seeds gave the same table');
 
 
@@ -80,7 +85,7 @@ scatter(stim.stimOrientation, stim.stimContrast, 18, stim.runN, 'filled');
 xline(oriEdges, ':'); yline(conEdges, ':');
 xlabel('orientation (deg)'); ylabel('contrast'); title('All trials (colour = run)');
 colorbar; xlim([0 180]); ylim(cRange);
-
+if spacing == "log"; set(gca, 'YScale', 'log'); end
 % (b) Marginal: orientation (flat if balanced)
 nexttile;
 histogram(stim.stimOrientation, 'BinEdges', linspace(0, 180, nTrials + 1));
@@ -96,10 +101,12 @@ nexttile; hold on;
 x = stim(stim.cell == 1, :);
 oB = oriEdges(x.oriBin(1) + [0 1]);
 cB = conEdges(x.conBin(1) + [0 1]);
+
 scatter(x.stimOrientation, x.stimContrast, 30, x.runN, 'filled');
-xline(linspace(oB(1), oB(2), nRuns + 1), ':'); yline(linspace(cB(1), cB(2), nRuns + 1), ':');
+xline(linspace(oB(1), oB(2), nRuns + 1), ':'); yline(edgesFor(cB, nRuns), ':');
 xlabel('orientation (deg)'); ylabel('contrast'); title('Cell 1, one point per slice');
 xlim(oB); ylim(cB);
+if spacing == "log"; set(gca, 'YScale', 'log'); end
 
 % (e) Per-run mean and SD: runs should look alike
 nexttile; hold on;

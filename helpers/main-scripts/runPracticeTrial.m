@@ -30,7 +30,7 @@ if showIntro
     Screen('Flip', windowID);
 
     % Now we draw the rest of the intro screen
-    DrawFormattedText(windowID, 'Press a response key to begin', 'center', textY, 0);
+    DrawFormattedText(windowID, 'Practice Run \n Press a response key to begin', 'center', textY, 0);
     Screen('DrawTexture', windowID, stim.fix.texture, [], stim.fix.BB);
     Screen('Flip', windowID);
 

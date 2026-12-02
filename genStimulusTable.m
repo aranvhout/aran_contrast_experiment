@@ -85,6 +85,8 @@ conIdx = conIdx(:);
 ori = zeros(nCells, R);
 con = zeros(nCells, R);
 for c = 1:nCells
+       
+    
     u1 = (randperm(R)' - rand(R, 1)) / R;   % R values in (0,1), one per stratum, random order
     u2 = (randperm(R)' - rand(R, 1)) / R;
 
@@ -98,7 +100,24 @@ end
 % Back to contrast units, and optionally round orientations to whole degrees
 if opts.Spacing == "log"; con = exp(con); end
 if opts.RoundOrientation; ori = mod(round(ori), 180); end
-
+% Reduce the orientation-contrast correlation both within every cell (across runs) and within every
+% run (across cells): swap the contrast values of two runs in one cell, keep the swap if it helps.
+% The set of values per cell is unchanged, so the Latin hypercube strata stay filled.
+if R > 1
+    cost = @(o, c) sum(rowCorr(o, c).^2) + sum(rowCorr(o.', c.').^2);
+    current = cost(ori, con);
+    for it = 1:20000
+        c = randi(nCells);
+        k = randperm(R, 2);
+        con(c, k) = con(c, fliplr(k));
+        new = cost(ori, con);
+        if new < current
+            current = new;
+        else
+            con(c, k) = con(c, fliplr(k));   % undo the swap
+        end
+    end
+end
 % Assemble one row per trial (cells vary fastest within a run)
 runN = repelem((1:R)', nCells, 1);   % explicit (nCells, 1): with a single run repelem would otherwise return a row
 cellN = repmat((1:nCells)', R, 1);
@@ -111,4 +130,11 @@ end
 stim = table(runN, trialN, ori(:), con(:), oriIdx(cellN), conIdx(cellN), cellN, ...
     VariableNames = ["runN", "trialN", "stimOrientation", "stimContrast", "oriBin", "conBin", "cell"]);
 stim = sortrows(stim, ["runN", "trialN"]);
+end
+
+function r = rowCorr(a, b)
+% Pearson correlation of every row of a with the same row of b
+a = a - mean(a, 2);
+b = b - mean(b, 2);
+r = sum(a .* b, 2) ./ sqrt(sum(a.^2, 2) .* sum(b.^2, 2));
 end

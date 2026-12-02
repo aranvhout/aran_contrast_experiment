@@ -68,13 +68,17 @@ function create(subID, filename)
     nonMatchTypes = ["functionalLocaliser", "retinotopyPolar+", "retinotopyPolar-", "retinotopyEccentric+", "retinotopyEccentric-"];
     isStimRun = ~ismember(T.runType, nonMatchTypes);
     stimAll = table();
+    T.GenSeed = nan(height(T), 1);
     for sesID = unique(T.sesID)'
         for runType = unique(T.runType((T.sesID == sesID) & isStimRun))'
             rowIdxs = find((T.sesID == sesID) & (T.runType == runType));   % these runs, in table order
+            genSeed = randi(s, 1e6); %general seed for creating the stimulus table
+            T.GenSeed(rowIdxs) = genSeed; 
             st = genStimulusTable(numel(rowIdxs), cfg.g.nTrialsInRunMatch, cfg.s.nOriBins, ...
                 ContrastRange = cfg.s.stimContrastRange, ...
                 Spacing = cfg.s.stimContrastSpacing, ...
-                Seed = randi(s, 1e6));
+                Seed = genSeed);
+           
             st.runN = T.runN(rowIdxs(st.runN));               % replace 1..n by the real run numbers
             st = addvars(st, repmat(sesID, height(st), 1), repmat(runType, height(st), 1), Before=1, NewVariableNames=["sesID", "runType"]);
             stimAll = [stimAll; st]; %#ok<AGROW>
@@ -85,6 +89,7 @@ function create(subID, filename)
     [folder, ~, ~] = fileparts(tablePath);
     if ~isempty(folder) && ~exist(folder, 'dir'); mkdir(folder); end
     writetable(T, tablePath);
+    stimAll = sortrows(stimAll, ["sesID", "runN", "trialN"]);
     if height(stimAll) > 0; writetable(stimAll, participants.stimPath(subID)); end
     disp("Participant file created successfully.");
 end
